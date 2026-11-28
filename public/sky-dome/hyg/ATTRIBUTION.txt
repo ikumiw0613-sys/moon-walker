@@ -1,0 +1,9 @@
+HYG Database v4.1 — David Nash / Astronexus
+https://github.com/astronexus/HYG-Database/tree/c7f7f883fe67/hyg/CURRENT
+
+This adapted catalog is distributed under Creative Commons Attribution-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes: extract valid J2000 stars through apparent magnitude 8, omit the Sun,
+retain HYG ID, RA, Dec, magnitude and B-V, sort by magnitude, encode as binary,
+and extract the available names into a companion JSON file.

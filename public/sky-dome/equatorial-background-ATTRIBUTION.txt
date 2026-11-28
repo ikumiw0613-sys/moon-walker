@@ -1,0 +1,7 @@
+The Milky Way panorama (eso0932a) — ESO/S. Brunier
+https://www.eso.org/public/images/eso0932a/
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Adaptation: compact stars attenuated, reprojected from the Galactic panorama
+to approximate J2000/ICRS alignment, resized and encoded as WebP.

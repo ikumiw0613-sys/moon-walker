@@ -3,13 +3,32 @@ import { createPlaceholderStarData } from './starData'
 import { createStarMaterial } from './starMaterial'
 import type { StarAppearance } from './starMaterial'
 import { DOME_RADIUS } from './starPositions'
+import { createAtmosphereUniforms, updateAtmosphereUniforms } from './skyAtmosphere'
+import type { SkyAtmosphereSettings } from './skyAtmosphere'
+import { createSkyPanorama } from './skyPanorama'
+import type { PanoramaStatus } from './skyPanorama'
+import { createSkyLandscape, DEFAULT_LANDSCAPE } from './skyLandscape'
+import type { LandscapeSettings } from './skyLandscape'
+import { loadStarCatalog } from './starCatalog'
+import type { CatalogStatus, MagnitudeLimit } from './starCatalog'
+import { DEMO_HORIZON_FROM_EQUATORIAL } from './starCoordinates'
 
 export const INITIAL_FOV = 60
+export const INITIAL_PITCH = 12
 export const MIN_FOV = 35
 export const MAX_FOV = 90
 const MAX_PIXEL_RATIO = 2
 const FPS_SAMPLE_MS = 400
 const BACKGROUND = 0x070b16
+
+function starGeometry(data: Pick<ReturnType<typeof createPlaceholderStarData>, 'positions' | 'brightness' | 'size' | 'linearColors'>) {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new BufferAttribute(data.positions, 3))
+  geometry.setAttribute('aBrightness', new BufferAttribute(data.brightness, 1))
+  geometry.setAttribute('aSize', new BufferAttribute(data.size, 1))
+  geometry.setAttribute('aStarColor', new BufferAttribute(data.linearColors, 3))
+  return geometry
+}
 
 export type SkyDomeReadout = {
   fps: number | null
@@ -20,7 +39,7 @@ export type SkyDomeReadout = {
 }
 
 export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDomeReadout) => void,
-  onContextChange: (lost: boolean) => void) {
+  onContextChange: (lost: boolean) => void, onPanoramaStatus: (status: PanoramaStatus) => void) {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', { alpha: false, antialias: false })
   if (!context) return null
@@ -37,17 +56,63 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   scene.background = new Color(BACKGROUND)
   const camera = new PerspectiveCamera(INITIAL_FOV, 1, 0.1, DOME_RADIUS * 2)
   camera.rotation.order = 'YXZ'
+  camera.rotation.x = MathUtils.degToRad(INITIAL_PITCH)
   const stars = createPlaceholderStarData()
-  const geometry = new BufferGeometry()
-  geometry.setAttribute('position', new BufferAttribute(stars.positions, 3))
-  geometry.setAttribute('aBrightness', new BufferAttribute(stars.brightness, 1))
-  geometry.setAttribute('aSize', new BufferAttribute(stars.size, 1))
-  geometry.setAttribute('aStarColor', new BufferAttribute(stars.linearColors, 3))
-  const { material, uniforms } = createStarMaterial()
-  scene.add(new Points(geometry, material))
+  const geometry = starGeometry(stars)
+  const atmosphere = createAtmosphereUniforms()
+  const { material, uniforms } = createStarMaterial(atmosphere)
+  const points = new Points(geometry, material)
+  const { maxTextureSize } = renderer.capabilities
+  const panorama = createSkyPanorama(points, renderer.capabilities, onPanoramaStatus, requestRender, atmosphere)
+  const landscape = createSkyLandscape(atmosphere)
+  landscape.update(DEFAULT_LANDSCAPE)
+  panorama.setLandscapeVisible(DEFAULT_LANDSCAPE.terrain)
+  scene.add(panorama.mesh, points, landscape.group)
   surface.append(canvas)
 
   const listeners = new AbortController()
+  let catalog: { geometry: BufferGeometry; counts: Record<MagnitudeLimit, number> } | null = null
+  let catalogLimit: MagnitudeLimit | null = null
+  let onCatalogStatus: (status: CatalogStatus) => void = () => {}
+  let catalogLoading = false
+
+  function useCatalog() {
+    if (catalogLimit === null || !catalog) return
+    points.geometry = catalog.geometry
+    points.geometry.setDrawRange(0, catalog.counts[catalogLimit])
+    points.quaternion.copy(DEMO_HORIZON_FROM_EQUATORIAL)
+    panorama.setPointsAvailable(true)
+    onCatalogStatus('ready')
+  }
+
+  function setCatalog(limit: MagnitudeLimit | null, onStatus: (status: CatalogStatus) => void) {
+    catalogLimit = limit
+    onCatalogStatus = onStatus
+    if (limit === null) {
+      points.geometry = geometry
+      points.quaternion.identity()
+      panorama.setPointsAvailable(true)
+      onStatus('idle')
+      return
+    }
+    if (catalog) {
+      useCatalog()
+      return
+    }
+    panorama.setPointsAvailable(false)
+    onStatus('loading')
+    if (catalogLoading) return
+    catalogLoading = true
+    void loadStarCatalog(listeners.signal).then(data => {
+      if (listeners.signal.aborted) return
+      catalogLoading = false
+      catalog = { geometry: starGeometry(data), counts: data.counts }
+      useCatalog()
+    }, () => {
+      catalogLoading = false
+      if (!listeners.signal.aborted && catalogLimit !== null) onCatalogStatus('failed')
+    })
+  }
   const listenerOptions = { signal: listeners.signal }
   let frame: number | null = null
   let contextLost = false
@@ -62,6 +127,9 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
 
   function render(at: number) {
     frame = null
+    // The opaque panorama covers the viewport when visible.
+    renderer.autoClearColor = !panorama.mesh.visible
+    renderer.autoClearDepth = points.visible || landscape.group.visible
     renderer.render(scene, camera)
     if (drag) {
       if (sampleStart === null || at - lastDragFrame > 250) {
@@ -78,7 +146,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       lastDragFrame = at
     }
     onRender({
-      fps, points: renderer.info.render.points, fov: camera.fov,
+      fps, points: points.visible ? Math.min(points.geometry.drawRange.count, points.geometry.attributes.position.count) : 0, fov: camera.fov,
       yaw: MathUtils.radToDeg(camera.rotation.y), pitch: MathUtils.radToDeg(camera.rotation.x),
     })
   }
@@ -104,6 +172,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
     camera.aspect = width / height
     camera.updateProjectionMatrix()
     uniforms.uPixelRatio.value = pixelRatio
+    landscape.setDpr(pixelRatio)
     renderer.setDrawingBufferSize(width, height, pixelRatio)
     requestRender()
   }
@@ -179,10 +248,24 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   resize()
 
   return {
+    maxTextureSize,
+    setPanorama: panorama.update,
+    setCatalog,
+    retryPanorama: panorama.retry,
+    setLandscape(settings: LandscapeSettings) {
+      landscape.update(settings)
+      panorama.setLandscapeVisible(settings.terrain)
+      requestRender()
+    },
+    setAtmosphere(settings: SkyAtmosphereSettings) {
+      updateAtmosphereUniforms(atmosphere, settings)
+      panorama.refreshAtmosphere()
+    },
     setFov,
     setAppearance(appearance: StarAppearance) {
       uniforms.uBrightness.value = appearance.brightness
       uniforms.uMaxSize.value = appearance.maxSize
+      uniforms.uMinimumSize.value = appearance.minimumSize
       uniforms.uGlow.value = appearance.glow
       uniforms.uDistribution.value = appearance.distribution
       uniforms.uColorStrength.value = appearance.colorStrength
@@ -192,7 +275,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       requestRender()
     },
     reset() {
-      camera.rotation.set(0, 0, 0)
+      camera.rotation.set(MathUtils.degToRad(INITIAL_PITCH), 0, 0)
       setFov(INITIAL_FOV)
     },
     dispose() {
@@ -200,7 +283,10 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       listeners.abort()
       releaseDrag()
       cancelRender()
+      panorama.dispose()
+      landscape.dispose()
       geometry.dispose()
+      catalog?.geometry.dispose()
       material.dispose()
       renderer.dispose()
       renderer.forceContextLoss()

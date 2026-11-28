@@ -71,6 +71,80 @@ AR画面の準備状態・地平線判定・案内・投影・背景の視差は
 
 `pages/ar/useARView.ts` は、共有された同じ `now` から月の位置と月相を計算する。位置情報が未取得でも月相は日時だけで計算できるため、`moonPhase` を返す。`ARPage` はこの同じ結果を月本体と画面端のマーカーへ渡し、それぞれの `MoonDisc` で影を描画する。影の描画側は独自に現在時刻を取得しない。Debugの固定日時・現在時刻モードは検証用として独立しており、現在時刻モードは端末時刻を使用する。
 
+## 3D天球プロトタイプの全天球写真（L1-04a）
+
+`/prototypes/sky-dome` は天球の中心に固定した視点から、恒星点群・全天球写真・合成の3モードで空を表示する。初期状態は1024×512の合成表示。恒星点群は従来の3,000個の仮データで、観測地点・日時・姿勢との対応は持たない。
+
+### 出典と利用条件
+
+- 採用素材は欧州南天天文台の [The Milky Way panorama（eso0932a）](https://www.eso.org/public/images/eso0932a/)。Serge Brunierが地上から撮影した写真を合成した全天球画像で、天の川の暗黒帯と微光星を含む。公開版の [6000×3000 TIFF](https://cdn.eso.org/images/original/eso0932a.tif) を使用した。ESOの公開ページが案内する800メガピクセルの原版は対象外。撮影と合成の詳細は [ESOの発表](https://www.eso.org/public/news/eso0932/) を参照。
+- クレジットは **ESO/S. Brunier**。同ページが案内するESOの画像利用規約とCC BY 4.0に基づき、出典・クレジット・加工内容を表示して公開Webでの配信、改変、再配布、商用利用が可能。ESOの推奨・認定を示唆する表記は利用規約で禁止されている。コンテスト応募に使う際は、第三者素材の可否や、主催者への独占的な権利付与などの応募規約も確認する。 [ESO画像利用規約](https://www.eso.org/public/copyright/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- 第一候補のNASA版は赤道座標（ICRF/J2000）、中央が赤経0時、左方向に赤経が増加する正距円筒図法。明るいHipparcos・Tycho星を除いた背景にはESA/Gaia/DPACのクレジットが必要。公式のJPEG／EXR取得先がHTTP 403を返したため、ESOの公開写真を採用した。 [NASA Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/) · [NASA SVS利用条件](https://svs.gsfc.nasa.gov/help/) · [Gaia DR2クレジット要件](https://gea.esac.esa.int/archive/documentation/GDR2/Miscellaneous/sec_credit_and_citation_instructions/)
+
+### 変換手順
+
+1. ESOの公開TIFFを取得する。入力はRGB 6000×3000、埋め込みICCは sRGB IEC61966-2.1。入力のSHA-256は `10f209ab83e1fd89e7fa1ed70277ffc6ed19c43549f04ec637c6806d98aff035`。
+2. Pillowで8-bit RGBを読み、各チャンネルをsRGBの標準伝達関数で線形値へ変換する。OpenCVの `cv2.resize(..., interpolation=cv2.INTER_AREA)` で1024×512、2048×1024、4096×2048に縮小する。2:1の全画角、画像の上下・左右、写真の内容を維持する。
+3. 線形RGBをsRGBへ戻し、0〜255に丸める。PillowのWebPエンコーダーで品質91（1024版）、品質90（2048版・4096版）、いずれも `method=6` で `public/sky-dome/milky-way-{1024,2048,4096}.webp` として保存する。変換時のバージョンはPillow 11.3.0、libwebp 1.5.0、OpenCV 4.14.0。明るさの初期値0.70倍、コントラスト1.00倍は描画時に線形色空間で適用する。
+
+### 描画と座標
+
+`skyPanorama.ts` は天球の内側を描く `SphereGeometry` と照明を使わない `ShaderMaterial` を管理する。外側の球を先に描き、深度への書き込みを無効にして既存の `Points` と重ねる。色はsRGBテクスチャから線形RGBへ展開し、調整後にsRGBへ戻す。画面全体を覆う写真には8ビット換算で最大約1階調の誤差のある近似式を使い、暗部の線形部分は維持する。Uは繰り返し、Vは端でクランプする。経度と緯度の縮小率が異なる極付近では、端末が対応していれば最大8倍の異方性フィルタリングを使う。 [MicrosoftのsRGB近似式](https://github.com/microsoft/DirectX-Graphics-Samples/blob/master/MiniEngine/Core/Shaders/ColorSpaceUtility.hlsli)
+
+ESO写真は銀河面が横切る360°×180°の全天球。天の川の中心と、画像右下の大・小マゼラン雲の並びを照合し、中央を銀経0°、左方向を銀経増加、上を銀河北極として正距円筒で扱う。SphereGeometryのUを反転し、内側から見たときに元画像の左右に合わせる。球のローカル軸は +X が銀河中心、+Y が銀河北極、−Z が銀経90°。初期画角用の回転はメッシュの変換に置き、UVとローカル座標を維持する。将来の赤道座標・地平座標との接続では、銀河座標からの変換をこのメッシュの座標系に適用できる。写真の合成・投影誤差があるため現在の対応は表示用の近似。 [ESOの全天球写真](https://www.eso.org/public/images/eso0932a/) · [マゼラン雲の銀河座標（NASA/IPAC NED）](https://ned.ipac.caltech.edu/level5/Mateo/table1.html)
+
+表示中の解像度だけをオンデマンドで取得する。アプリのPWA初期キャッシュからは3画像を除外し、読み込み中・失敗時・サイズ非対応時は恒星点群を表示する。解像度の選択可否はWebGLの `MAX_TEXTURE_SIZE` を参照する。解像度変更や離脱で既存テクスチャを破棄し、遅れて返った画像も破棄する。
+
+| 解像度 | WebP本体 | GPU推定（RGBA8、ミップマップ込み） |
+| --- | ---: | ---: |
+| 1024×512 | 182,104 B（177.8 KiB） | 約2.67 MiB |
+| 2048×1024 | 661,558 B（646.1 KiB） | 約10.67 MiB |
+| 4096×2048 | 2,354,502 B（2.25 MiB） | 約42.67 MiB |
+
+GPU推定は幅×高さ×4バイトと各ミップレベルの合計。フレームバッファや画像デコード時のCPU側メモリを含まない。
+
+### 描画計測
+
+WindowsのChrome 158（SwiftShader、WebGL 2）で本番ビルドを切り替え、同じ2.5秒間のドラッグ入力で計測した。デスクトップは1280×800・DPR 1、モバイルは390×844・端末DPR 3を描画DPR 2に制限。下表は描画フレーム間隔から求めたFPS。計測環境の最大テクスチャ幅は8192 px。
+
+| 描画モード | デスクトップ | モバイルエミュレーション |
+| --- | ---: | ---: |
+| L1-03 恒星点群 | 41.2 | 39.1 |
+| L1-04a 恒星点群 | 41.4 | 38.5 |
+| L1-04a 全天球写真 1024 | 24.0 | 20.9 |
+| L1-04a 合成 1024 | 23.2 | 20.4 |
+| L1-04a 合成 4096 | 23.2 | 20.7 |
+
+ソフトウェアGPUでは、画面全体にテクスチャを描くモードでFPSが低下する。実機GPUでの性能は未計測。
+
+## 3D天球の夜空と大気光（L1-04b）
+
+天球の中心から見たワールド座標の方向で、+Yを天頂、Y=0を地平線とする。単位方向のY成分が高度の正弦に当たる。天球の頂点からワールドのY成分を補間し、フラグメントシェーダーの `smoothstep` で地平線の光を計算する。写真は従来の銀河座標UVでサンプリングするため、カメラの首振りや写真の向きから大気の基準面を独立させている。地平より下の領域にも大気光を滑らかにつなげる。地表や観測地点に応じた地平座標への変換は別工程とする。
+
+`skyAtmosphere.ts` はプリセット、共有uniform、地平線の光と透過率のGLSL関数を定義する。sRGBの色入力とESO写真を線形RGBへ変換し、天頂と地平線の色を補間して暖色光を加える。写真の放射輝度は地平線付近ほど減衰させ、空の光を加算してから一度だけsRGBに戻す。恒星点群は同じ高度から透過率を計算し、従来の星のアルファに掛ける。大気を無効にすると、写真の合成と恒星点群の描画は従来どおりになる。
+
+初期プリセットは Deep Night。3種類のプリセットは描画比較用で、現在地の大気状態とは連動しない。描画設定のリセットでプリセット、写真設定、恒星設定を初期値に戻せる。1024を初期解像度として維持し、2048を標準候補、4096を高画質候補として個別に選択できる。大気設定の変更は写真と恒星点群が共有するuniformに反映する。写真を表示しないモードでは同じ天球メッシュが空の色を描く。
+
+## 3D天球の仮想夜景（L2-01）
+
+`skyLandscape.ts` はワールドのY=0を地平線として、カメラの周囲に地形を3層配置する。各層の輪郭は固定シードで作った4段階の周期ノイズを滑らかに補間する。768区間の終端と始端は同じ頂点列につながる。裾と底面を閉じているため、見下ろした方向でも地面を透かして星が見えることを防げる。近・中・遠景を手前から描いて深度を書き込み、その背後に天球と恒星点群を描く。山頂の高度は設定範囲の上限でも8°未満。初期視点と視点リセットは上向き12°で、既存の垂直視野角60°を使う。
+
+街明かりは固定シードで大小6つの集落に分布させ、遠景の稜線より下でその斜面のすぐ手前に置く。暖色の小さな円形点群を1回で描画し、近景と中景の深度で遮る。遠い層ほど明るく薄い霞を加え、既存の大気色と暖色光を共有する。地形表示時は天の川の線形輝度を0.9倍にして星空と風景をなじませる。地形の高さは座標のY方向の倍率、明るさ・霞・街明かりの密度と明るさはuniformで更新する。仮想地形の扱いはこのシーン内で完結し、実際の月の可視性はここでは判定しない。
+
+## 実恒星カタログ（L3-01）
+
+HYG v4.1（David Nash / Astronexus、固定リビジョン `c7f7f883fe67`）から太陽、無効な赤経・赤緯、等級等の必須値を欠く行を除き、8等級までを抽出する。公開する派生データはCC BY-SA 4.0。出典と変更内容は画面と配信用アセットに記載する。 [HYGの版とライセンス](https://github.com/astronexus/HYG-Database/blob/c7f7f883fe67/hyg/README.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
+`python scripts/prepare-hyg-catalog.py hygdata_v41.csv` で再生成できる。入力CSVのSHA-256は `d9f69fd86bbf90a4e4d52b4c5c53eacfa6dfc0bfdef85bfd94f095e0bebe4ebd`。バイナリは8バイトのヘッダーと等級順の20バイト固定長レコードで、HYG ID（uint32）、赤経（時）、赤緯（度）、等級、B−V（float32、欠損はNaN）をリトルエンディアンで保持する。恒星名392件は別JSONにまとめる。描画時は829,748バイトのバイナリだけを取得する。欠損B−Vの112件は白色で扱う。6等級まで5,070件、7等級まで15,598件、8等級まで41,487件。GPUには恒星ごとに位置3、線形色3、光量とサイズ各1のfloat32を保持し、41,487件で1,327,584バイトとなる。 [固定版CSV](https://raw.githubusercontent.com/astronexus/HYG-Database/c7f7f883fe67/hyg/CURRENT/hygdata_v41.csv)
+
+赤経の時を `π/12` 倍し、赤緯の度を `π/180` 倍する。赤道座標の単位ベクトルを `(-sin(RA) cos(Dec), sin(Dec), -cos(RA) cos(Dec))` として、+Yを北天極、−Zを赤経0時とする。一括回転で緯度45°N・地方恒星時8時間30分の検証用地平座標（+Y天頂、+Z北、−Z南）へ移す。写真と点群はその同じ回転を使う。観測時刻、位置、歳差等はこのプロトタイプの入力に含めない。一つのPointsのGeometryを切り替え、限界等級の変更はdrawRangeだけを更新する。明るさは `10^(-0.4m)`、色はB−Vから近似色温度を求め、L1-03の線形RGBと恒星シェーダーを使う。 [色温度モデル](https://arxiv.org/abs/1201.1809)
+
+NASA SVSのDeep Star Maps 2020には明るいHipparcos・Tycho星を除いた赤道座標版があり、赤経0時が中央で左へ増える。NASA SVSの利用方針は例外を除き再利用を認める。Gaia DR2にはESA/Gaia/DPACのクレジットが必要で、欠損領域にはUSNOのUCAC3補完がある。公式EXRとJPEGの配信がHTTP 403だったため、採用素材はL1-04aと同じCC BY 4.0のESO公開TIFF。 `python scripts/prepare-equatorial-background.py eso0932a.tif` はコンパクトな恒星をメディアンフィルターで抑え、Gaia文書の銀河座標変換を使って赤道座標の全天球へ再投影する。赤経の向きはNASAの版と同じで、写真自体の投影誤差は残る。ESO/S. Brunierのクレジットと変更内容を表示する。 [NASA背景](https://svs.gsfc.nasa.gov/4851/) · [NASA SVS利用条件](https://svs.gsfc.nasa.gov/help/) · [Gaia DR2クレジット](https://gea.esac.esa.int/archive/documentation/GDR2/Miscellaneous/sec_credit_and_citation_instructions/) · [座標変換](https://gea.esac.esa.int/archive/documentation/GDR3/Data_processing/chap_cu3ast/sec_cu3ast_intro/ssec_cu3ast_intro_tansforms.html) · [ESO原画像](https://www.eso.org/public/images/eso0932a/)
+
+### 微光星の表示（L3-01b）
+
+実恒星の初期設定は Enhanced Sky（描画輝度指数0.32、最小径1.85 CSS px、8等級まで）。Natural Skyは従来の指数0.39、描画最小径の追加なし、6等級まで。星の光量に単調なべき乗を適用し、最小径はDPR換算してシェーダーで下限をとる。色・ハロー・大気減光には従来の処理を使う。描画パラメータはuniformで更新し、限界等級は同じGeometryのdrawRangeで切り替える。仮恒星モードの比較設定は独立させている。
+
 ## 検証
 
 ```sh

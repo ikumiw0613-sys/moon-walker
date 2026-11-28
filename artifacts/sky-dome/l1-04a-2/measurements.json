@@ -1,0 +1,1389 @@
+{
+  "browser": "Chrome/158.0.8127.37",
+  "results": [
+    {
+      "screen": "desktop",
+      "variant": "current",
+      "filter": "stock",
+      "unity": false,
+      "canvas": [
+        1280,
+        800
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 1024,
+        "height": 512,
+        "min": 1008,
+        "mag": 1006,
+        "mipmaps": true,
+        "anisotropy": 8,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 11,
+          "internalFormat": 35907,
+          "w": 1024,
+          "h": 512
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 1024,
+          "height": 512,
+          "naturalWidth": 1024,
+          "naturalHeight": 512,
+          "mag": 9729,
+          "min": 9987,
+          "aniso": 8
+        }
+      ],
+      "mipmapCount": 1,
+      "load": {
+        "bytes": 182104,
+        "requestToResponseEndMs": 4.7,
+        "requestToDecodeMs": 39.6,
+        "requestToFirstDrawMs": 177.9,
+        "requestToGpuFinishObservedMs": 301
+      },
+      "estimatedBytes": 2796204,
+      "performance": {
+        "fps": 24.4,
+        "p95Ms": 64.5,
+        "frames": 62
+      }
+    },
+    {
+      "screen": "desktop",
+      "variant": "mid",
+      "filter": "stock",
+      "unity": false,
+      "canvas": [
+        1280,
+        800
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 2048,
+        "height": 1024,
+        "min": 1008,
+        "mag": 1006,
+        "mipmaps": true,
+        "anisotropy": 8,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 12,
+          "internalFormat": 35907,
+          "w": 2048,
+          "h": 1024
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 2048,
+          "height": 1024,
+          "naturalWidth": 2048,
+          "naturalHeight": 1024,
+          "mag": 9729,
+          "min": 9987,
+          "aniso": 8
+        }
+      ],
+      "mipmapCount": 1,
+      "load": {
+        "bytes": 661558,
+        "requestToResponseEndMs": 6.3,
+        "requestToDecodeMs": 12.3,
+        "requestToFirstDrawMs": 184.7,
+        "requestToGpuFinishObservedMs": 189.4
+      },
+      "estimatedBytes": 11184812,
+      "performance": {
+        "fps": 25,
+        "p95Ms": 60.4,
+        "frames": 64
+      }
+    },
+    {
+      "screen": "desktop",
+      "variant": "high",
+      "filter": "stock",
+      "unity": false,
+      "canvas": [
+        1280,
+        800
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 4096,
+        "height": 2048,
+        "min": 1008,
+        "mag": 1006,
+        "mipmaps": true,
+        "anisotropy": 8,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 13,
+          "internalFormat": 35907,
+          "w": 4096,
+          "h": 2048
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 4096,
+          "height": 2048,
+          "naturalWidth": 4096,
+          "naturalHeight": 2048,
+          "mag": 9729,
+          "min": 9987,
+          "aniso": 8
+        }
+      ],
+      "mipmapCount": 1,
+      "load": {
+        "bytes": 2354502,
+        "requestToResponseEndMs": 82.8,
+        "requestToDecodeMs": 89,
+        "requestToFirstDrawMs": 556.9,
+        "requestToGpuFinishObservedMs": 559.5
+      },
+      "estimatedBytes": 44739244,
+      "performance": {
+        "fps": 25,
+        "p95Ms": 53.1,
+        "frames": 64
+      }
+    },
+    {
+      "screen": "desktop",
+      "variant": "source",
+      "filter": "stock",
+      "unity": false,
+      "canvas": [
+        1280,
+        800
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 6000,
+        "height": 3000,
+        "min": 1008,
+        "mag": 1006,
+        "mipmaps": true,
+        "anisotropy": 8,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 13,
+          "internalFormat": 35907,
+          "w": 6000,
+          "h": 3000,
+          "levelsArgument": 13.550746785383243
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 6000,
+          "height": 3000,
+          "naturalWidth": 6000,
+          "naturalHeight": 3000,
+          "mag": 9729,
+          "min": 9987,
+          "aniso": 8
+        }
+      ],
+      "mipmapCount": 1,
+      "load": {
+        "bytes": 26924880,
+        "requestToResponseEndMs": 68.5,
+        "requestToDecodeMs": 97.5,
+        "requestToFirstDrawMs": 584.9,
+        "requestToGpuFinishObservedMs": 588
+      },
+      "estimatedBytes": 95997692,
+      "performance": {
+        "fps": 24.3,
+        "p95Ms": 55.8,
+        "frames": 62
+      }
+    },
+    {
+      "screen": "desktop",
+      "variant": "points",
+      "filter": "stock",
+      "unity": false,
+      "canvas": [
+        1280,
+        800
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 3000,
+      "brightness": 0.7,
+      "allocations": [],
+      "uploads": [],
+      "mipmapCount": 0,
+      "performance": {
+        "fps": 41.8,
+        "p95Ms": 29.5,
+        "frames": 105
+      }
+    },
+    {
+      "screen": "desktop",
+      "variant": "current",
+      "filter": "linear",
+      "unity": false,
+      "canvas": [
+        1280,
+        800
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 1024,
+        "height": 512,
+        "min": 1006,
+        "mag": 1006,
+        "mipmaps": false,
+        "anisotropy": 1,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 1,
+          "internalFormat": 35907,
+          "w": 1024,
+          "h": 512
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 1024,
+          "height": 512,
+          "naturalWidth": 1024,
+          "naturalHeight": 512,
+          "mag": 9729,
+          "min": 9729,
+          "aniso": 1
+        }
+      ],
+      "mipmapCount": 0,
+      "load": {
+        "bytes": 182104,
+        "requestToResponseEndMs": 6.2,
+        "requestToDecodeMs": 12.3,
+        "requestToFirstDrawMs": 118.9,
+        "requestToGpuFinishObservedMs": 120.9
+      },
+      "estimatedBytes": 2097152,
+      "performance": {
+        "fps": 29.2,
+        "p95Ms": 61.7,
+        "frames": 74
+      }
+    },
+    {
+      "screen": "desktop",
+      "variant": "current",
+      "filter": "nearest",
+      "unity": false,
+      "canvas": [
+        1280,
+        800
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 1024,
+        "height": 512,
+        "min": 1003,
+        "mag": 1003,
+        "mipmaps": false,
+        "anisotropy": 1,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 1,
+          "internalFormat": 35907,
+          "w": 1024,
+          "h": 512
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 1024,
+          "height": 512,
+          "naturalWidth": 1024,
+          "naturalHeight": 512,
+          "mag": 9728,
+          "min": 9728,
+          "aniso": 1
+        }
+      ],
+      "mipmapCount": 0,
+      "load": {
+        "bytes": 182104,
+        "requestToResponseEndMs": 4.1,
+        "requestToDecodeMs": 26.7,
+        "requestToFirstDrawMs": 186.4,
+        "requestToGpuFinishObservedMs": 188.5
+      },
+      "estimatedBytes": 2097152,
+      "performance": {
+        "fps": 36,
+        "p95Ms": 40.4,
+        "frames": 90
+      }
+    },
+    {
+      "screen": "desktop",
+      "variant": "current",
+      "filter": "mag-nearest",
+      "unity": false,
+      "canvas": [
+        1280,
+        800
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 1024,
+        "height": 512,
+        "min": 1008,
+        "mag": 1003,
+        "mipmaps": true,
+        "anisotropy": 8,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 11,
+          "internalFormat": 35907,
+          "w": 1024,
+          "h": 512
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 1024,
+          "height": 512,
+          "naturalWidth": 1024,
+          "naturalHeight": 512,
+          "mag": 9728,
+          "min": 9987,
+          "aniso": 1
+        }
+      ],
+      "mipmapCount": 1,
+      "load": {
+        "bytes": 182104,
+        "requestToResponseEndMs": 3.7,
+        "requestToDecodeMs": 7.9,
+        "requestToFirstDrawMs": 101,
+        "requestToGpuFinishObservedMs": 103.1
+      },
+      "estimatedBytes": 2796204,
+      "performance": {
+        "fps": 25.6,
+        "p95Ms": 57.4,
+        "frames": 65
+      }
+    },
+    {
+      "screen": "desktop",
+      "variant": "high",
+      "filter": "linear",
+      "unity": false,
+      "canvas": [
+        1280,
+        800
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 4096,
+        "height": 2048,
+        "min": 1006,
+        "mag": 1006,
+        "mipmaps": false,
+        "anisotropy": 1,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 1,
+          "internalFormat": 35907,
+          "w": 4096,
+          "h": 2048
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 4096,
+          "height": 2048,
+          "naturalWidth": 4096,
+          "naturalHeight": 2048,
+          "mag": 9729,
+          "min": 9729,
+          "aniso": 1
+        }
+      ],
+      "mipmapCount": 0,
+      "load": {
+        "bytes": 2354502,
+        "requestToResponseEndMs": 15.1,
+        "requestToDecodeMs": 19.3,
+        "requestToFirstDrawMs": 436.7,
+        "requestToGpuFinishObservedMs": 438.9
+      },
+      "estimatedBytes": 33554432,
+      "performance": {
+        "fps": 30.6,
+        "p95Ms": 50.3,
+        "frames": 78
+      }
+    },
+    {
+      "screen": "desktop",
+      "variant": "high",
+      "filter": "nearest",
+      "unity": false,
+      "canvas": [
+        1280,
+        800
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 4096,
+        "height": 2048,
+        "min": 1003,
+        "mag": 1003,
+        "mipmaps": false,
+        "anisotropy": 1,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 1,
+          "internalFormat": 35907,
+          "w": 4096,
+          "h": 2048
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 4096,
+          "height": 2048,
+          "naturalWidth": 4096,
+          "naturalHeight": 2048,
+          "mag": 9728,
+          "min": 9728,
+          "aniso": 1
+        }
+      ],
+      "mipmapCount": 0,
+      "load": {
+        "bytes": 2354502,
+        "requestToResponseEndMs": 13.7,
+        "requestToDecodeMs": 17.6,
+        "requestToFirstDrawMs": 454.8,
+        "requestToGpuFinishObservedMs": 458.1
+      },
+      "estimatedBytes": 33554432,
+      "performance": {
+        "fps": 35,
+        "p95Ms": 38.7,
+        "frames": 89
+      }
+    },
+    {
+      "screen": "desktop",
+      "variant": "losslessCurrent",
+      "filter": "stock",
+      "unity": false,
+      "canvas": [
+        1280,
+        800
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 1024,
+        "height": 512,
+        "min": 1008,
+        "mag": 1006,
+        "mipmaps": true,
+        "anisotropy": 8,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 11,
+          "internalFormat": 35907,
+          "w": 1024,
+          "h": 512
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 1024,
+          "height": 512,
+          "naturalWidth": 1024,
+          "naturalHeight": 512,
+          "mag": 9729,
+          "min": 9987,
+          "aniso": 8
+        }
+      ],
+      "mipmapCount": 1,
+      "load": {
+        "bytes": 920752,
+        "requestToResponseEndMs": 5.4,
+        "requestToDecodeMs": 9.2,
+        "requestToFirstDrawMs": 103.9,
+        "requestToGpuFinishObservedMs": 105.7
+      },
+      "estimatedBytes": 2796204,
+      "performance": {
+        "fps": 25.4,
+        "p95Ms": 46.8,
+        "frames": 65
+      }
+    },
+    {
+      "screen": "desktop",
+      "variant": "losslessHigh",
+      "filter": "stock",
+      "unity": false,
+      "canvas": [
+        1280,
+        800
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 4096,
+        "height": 2048,
+        "min": 1008,
+        "mag": 1006,
+        "mipmaps": true,
+        "anisotropy": 8,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 13,
+          "internalFormat": 35907,
+          "w": 4096,
+          "h": 2048
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 4096,
+          "height": 2048,
+          "naturalWidth": 4096,
+          "naturalHeight": 2048,
+          "mag": 9729,
+          "min": 9987,
+          "aniso": 8
+        }
+      ],
+      "mipmapCount": 1,
+      "load": {
+        "bytes": 12582423,
+        "requestToResponseEndMs": 36.2,
+        "requestToDecodeMs": 47.8,
+        "requestToFirstDrawMs": 312.5,
+        "requestToGpuFinishObservedMs": 314.9
+      },
+      "estimatedBytes": 44739244,
+      "performance": {
+        "fps": 25,
+        "p95Ms": 56.4,
+        "frames": 64
+      }
+    },
+    {
+      "screen": "desktop",
+      "variant": "high",
+      "filter": "stock",
+      "unity": true,
+      "canvas": [
+        1280,
+        800
+      ],
+      "viewport": [
+        1280,
+        800
+      ],
+      "devicePixelRatio": 1,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 1,
+      "texture": {
+        "width": 4096,
+        "height": 2048,
+        "min": 1008,
+        "mag": 1006,
+        "mipmaps": true,
+        "anisotropy": 8,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 13,
+          "internalFormat": 35907,
+          "w": 4096,
+          "h": 2048
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 4096,
+          "height": 2048,
+          "naturalWidth": 4096,
+          "naturalHeight": 2048,
+          "mag": 9729,
+          "min": 9987,
+          "aniso": 8
+        }
+      ],
+      "mipmapCount": 1,
+      "load": {
+        "bytes": 2354502,
+        "requestToResponseEndMs": 10.4,
+        "requestToDecodeMs": 14.5,
+        "requestToFirstDrawMs": 433.4,
+        "requestToGpuFinishObservedMs": 435.3
+      },
+      "estimatedBytes": 44739244,
+      "performance": {
+        "fps": 25.5,
+        "p95Ms": 51.5,
+        "frames": 64
+      }
+    },
+    {
+      "screen": "phone",
+      "variant": "current",
+      "filter": "stock",
+      "unity": false,
+      "canvas": [
+        780,
+        1688
+      ],
+      "viewport": [
+        390,
+        844
+      ],
+      "devicePixelRatio": 3,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 1024,
+        "height": 512,
+        "min": 1008,
+        "mag": 1006,
+        "mipmaps": true,
+        "anisotropy": 8,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 11,
+          "internalFormat": 35907,
+          "w": 1024,
+          "h": 512
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 1024,
+          "height": 512,
+          "naturalWidth": 1024,
+          "naturalHeight": 512,
+          "mag": 9729,
+          "min": 9987,
+          "aniso": 8
+        }
+      ],
+      "mipmapCount": 1,
+      "load": {
+        "bytes": 182104,
+        "requestToResponseEndMs": 9.2,
+        "requestToDecodeMs": 22.8,
+        "requestToFirstDrawMs": 157.4,
+        "requestToGpuFinishObservedMs": 161.3
+      },
+      "estimatedBytes": 2796204,
+      "performance": {
+        "fps": 21.2,
+        "p95Ms": 67.8,
+        "frames": 54
+      }
+    },
+    {
+      "screen": "phone",
+      "variant": "mid",
+      "filter": "stock",
+      "unity": false,
+      "canvas": [
+        780,
+        1688
+      ],
+      "viewport": [
+        390,
+        844
+      ],
+      "devicePixelRatio": 3,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 2048,
+        "height": 1024,
+        "min": 1008,
+        "mag": 1006,
+        "mipmaps": true,
+        "anisotropy": 8,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 12,
+          "internalFormat": 35907,
+          "w": 2048,
+          "h": 1024
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 2048,
+          "height": 1024,
+          "naturalWidth": 2048,
+          "naturalHeight": 1024,
+          "mag": 9729,
+          "min": 9987,
+          "aniso": 8
+        }
+      ],
+      "mipmapCount": 1,
+      "load": {
+        "bytes": 661558,
+        "requestToResponseEndMs": 6.3,
+        "requestToDecodeMs": 10,
+        "requestToFirstDrawMs": 192.8,
+        "requestToGpuFinishObservedMs": 194.8
+      },
+      "estimatedBytes": 11184812,
+      "performance": {
+        "fps": 21.3,
+        "p95Ms": 80.8,
+        "frames": 54
+      }
+    },
+    {
+      "screen": "phone",
+      "variant": "high",
+      "filter": "stock",
+      "unity": false,
+      "canvas": [
+        780,
+        1688
+      ],
+      "viewport": [
+        390,
+        844
+      ],
+      "devicePixelRatio": 3,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 4096,
+        "height": 2048,
+        "min": 1008,
+        "mag": 1006,
+        "mipmaps": true,
+        "anisotropy": 8,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 13,
+          "internalFormat": 35907,
+          "w": 4096,
+          "h": 2048
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 4096,
+          "height": 2048,
+          "naturalWidth": 4096,
+          "naturalHeight": 2048,
+          "mag": 9729,
+          "min": 9987,
+          "aniso": 8
+        }
+      ],
+      "mipmapCount": 1,
+      "load": {
+        "bytes": 2354502,
+        "requestToResponseEndMs": 25.6,
+        "requestToDecodeMs": 29.8,
+        "requestToFirstDrawMs": 439.1,
+        "requestToGpuFinishObservedMs": 441.7
+      },
+      "estimatedBytes": 44739244,
+      "performance": {
+        "fps": 20.8,
+        "p95Ms": 82,
+        "frames": 54
+      }
+    },
+    {
+      "screen": "phone",
+      "variant": "source",
+      "filter": "stock",
+      "unity": false,
+      "canvas": [
+        780,
+        1688
+      ],
+      "viewport": [
+        390,
+        844
+      ],
+      "devicePixelRatio": 3,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 0,
+      "brightness": 0.7,
+      "texture": {
+        "width": 6000,
+        "height": 3000,
+        "min": 1008,
+        "mag": 1006,
+        "mipmaps": true,
+        "anisotropy": 8,
+        "colorSpace": "srgb",
+        "format": 1023,
+        "type": 1009,
+        "wrapS": 1000,
+        "wrapT": 1001,
+        "flipY": true
+      },
+      "allocations": [
+        {
+          "levels": 13,
+          "internalFormat": 35907,
+          "w": 6000,
+          "h": 3000,
+          "levelsArgument": 13.550746785383243
+        }
+      ],
+      "uploads": [
+        {
+          "key": "texSubImage2D",
+          "source": "HTMLImageElement",
+          "width": 6000,
+          "height": 3000,
+          "naturalWidth": 6000,
+          "naturalHeight": 3000,
+          "mag": 9729,
+          "min": 9987,
+          "aniso": 8
+        }
+      ],
+      "mipmapCount": 1,
+      "load": {
+        "bytes": 26924880,
+        "requestToResponseEndMs": 56.4,
+        "requestToDecodeMs": 84.8,
+        "requestToFirstDrawMs": 472.7,
+        "requestToGpuFinishObservedMs": 475.4
+      },
+      "estimatedBytes": 95997692,
+      "performance": {
+        "fps": 21,
+        "p95Ms": 76.5,
+        "frames": 54
+      }
+    },
+    {
+      "screen": "phone",
+      "variant": "points",
+      "filter": "stock",
+      "unity": false,
+      "canvas": [
+        780,
+        1688
+      ],
+      "viewport": [
+        390,
+        844
+      ],
+      "devicePixelRatio": 3,
+      "device": {
+        "maxTexture": 8192,
+        "maxAnisotropy": 16,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "view": [
+        0,
+        0,
+        60
+      ],
+      "points": 3000,
+      "brightness": 0.7,
+      "allocations": [],
+      "uploads": [],
+      "mipmapCount": 0,
+      "performance": {
+        "fps": 40.5,
+        "p95Ms": 34.2,
+        "frames": 103
+      }
+    }
+  ],
+  "errors": [],
+  "imageComparisons": {
+    "source": {
+      "release": "ESO eso0932a",
+      "url": "https://www.eso.org/public/images/eso0932a/",
+      "credit": "ESO/S. Brunier",
+      "license": "CC BY 4.0",
+      "native": [
+        6000,
+        3000
+      ],
+      "tiffBytes": 29082084,
+      "sha256": "10f209ab83e1fd89e7fa1ed70277ffc6ed19c43549f04ec637c6806d98aff035"
+    },
+    "webpComparison": {
+      "against": "RGB before encoding at each identical width",
+      "metric": "RGB PSNR in dB and ratio of grayscale Laplacian standard deviations",
+      "1024": {
+        "quality": 91,
+        "psnrDb": 40.79,
+        "laplacianRatio": 0.989,
+        "existingWebpBitExact": true
+      },
+      "2048": {
+        "quality": 90,
+        "psnrDb": 39.87,
+        "laplacianRatio": 0.99
+      },
+      "4096": {
+        "quality": 90,
+        "psnrDb": 39.93,
+        "laplacianRatio": 0.993,
+        "existingWebpBitExact": true
+      }
+    },
+    "desktopExampleStar": {
+      "pixelSearchBox": [
+        564,
+        647,
+        594,
+        677
+      ],
+      "metric": "Equivalent diameter in rendered pixels of the connected luma pixels over half the local peak height",
+      "measurements": {
+        "current-stock": 11.45,
+        "mid-stock": 9.24,
+        "high-stock": 8.88,
+        "source-stock": 9.03,
+        "losslessCurrent-stock": 11.4,
+        "losslessHigh-stock": 8.88,
+        "current-linear": 11.45,
+        "current-nearest": 10.46,
+        "high-linear": 8.88,
+        "high-nearest": 8.96,
+        "high-stock-unity": 8.88
+      }
+    },
+    "desktopCroppedLumaDifferenceMeanAndP95": {
+      "current-stock vs current-linear": [
+        0.0,
+        0.0
+      ],
+      "current-stock vs current-nearest": [
+        3.046,
+        9.0
+      ],
+      "high-stock vs high-linear": [
+        0.0,
+        0.0
+      ],
+      "high-stock vs high-nearest": [
+        4.412,
+        15.0
+      ],
+      "current-stock vs losslessCurrent-stock": [
+        0.865,
+        2.0
+      ],
+      "high-stock vs losslessHigh-stock": [
+        1.075,
+        3.0
+      ],
+      "high-stock vs high-stock-unity": [
+        8.6,
+        18.0
+      ]
+    }
+  },
+  "method": {
+    "rendering": "Production renderer modules in a temporary Vite entry, camera 0 degrees yaw and pitch, 60 degrees vertical field of view",
+    "performance": "One 2.5-second drag sample per run. Draw submission intervals, not display refresh intervals.",
+    "loading": "Cache-disabled loopback HTTP. First draw includes decode, texture upload, shader initialization, and frame scheduling.",
+    "textureMemory": "SRGB8_ALPHA8 texture only, with allocated mip levels. Does not include CPU decode or framebuffers.",
+    "sourcePipeline": "sRGB TIFF to linear RGB, OpenCV INTER_AREA reduction, re-encode to sRGB. Pillow WebP method 6.",
+    "nonPowerOfTwoAllocation": "JavaScript texStorage2D levels argument for 6000 is stored as levelsArgument; GLsizei levels is truncated."
+  }
+}

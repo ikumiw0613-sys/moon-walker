@@ -1,0 +1,379 @@
+{
+  "browser": "Chrome/158.0.8127.37",
+  "results": [
+    {
+      "screen": "desktop",
+      "build": "before",
+      "setting": "off",
+      "size": 1024,
+      "canvas": [
+        1280,
+        800
+      ],
+      "fps": 23,
+      "p95": 63,
+      "samples": [
+        {
+          "fps": 23,
+          "p95": 65,
+          "frames": 48
+        },
+        {
+          "fps": 22.8,
+          "p95": 63,
+          "frames": 58
+        },
+        {
+          "fps": 23,
+          "p95": 60.5,
+          "frames": 59
+        }
+      ]
+    },
+    {
+      "screen": "desktop",
+      "build": "after",
+      "setting": "off",
+      "size": 1024,
+      "canvas": [
+        1280,
+        800
+      ],
+      "fps": 21.1,
+      "p95": 70.1,
+      "samples": [
+        {
+          "fps": 21.1,
+          "p95": 72.8,
+          "frames": 54
+        },
+        {
+          "fps": 21.1,
+          "p95": 70.1,
+          "frames": 54
+        },
+        {
+          "fps": 19.5,
+          "p95": 68.6,
+          "frames": 50
+        }
+      ]
+    },
+    {
+      "screen": "desktop",
+      "build": "after",
+      "setting": "deep",
+      "size": 1024,
+      "canvas": [
+        1280,
+        800
+      ],
+      "fps": 20.4,
+      "p95": 72.6,
+      "samples": [
+        {
+          "fps": 20.4,
+          "p95": 72.6,
+          "frames": 52
+        },
+        {
+          "fps": 21.4,
+          "p95": 71.3,
+          "frames": 55
+        },
+        {
+          "fps": 19.7,
+          "p95": 73.7,
+          "frames": 50
+        }
+      ]
+    },
+    {
+      "screen": "desktop",
+      "build": "after",
+      "setting": "deep",
+      "size": 2048,
+      "canvas": [
+        1280,
+        800
+      ],
+      "fps": 20.1,
+      "p95": 72.5,
+      "samples": [
+        {
+          "fps": 20.1,
+          "p95": 77.2,
+          "frames": 44
+        },
+        {
+          "fps": 20.5,
+          "p95": 72.5,
+          "frames": 52
+        },
+        {
+          "fps": 19.7,
+          "p95": 66.1,
+          "frames": 51
+        }
+      ]
+    },
+    {
+      "screen": "desktop",
+      "build": "before",
+      "setting": "off",
+      "size": 4096,
+      "canvas": [
+        1280,
+        800
+      ],
+      "fps": 23.3,
+      "p95": 60.2,
+      "samples": [
+        {
+          "fps": 23.1,
+          "p95": 59.7,
+          "frames": 47
+        },
+        {
+          "fps": 23.3,
+          "p95": 66.1,
+          "frames": 59
+        },
+        {
+          "fps": 23.9,
+          "p95": 60.2,
+          "frames": 61
+        }
+      ]
+    },
+    {
+      "screen": "desktop",
+      "build": "after",
+      "setting": "deep",
+      "size": 4096,
+      "canvas": [
+        1280,
+        800
+      ],
+      "fps": 18.9,
+      "p95": 73,
+      "samples": [
+        {
+          "fps": 18.4,
+          "p95": 73.1,
+          "frames": 47
+        },
+        {
+          "fps": 18.9,
+          "p95": 73,
+          "frames": 49
+        },
+        {
+          "fps": 19.9,
+          "p95": 72.3,
+          "frames": 51
+        }
+      ]
+    },
+    {
+      "screen": "phone",
+      "build": "before",
+      "setting": "off",
+      "size": 1024,
+      "canvas": [
+        780,
+        1688
+      ],
+      "fps": 19.2,
+      "p95": 66,
+      "samples": [
+        {
+          "fps": 19.2,
+          "p95": 75.6,
+          "frames": 49
+        },
+        {
+          "fps": 20.5,
+          "p95": 66,
+          "frames": 52
+        },
+        {
+          "fps": 19.1,
+          "p95": 65,
+          "frames": 49
+        }
+      ]
+    },
+    {
+      "screen": "phone",
+      "build": "after",
+      "setting": "off",
+      "size": 1024,
+      "canvas": [
+        780,
+        1688
+      ],
+      "fps": 15.8,
+      "p95": 90.1,
+      "samples": [
+        {
+          "fps": 15.5,
+          "p95": 107,
+          "frames": 40
+        },
+        {
+          "fps": 17.5,
+          "p95": 71.9,
+          "frames": 45
+        },
+        {
+          "fps": 15.8,
+          "p95": 90.1,
+          "frames": 41
+        }
+      ]
+    },
+    {
+      "screen": "phone",
+      "build": "after",
+      "setting": "deep",
+      "size": 1024,
+      "canvas": [
+        780,
+        1688
+      ],
+      "fps": 15.6,
+      "p95": 85.2,
+      "samples": [
+        {
+          "fps": 15.2,
+          "p95": 105.4,
+          "frames": 35
+        },
+        {
+          "fps": 15.7,
+          "p95": 78.4,
+          "frames": 41
+        },
+        {
+          "fps": 15.6,
+          "p95": 85.2,
+          "frames": 40
+        }
+      ]
+    },
+    {
+      "screen": "phone",
+      "build": "after",
+      "setting": "deep",
+      "size": 2048,
+      "canvas": [
+        780,
+        1688
+      ],
+      "fps": 15.1,
+      "p95": 106.4,
+      "samples": [
+        {
+          "fps": 16.7,
+          "p95": 67.1,
+          "frames": 43
+        },
+        {
+          "fps": 14.3,
+          "p95": 106.4,
+          "frames": 37
+        },
+        {
+          "fps": 15.1,
+          "p95": 108.8,
+          "frames": 39
+        }
+      ]
+    },
+    {
+      "screen": "phone",
+      "build": "before",
+      "setting": "off",
+      "size": 4096,
+      "canvas": [
+        780,
+        1688
+      ],
+      "fps": 17.9,
+      "p95": 78.7,
+      "samples": [
+        {
+          "fps": 17.8,
+          "p95": 78.7,
+          "frames": 46
+        },
+        {
+          "fps": 17.9,
+          "p95": 80.5,
+          "frames": 46
+        },
+        {
+          "fps": 19,
+          "p95": 74.5,
+          "frames": 49
+        }
+      ]
+    },
+    {
+      "screen": "phone",
+      "build": "after",
+      "setting": "deep",
+      "size": 4096,
+      "canvas": [
+        780,
+        1688
+      ],
+      "fps": 14.3,
+      "p95": 102.8,
+      "samples": [
+        {
+          "fps": 13.1,
+          "p95": 130.1,
+          "frames": 34
+        },
+        {
+          "fps": 14.3,
+          "p95": 102.8,
+          "frames": 37
+        },
+        {
+          "fps": 14.9,
+          "p95": 84.2,
+          "frames": 38
+        }
+      ]
+    }
+  ],
+  "benchmark": "Production builds, Windows Chrome SwiftShader, combined mode, controlled 2.5 s drag; median FPS and median of p95 draw intervals (ms) over samples",
+  "visualChecks": {
+    "capture": {
+      "size": [
+        1280,
+        800
+      ],
+      "yaw": 0,
+      "pitch": 17,
+      "verticalFov": 60
+    },
+    "disabledComparison": {
+      "pixels": 748800,
+      "differingPixels": 0,
+      "maxChannelDifference": 0
+    },
+    "horizon": {
+      "maxChannelDifferenceAfter75DegreeYaw": 1.0,
+      "upwardPitchHorizonRow": 611.5,
+      "downwardPitchHorizonRow": 187.5
+    },
+    "starDimming": {
+      "changedPixelsInHorizonBand": 75,
+      "sampledPixels": 70800
+    }
+  }
+}

@@ -54,6 +54,15 @@
 
 .sky-dome-header .sky-dome-instruction { margin-top: 7px; }
 .sky-dome-header > div { text-shadow: 0 1px 5px #070b16, 0 0 8px #070b16; }
+.sky-dome-header .sky-dome-credit {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #10192cec;
+  font-size: 11px;
+}
+.sky-dome-credit a { color: #eef2f8; pointer-events: auto; text-underline-offset: 2px; }
 
 .sky-dome-home,
 .sky-dome-controls button {
@@ -127,10 +136,46 @@
 .sky-dome-controls button { margin-top: 2px; }
 .sky-dome-page :focus-visible { outline: 2px solid #adbfdf; outline-offset: 3px; }
 
+.sky-dome-select {
+  display: grid;
+  gap: 3px;
+  margin: 6px 0 8px;
+  color: #c0cadc;
+  font-size: 12px;
+}
+
+.sky-dome-select select {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1px solid #435271;
+  border-radius: 5px;
+  color: #eef2f8;
+  background: #10192c;
+  font: inherit;
+  font-size: 16px;
+}
+
+.sky-dome-select select:disabled { opacity: .55; }
+.sky-dome-panorama-status { color: #c0cadc; font-size: 12px; }
+.sky-dome-panorama-status:not(:empty) { margin-bottom: 6px; }
+
 .sky-dome-appearance { margin-top: 10px; border-top: 1px solid #2b3954; }
 .sky-dome-appearance p { grid-column: 1 / -1; margin: 0 0 8px; color: #c0cadc; font-size: 11px; line-height: 1.5; }
 .sky-dome-color-toggle { display: flex; align-items: center; min-height: 44px; gap: 9px; color: #c0cadc; font-size: 12px; cursor: pointer; }
 .sky-dome-color-toggle input { width: 16px; height: 16px; margin: 0; accent-color: #adbfdf; }
+
+.sky-dome-atmosphere-color {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  color: #c0cadc;
+  font-size: 12px;
+}
+
+.sky-dome-atmosphere-color input { width: 54px; min-height: 36px; background: transparent; cursor: pointer; }
+.sky-dome-atmosphere-color input:disabled { opacity: .55; cursor: auto; }
 
 .sky-dome-error {
   grid-row: 2;

@@ -1,19 +1,56 @@
 import { useEffect, useRef, useState } from 'react'
 import { AppLink } from '../../../app/navigation/AppNavigation'
 import type { Navigate } from '../../../app/navigation/AppNavigation'
-import { createSkyDome, INITIAL_FOV, MAX_FOV, MIN_FOV } from './createSkyDome'
-import { DEFAULT_STAR_APPEARANCE } from './starMaterial'
+import { createSkyDome, INITIAL_FOV, INITIAL_PITCH, MAX_FOV, MIN_FOV } from './createSkyDome'
+import { DEFAULT_LANDSCAPE } from './skyLandscape'
+import { SkyLandscapeControls } from './SkyLandscapeControls'
+import { DEFAULT_ATMOSPHERE_SETTINGS } from './skyAtmosphere'
+import { SkyAtmosphereControls } from './SkyAtmosphereControls'
+import { DEFAULT_PANORAMA_SETTINGS } from './skyPanorama'
+import type { PanoramaResolution, PanoramaStatus } from './skyPanorama'
+import type { CatalogStatus, MagnitudeLimit } from './starCatalog'
+import { CATALOG_SKY_PRESETS, DEFAULT_STAR_APPEARANCE } from './starMaterial'
+import type { CatalogSkyStyle } from './starMaterial'
 import './SkyDomePage.css'
 
 const appearanceControls = [
-  { key: 'brightness', label: '全体の明るさ', min: 0.4, max: 2.6, step: 0.1, digits: 1, unit: '倍' },
+  { key: 'brightness', label: '恒星点群の明るさ', min: 0.4, max: 2.6, step: 0.1, digits: 1, unit: '倍' },
   { key: 'maxSize', label: '星の最大サイズ', min: 2.8, max: 6, step: 0.1, digits: 1, unit: ' px' },
   { key: 'glow', label: '発光の強さ', min: 0, max: 1.8, step: 0.1, digits: 1, unit: '' },
-  { key: 'distribution', label: '明るさの分布', min: 0.25, max: 0.75, step: 0.01, digits: 2, unit: '' },
+  { key: 'distribution', label: '描画輝度の指数', min: 0.25, max: 0.75, step: 0.01, digits: 2, unit: '' },
   { key: 'colorStrength', label: '恒星色の強さ', min: 0, max: 1, step: 0.01, digits: 2, unit: '' },
   { key: 'haloStrength', label: 'ハローの強さ', min: 0, max: 1.25, step: 0.05, digits: 2, unit: '' },
   { key: 'haloWidth', label: 'ハローの広がり', min: 0, max: 1.5, step: 0.05, digits: 2, unit: '' },
 ] as const
+
+const panoramaControls = [
+  { key: 'brightness', label: 'テクスチャの明るさ', min: 0.15, max: 2 },
+  { key: 'contrast', label: 'テクスチャのコントラスト', min: 0.7, max: 1.5 },
+] as const
+
+const panoramaResolutions = [
+  { width: 1024, label: '1024 × 512（軽量）' },
+  { width: 2048, label: '2048 × 1024（標準候補）' },
+  { width: 4096, label: '4096 × 2048（高画質候補）' },
+] as const
+
+const panoramaMessages = {
+  hidden: '',
+  loading: '天の川の画像を読み込み中です。',
+  ready: '',
+  failed: '画像を読み込めなかったため、恒星点群を表示しています。',
+  unsupported: 'この解像度に対応していないため、恒星点群を表示しています。',
+} satisfies Record<PanoramaStatus, string>
+
+const comparisons = {
+  A: 'A · 従来のESO写真と仮恒星',
+  B: 'B · 実恒星Pointsのみ',
+  C: 'C · 赤道座標の天の川背景のみ',
+  D: 'D · 実恒星Pointsと天の川背景',
+} as const
+type Comparison = keyof typeof comparisons
+const INITIAL_COMPARISON: Comparison = 'D'
+const INITIAL_CATALOG_STYLE = CATALOG_SKY_PRESETS.enhanced.style
 
 function writeText(element: HTMLElement | null, value: string) {
   if (element && element.textContent !== value) element.textContent = value
@@ -33,6 +70,19 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
   const fovInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<'unsupported' | 'lost' | null>(null)
   const [appearance, setAppearance] = useState(DEFAULT_STAR_APPEARANCE)
+  const [panorama, setPanorama] = useState(DEFAULT_PANORAMA_SETTINGS)
+  const [comparison, setComparison] = useState<Comparison>(INITIAL_COMPARISON)
+  const [catalogStyle, setCatalogStyle] = useState<CatalogSkyStyle>(INITIAL_CATALOG_STYLE)
+  const [catalogStatus, setCatalogStatus] = useState<CatalogStatus>('idle')
+  const [atmosphere, setAtmosphere] = useState(DEFAULT_ATMOSPHERE_SETTINGS)
+  const [landscape, setLandscape] = useState(DEFAULT_LANDSCAPE)
+  const [panoramaStatus, setPanoramaStatus] = useState<PanoramaStatus>('hidden')
+  const [maxTextureSize, setMaxTextureSize] = useState<number | null>(null)
+  const usesCatalog = comparison === 'B' || comparison === 'D'
+  const { magnitude, distribution, minimumSize } = catalogStyle
+  const selectedPreset = Object.entries(CATALOG_SKY_PRESETS).find(([, { style }]) =>
+    style.magnitude === magnitude && style.distribution === distribution && style.minimumSize === minimumSize)?.[0] ?? ''
+  const enhancedAppearance = distribution < DEFAULT_STAR_APPEARANCE.distribution || minimumSize > 0
 
   useEffect(() => {
     if (!surface.current) return
@@ -43,8 +93,9 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
       const fov = String(readout.fov)
       if (fovInput.current && fovInput.current.value !== fov) fovInput.current.value = fov
       if (fovLabel.current && fovLabel.current.value !== degrees(readout.fov)) fovLabel.current.value = degrees(readout.fov)
-    }, lost => setError(lost ? 'lost' : null))
-    if (!view.current) setError('unsupported')
+    }, lost => setError(lost ? 'lost' : null), setPanoramaStatus)
+    if (view.current) setMaxTextureSize(view.current.maxTextureSize)
+    else setError('unsupported')
     return () => {
       view.current?.dispose()
       view.current = null
@@ -52,8 +103,28 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
   }, [])
 
   useEffect(() => {
-    view.current?.setAppearance(appearance)
-  }, [appearance])
+    view.current?.setAppearance(usesCatalog ? { ...appearance, distribution, minimumSize } : appearance)
+  }, [appearance, usesCatalog, distribution, minimumSize])
+
+  useEffect(() => {
+    view.current?.setPanorama(comparison === 'A' ? panorama : {
+      ...panorama, source: 'equatorial', mode: comparison === 'B' ? 'points' : comparison === 'C' ? 'texture' : 'combined',
+    })
+  }, [comparison, panorama])
+
+  useEffect(() => {
+    view.current?.setCatalog(usesCatalog ? magnitude : null, setCatalogStatus)
+  }, [usesCatalog, magnitude])
+
+  useEffect(() => {
+    view.current?.setAtmosphere(atmosphere)
+  }, [atmosphere])
+
+  useEffect(() => {
+    view.current?.setLandscape(landscape)
+  }, [landscape])
+
+  const showsPanorama = comparison !== 'B' && panorama.visible
 
   return (
     <main className="sky-dome-page">
@@ -61,8 +132,27 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
       <header className="sky-dome-header">
         <div>
           <h1>3D天球</h1>
-          <p>仮の星空です。実際の天体位置は再現していません。</p>
+          {comparison === 'A'
+            ? <p>恒星点群は仮データです。実際の天体位置は再現していません。</p>
+            : <p>固定の検証用の空です。現在地と現在時刻は反映していません。</p>}
+          {landscape.terrain && <p>山と街明かりは演出用の仮想風景です。現在地の地形は反映していません。</p>}
           {!error && <p className="sky-dome-instruction">ドラッグして星空を見渡す</p>}
+          {!error && panoramaStatus === 'ready' && (
+            <p className="sky-dome-credit">
+              <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noreferrer">ESO/S. Brunier</a>
+              {' · '}
+              <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+              {comparison === 'A' ? ' · 色・サイズ調整済み' : ' · 赤道座標へ再投影、写真の恒星を抑制'}
+            </p>
+          )}
+          {usesCatalog && (
+            <p className="sky-dome-credit">
+              <a href="https://github.com/astronexus/HYG-Database/tree/c7f7f883fe67/hyg/CURRENT" target="_blank" rel="noreferrer">HYG v4.1（David Nash / Astronexus）</a>
+              {' · '}
+              <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>
+              {' · 等級で抽出、配信用に変換'}
+            </p>
+          )}
         </div>
         <AppLink to="/" navigate={navigate} className="sky-dome-home">ホームへ</AppLink>
       </header>
@@ -80,8 +170,60 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
           <dl className="sky-dome-readout">
             <div><dt title="ドラッグ中の直近の計測値">FPS</dt><dd ref={fps}>—</dd></div>
             <div><dt>星の描画数</dt><dd ref={points}>—</dd></div>
-            <div><dt>左右角 / 上下角</dt><dd ref={rotation}>0° / 0°</dd></div>
+            <div><dt>左右角 / 上下角</dt><dd ref={rotation}>0° / {degrees(INITIAL_PITCH)}</dd></div>
           </dl>
+          <label className="sky-dome-select">
+            比較モード
+            <select id="sky-dome-comparison" value={comparison}
+              onChange={event => setComparison(event.currentTarget.value as Comparison)}>
+              {Object.entries(comparisons).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          {usesCatalog && (
+            <>
+              <label className="sky-dome-select">
+                星空プリセット
+                <select id="sky-dome-star-preset" value={selectedPreset} aria-describedby="sky-dome-star-preset-help"
+                  onChange={event => {
+                    const preset = CATALOG_SKY_PRESETS[event.currentTarget.value as keyof typeof CATALOG_SKY_PRESETS]
+                    if (preset) setCatalogStyle(preset.style)
+                  }}>
+                  <option value="" disabled>カスタム</option>
+                  {Object.entries(CATALOG_SKY_PRESETS).map(([key, preset]) => <option key={key} value={key}>{preset.name}</option>)}
+                </select>
+              </label>
+              <p id="sky-dome-star-preset-help" className="sky-dome-panorama-status">
+                {enhancedAppearance ? '肉眼で見える星空より微光星を強調した表示です。'
+                  : '肉眼に近い控えめな星の見え方を目指す設定です。'}
+              </p>
+              <label className="sky-dome-select">
+                恒星の限界等級
+                <select id="sky-dome-magnitude" value={magnitude}
+                  onChange={event => {
+                    const magnitude = Number(event.currentTarget.value) as MagnitudeLimit
+                    setCatalogStyle(current => ({ ...current, magnitude }))
+                  }}>
+                  <option value={6}>6等級まで</option>
+                  <option value={7}>7等級まで</option>
+                  <option value={8}>8等級まで</option>
+                </select>
+              </label>
+            </>
+          )}
+          <div role="status" className="sky-dome-panorama-status">
+            {comparison === 'C' && !panorama.visible ? '天の川は非表示です。' :
+              panoramaStatus === 'failed' && comparison !== 'A' ? '天の川の画像を読み込めませんでした。' :
+              panoramaStatus === 'unsupported' && comparison !== 'A' ? 'このテクスチャ解像度に対応していません。' :
+              panoramaMessages[panoramaStatus]}
+            {usesCatalog && catalogStatus === 'loading' && <div>実恒星データを読み込み中です。</div>}
+            {usesCatalog && catalogStatus === 'failed' && <div>実恒星データを読み込めませんでした。</div>}
+          </div>
+          {usesCatalog && catalogStatus === 'failed' && (
+            <button type="button" onClick={() => view.current?.setCatalog(magnitude, setCatalogStatus)}>恒星データを再読み込み</button>
+          )}
+          {panoramaStatus === 'failed' && (
+            <button type="button" onClick={() => view.current?.retryPanorama()}>画像を再読み込み</button>
+          )}
           <div className="sky-dome-fov">
             <label htmlFor="sky-dome-fov">垂直視野角</label>
             <output ref={fovLabel} htmlFor="sky-dome-fov">{degrees(INITIAL_FOV)}</output>
@@ -89,6 +231,47 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
               defaultValue={INITIAL_FOV} onInput={event => view.current?.setFov(event.currentTarget.valueAsNumber)} />
           </div>
           <button type="button" onClick={() => view.current?.reset()}>視点をリセット</button>
+          <SkyLandscapeControls settings={landscape} onChange={setLandscape} />
+          <details className="sky-dome-appearance">
+            <summary>天の川の見え方を調整</summary>
+            <label className="sky-dome-color-toggle">
+              <input type="checkbox" checked={panorama.visible} disabled={comparison === 'B'}
+                onChange={event => {
+                  const visible = event.currentTarget.checked
+                  setPanorama(current => ({ ...current, visible }))
+                }} />
+              天の川を表示
+            </label>
+            <label className="sky-dome-select">
+              テクスチャ解像度
+              <select id="sky-dome-resolution" value={panorama.resolution} disabled={!showsPanorama} onChange={event => {
+                const resolution = Number(event.currentTarget.value) as PanoramaResolution
+                setPanorama(current => ({ ...current, resolution }))
+              }}>
+                {panoramaResolutions.map(({ width, label }) => (
+                  <option key={width} value={width} disabled={maxTextureSize !== null && maxTextureSize < width}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {maxTextureSize !== null && <p>端末の最大テクスチャ幅 {maxTextureSize.toLocaleString('ja-JP')} px</p>}
+            {panoramaControls.map(({ key, label, min, max }) => {
+              const id = `sky-dome-panorama-${key}`
+              return (
+                <div className="sky-dome-appearance-control" key={key}>
+                  <label htmlFor={id}>{label}</label>
+                  <output htmlFor={id}>{panorama[key].toFixed(2)}倍</output>
+                  <input id={id} type="range" min={min} max={max} step={0.05} value={panorama[key]}
+                    disabled={!showsPanorama} onInput={event => {
+                      const value = event.currentTarget.valueAsNumber
+                      setPanorama(current => ({ ...current, [key]: value }))
+                    }} />
+                </div>
+              )
+            })}
+          </details>
+          <SkyAtmosphereControls settings={atmosphere} onChange={setAtmosphere} />
           <details className="sky-dome-appearance">
             <summary>星の見え方を調整</summary>
             <label className="sky-dome-color-toggle">
@@ -101,15 +284,18 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
             </label>
             {appearanceControls.map(({ key, label, min, max, step, digits, unit }) => {
               const id = `sky-dome-${key}`
+              const useCatalogDistribution = usesCatalog && key === 'distribution'
+              const value = useCatalogDistribution ? distribution : appearance[key]
               return (
                 <div className="sky-dome-appearance-control" key={key}>
                   <label htmlFor={id}>{label}</label>
-                  <output htmlFor={id}>{appearance[key].toFixed(digits)}{unit}</output>
-                  <input id={id} type="range" min={min} max={max} step={step} value={appearance[key]}
+                  <output htmlFor={id}>{value.toFixed(digits)}{unit}</output>
+                  <input id={id} type="range" min={min} max={max} step={step} value={value}
                     aria-describedby={key === 'distribution' ? 'sky-dome-distribution-help' : undefined}
                     onInput={event => {
                       const value = event.currentTarget.valueAsNumber
-                      setAppearance(current => ({ ...current, [key]: value }))
+                      if (useCatalogDistribution) setCatalogStyle(current => ({ ...current, distribution: value }))
+                      else setAppearance(current => ({ ...current, [key]: value }))
                     }} />
                   {key === 'distribution' && (
                     <p id="sky-dome-distribution-help">値を上げると暗い星が控えめになります。</p>
@@ -117,8 +303,26 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
                 </div>
               )
             })}
-            <button type="button" onClick={() => setAppearance(DEFAULT_STAR_APPEARANCE)}>描画設定をリセット</button>
+            {usesCatalog && (
+              <div className="sky-dome-appearance-control">
+                <label htmlFor="sky-dome-minimumSize">微光星の最小径</label>
+                <output htmlFor="sky-dome-minimumSize">{minimumSize.toFixed(2)} CSS px</output>
+                <input id="sky-dome-minimumSize" type="range" min={0} max={2.5} step={0.05} value={minimumSize}
+                  onInput={event => {
+                    const minimumSize = event.currentTarget.valueAsNumber
+                    setCatalogStyle(current => ({ ...current, minimumSize }))
+                  }} />
+              </div>
+            )}
           </details>
+          <button type="button" onClick={() => {
+            setPanorama(DEFAULT_PANORAMA_SETTINGS)
+            setAppearance(DEFAULT_STAR_APPEARANCE)
+            setAtmosphere(DEFAULT_ATMOSPHERE_SETTINGS)
+            setLandscape(DEFAULT_LANDSCAPE)
+            setComparison(INITIAL_COMPARISON)
+            setCatalogStyle(INITIAL_CATALOG_STYLE)
+          }}>描画設定をリセット</button>
         </details>
       )}
     </main>

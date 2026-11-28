@@ -1,0 +1,214 @@
+{
+  "browser": "Chrome/158.0.8127.37",
+  "renderer": "SwiftShader",
+  "rows": [
+    {
+      "screen": "desktop",
+      "width": 1024,
+      "phase": "before",
+      "samples": [
+        {
+          "frames": 39,
+          "fps": 19.7,
+          "p95": 85.9
+        },
+        {
+          "frames": 53,
+          "fps": 20.6,
+          "p95": 71.2
+        },
+        {
+          "frames": 48,
+          "fps": 18.9,
+          "p95": 68.1
+        }
+      ],
+      "fps": 19.7,
+      "p95": 71.2
+    },
+    {
+      "screen": "desktop",
+      "width": 1024,
+      "phase": "after",
+      "samples": [
+        {
+          "frames": 27,
+          "fps": 10.3,
+          "p95": 122.1
+        },
+        {
+          "frames": 41,
+          "fps": 15.7,
+          "p95": 94.2
+        },
+        {
+          "frames": 40,
+          "fps": 15.3,
+          "p95": 101.4
+        }
+      ],
+      "fps": 15.3,
+      "p95": 101.4
+    },
+    {
+      "screen": "desktop",
+      "width": 4096,
+      "phase": "before",
+      "samples": [
+        {
+          "frames": 51,
+          "fps": 20.1,
+          "p95": 66.9
+        },
+        {
+          "frames": 52,
+          "fps": 20.4,
+          "p95": 74.2
+        },
+        {
+          "frames": 45,
+          "fps": 17.5,
+          "p95": 78.3
+        }
+      ],
+      "fps": 20.1,
+      "p95": 74.2
+    },
+    {
+      "screen": "desktop",
+      "width": 4096,
+      "phase": "after",
+      "samples": [
+        {
+          "frames": 26,
+          "fps": 14.6,
+          "p95": 96.9
+        },
+        {
+          "frames": 37,
+          "fps": 14.1,
+          "p95": 115.1
+        },
+        {
+          "frames": 41,
+          "fps": 15.9,
+          "p95": 93.1
+        }
+      ],
+      "fps": 14.6,
+      "p95": 96.9
+    },
+    {
+      "screen": "mobile",
+      "width": 1024,
+      "phase": "before",
+      "samples": [
+        {
+          "frames": 45,
+          "fps": 17.4,
+          "p95": 89.3
+        },
+        {
+          "frames": 44,
+          "fps": 17.2,
+          "p95": 89
+        },
+        {
+          "frames": 45,
+          "fps": 17.4,
+          "p95": 100.4
+        }
+      ],
+      "fps": 17.4,
+      "p95": 89.3
+    },
+    {
+      "screen": "mobile",
+      "width": 1024,
+      "phase": "after",
+      "samples": [
+        {
+          "frames": 36,
+          "fps": 13.9,
+          "p95": 116.1
+        },
+        {
+          "frames": 39,
+          "fps": 15.1,
+          "p95": 116.9
+        },
+        {
+          "frames": 36,
+          "fps": 13.8,
+          "p95": 120.3
+        }
+      ],
+      "fps": 13.9,
+      "p95": 116.9
+    },
+    {
+      "screen": "mobile",
+      "width": 4096,
+      "phase": "before",
+      "samples": [
+        {
+          "frames": 44,
+          "fps": 17,
+          "p95": 90.1
+        },
+        {
+          "frames": 44,
+          "fps": 17.3,
+          "p95": 76.7
+        },
+        {
+          "frames": 47,
+          "fps": 18.1,
+          "p95": 62.8
+        }
+      ],
+      "fps": 17.3,
+      "p95": 76.7
+    },
+    {
+      "screen": "mobile",
+      "width": 4096,
+      "phase": "after",
+      "samples": [
+        {
+          "frames": 36,
+          "fps": 14.1,
+          "p95": 93
+        },
+        {
+          "frames": 37,
+          "fps": 14.4,
+          "p95": 118.5
+        },
+        {
+          "frames": 36,
+          "fps": 13.9,
+          "p95": 100.9
+        }
+      ],
+      "fps": 14.1,
+      "p95": 100.9
+    }
+  ],
+  "comparison": "Combined mode, 2.5-second drag repeated three times, median FPS and median p95 in ms",
+  "visualChecks": {
+    "textureUpload": [
+      4096,
+      2048
+    ],
+    "camera": {
+      "yaw": 0,
+      "pitch": 12,
+      "verticalFov": 60
+    },
+    "differingPixelsAfter360DegreeTurn": 0,
+    "pixelsAffectedByCityLightToggle": 119,
+    "belowHorizonPitch": -66,
+    "belowHorizonHighestRgbChannelInSample": 9
+  }
+}

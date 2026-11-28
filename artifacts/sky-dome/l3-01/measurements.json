@@ -1,0 +1,220 @@
+{
+  "browser": "Chrome/158.0.8127.37",
+  "renderer": "SwiftShader",
+  "panorama": [
+    2048,
+    1024
+  ],
+  "yaw": -18,
+  "pitch": 28,
+  "verticalFov": 60,
+  "rows": [
+    {
+      "screen": "desktop",
+      "mode": "A",
+      "cutoff": null,
+      "stars": 3000,
+      "samples": [
+        {
+          "frames": 50,
+          "fps": 19.3,
+          "p95": 80.3
+        },
+        {
+          "frames": 49,
+          "fps": 19.1,
+          "p95": 80.9
+        },
+        {
+          "frames": 50,
+          "fps": 19.5,
+          "p95": 75.1
+        }
+      ],
+      "fps": 19.3,
+      "p95": 80.3
+    },
+    {
+      "screen": "desktop",
+      "mode": "D",
+      "cutoff": 6,
+      "stars": 5070,
+      "samples": [
+        {
+          "frames": 50,
+          "fps": 19.4,
+          "p95": 76.5
+        },
+        {
+          "frames": 51,
+          "fps": 20,
+          "p95": 74
+        },
+        {
+          "frames": 52,
+          "fps": 20.3,
+          "p95": 72.6
+        }
+      ],
+      "fps": 20,
+      "p95": 74
+    },
+    {
+      "screen": "desktop",
+      "mode": "D",
+      "cutoff": 7,
+      "stars": 15598,
+      "samples": [
+        {
+          "frames": 51,
+          "fps": 19.7,
+          "p95": 71.2
+        },
+        {
+          "frames": 51,
+          "fps": 19.7,
+          "p95": 58.5
+        },
+        {
+          "frames": 49,
+          "fps": 19.1,
+          "p95": 81.1
+        }
+      ],
+      "fps": 19.7,
+      "p95": 71.2
+    },
+    {
+      "screen": "desktop",
+      "mode": "D",
+      "cutoff": 8,
+      "stars": 41487,
+      "samples": [
+        {
+          "frames": 48,
+          "fps": 18.8,
+          "p95": 80
+        },
+        {
+          "frames": 49,
+          "fps": 19.2,
+          "p95": 81.2
+        },
+        {
+          "frames": 48,
+          "fps": 18.3,
+          "p95": 80.2
+        }
+      ],
+      "fps": 18.8,
+      "p95": 80.2
+    },
+    {
+      "screen": "mobile",
+      "mode": "A",
+      "cutoff": null,
+      "stars": 3000,
+      "samples": [
+        {
+          "frames": 44,
+          "fps": 16.7,
+          "p95": 88.7
+        },
+        {
+          "frames": 45,
+          "fps": 17.3,
+          "p95": 90
+        },
+        {
+          "frames": 43,
+          "fps": 16.7,
+          "p95": 96.1
+        }
+      ],
+      "fps": 16.7,
+      "p95": 90
+    },
+    {
+      "screen": "mobile",
+      "mode": "D",
+      "cutoff": 6,
+      "stars": 5070,
+      "samples": [
+        {
+          "frames": 45,
+          "fps": 17.4,
+          "p95": 86
+        },
+        {
+          "frames": 45,
+          "fps": 17.2,
+          "p95": 87.3
+        },
+        {
+          "frames": 44,
+          "fps": 17.2,
+          "p95": 90.7
+        }
+      ],
+      "fps": 17.2,
+      "p95": 87.3
+    },
+    {
+      "screen": "mobile",
+      "mode": "D",
+      "cutoff": 7,
+      "stars": 15598,
+      "samples": [
+        {
+          "frames": 43,
+          "fps": 16.6,
+          "p95": 87.4
+        },
+        {
+          "frames": 42,
+          "fps": 16.5,
+          "p95": 89.9
+        },
+        {
+          "frames": 45,
+          "fps": 17.2,
+          "p95": 87.8
+        }
+      ],
+      "fps": 16.6,
+      "p95": 87.8
+    },
+    {
+      "screen": "mobile",
+      "mode": "D",
+      "cutoff": 8,
+      "stars": 41487,
+      "samples": [
+        {
+          "frames": 40,
+          "fps": 15.6,
+          "p95": 94.5
+        },
+        {
+          "frames": 42,
+          "fps": 16.1,
+          "p95": 99.2
+        },
+        {
+          "frames": 42,
+          "fps": 16.1,
+          "p95": 94.5
+        }
+      ],
+      "fps": 16.1,
+      "p95": 94.5
+    }
+  ],
+  "method": "2.5 s drag, three runs per mode and magnitude; medians of FPS and p95 frame interval in ms",
+  "assets": {
+    "catalogBytes": 829748,
+    "catalogGpuAttributeBytes": 1327584,
+    "background2048Bytes": 53268,
+    "background4096Bytes": 256202
+  }
+}

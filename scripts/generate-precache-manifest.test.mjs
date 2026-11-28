@@ -47,6 +47,11 @@ it('excludes maps, arbitrary data, the generated list itself and worker registra
   for (const file of ['app.js.map', '.env', 'diagnostics.json', PRECACHE_MANIFEST_FILENAME, 'sw.js', 'service-worker.js']) {
     await writeFile(join(directory, file), 'not part of the app shell')
   }
+  await mkdir(join(directory, 'sky-dome'))
+  await writeFile(join(directory, 'sky-dome/milky-way-1024.webp'), 'on-demand panorama')
+  await writeFile(join(directory, 'sky-dome/milky-way-2048.webp'), 'on-demand panorama')
+  await writeFile(join(directory, 'sky-dome/equatorial-milky-way-2048.webp'), 'on-demand equatorial panorama')
+  await writeFile(join(directory, 'sky-dome/milky-way-4096.webp'), 'on-demand panorama')
   expect((await createPrecacheManifest(directory)).files.map(file => file.url)).toEqual(['/index.html', '/manifest.webmanifest'])
 })
 

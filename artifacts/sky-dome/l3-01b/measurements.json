@@ -1,0 +1,383 @@
+{
+  "browser": "Chrome/158.0.8127.37",
+  "renderer": "SwiftShader",
+  "pose": {
+    "yaw": -18,
+    "pitch": 28,
+    "fov": 60
+  },
+  "background": [
+    2048,
+    1024
+  ],
+  "initial": {
+    "uploads": [
+      497844,
+      165948,
+      165948,
+      497844
+    ],
+    "textures": [
+      [
+        1024,
+        512
+      ],
+      [
+        2048,
+        1024
+      ]
+    ],
+    "count": 41487,
+    "uniforms": {
+      "uMinimumSize": 1.85,
+      "uDistribution": 0.32,
+      "uPixelRatio": 1
+    }
+  },
+  "final": {
+    "uploads": [
+      497844,
+      165948,
+      165948,
+      497844
+    ],
+    "textures": [
+      [
+        1024,
+        512
+      ],
+      [
+        2048,
+        1024
+      ]
+    ]
+  },
+  "captures": [
+    {
+      "name": "pc-dpr1-natural-mag6.png",
+      "fov": "60",
+      "drawing": [
+        1280,
+        800
+      ],
+      "dpr": 1,
+      "count": 5070,
+      "uniforms": {
+        "uMinimumSize": 0,
+        "uDistribution": 0.39,
+        "uPixelRatio": 1
+      }
+    },
+    {
+      "name": "pc-dpr1-natural-mag8.png",
+      "fov": "60",
+      "drawing": [
+        1280,
+        800
+      ],
+      "dpr": 1,
+      "count": 41487,
+      "uniforms": {
+        "uMinimumSize": 0,
+        "uDistribution": 0.39,
+        "uPixelRatio": 1
+      }
+    },
+    {
+      "name": "pc-dpr1-enhanced-mag6.png",
+      "fov": "60",
+      "drawing": [
+        1280,
+        800
+      ],
+      "dpr": 1,
+      "count": 5070,
+      "uniforms": {
+        "uMinimumSize": 1.85,
+        "uDistribution": 0.32,
+        "uPixelRatio": 1
+      }
+    },
+    {
+      "name": "pc-dpr1-enhanced-mag7.png",
+      "fov": "60",
+      "drawing": [
+        1280,
+        800
+      ],
+      "dpr": 1,
+      "count": 15598,
+      "uniforms": {
+        "uMinimumSize": 1.85,
+        "uDistribution": 0.32,
+        "uPixelRatio": 1
+      }
+    },
+    {
+      "name": "pc-dpr1-enhanced-mag8.png",
+      "fov": "60",
+      "drawing": [
+        1280,
+        800
+      ],
+      "dpr": 1,
+      "count": 41487,
+      "uniforms": {
+        "uMinimumSize": 1.85,
+        "uDistribution": 0.32,
+        "uPixelRatio": 1
+      }
+    },
+    {
+      "name": "pc-dpr2-natural-mag8.png",
+      "fov": "60",
+      "drawing": [
+        2560,
+        1600
+      ],
+      "dpr": 2,
+      "count": 41487,
+      "uniforms": {
+        "uMinimumSize": 0,
+        "uDistribution": 0.39,
+        "uPixelRatio": 2
+      }
+    },
+    {
+      "name": "pc-dpr2-enhanced-mag8.png",
+      "fov": "60",
+      "drawing": [
+        2560,
+        1600
+      ],
+      "dpr": 2,
+      "count": 41487,
+      "uniforms": {
+        "uMinimumSize": 1.85,
+        "uDistribution": 0.32,
+        "uPixelRatio": 2
+      }
+    },
+    {
+      "name": "phone-natural-mag6.png",
+      "fov": "60",
+      "drawing": [
+        780,
+        1688
+      ],
+      "dpr": 2,
+      "count": 5070,
+      "uniforms": {
+        "uMinimumSize": 0,
+        "uDistribution": 0.39,
+        "uPixelRatio": 2
+      }
+    },
+    {
+      "name": "phone-enhanced-mag8.png",
+      "fov": "60",
+      "drawing": [
+        780,
+        1688
+      ],
+      "dpr": 2,
+      "count": 41487,
+      "uniforms": {
+        "uMinimumSize": 1.85,
+        "uDistribution": 0.32,
+        "uPixelRatio": 2
+      }
+    }
+  ],
+  "performance": [
+    {
+      "screen": "desktop",
+      "preset": "natural",
+      "limit": 6,
+      "samples": [
+        {
+          "fps": 19.1,
+          "p95": 80.3,
+          "frames": 49
+        },
+        {
+          "fps": 19.7,
+          "p95": 81.2,
+          "frames": 50
+        },
+        {
+          "fps": 19.2,
+          "p95": 78.8,
+          "frames": 50
+        }
+      ],
+      "fps": 19.2,
+      "p95": 80.3
+    },
+    {
+      "screen": "desktop",
+      "preset": "natural",
+      "limit": 8,
+      "samples": [
+        {
+          "fps": 18.5,
+          "p95": 67.4,
+          "frames": 47
+        },
+        {
+          "fps": 17.9,
+          "p95": 84.7,
+          "frames": 46
+        },
+        {
+          "fps": 19,
+          "p95": 60.7,
+          "frames": 49
+        }
+      ],
+      "fps": 18.5,
+      "p95": 67.4
+    },
+    {
+      "screen": "desktop",
+      "preset": "enhanced",
+      "limit": 8,
+      "samples": [
+        {
+          "fps": 19,
+          "p95": 81.3,
+          "frames": 49
+        },
+        {
+          "fps": 18.6,
+          "p95": 79.3,
+          "frames": 48
+        },
+        {
+          "fps": 19,
+          "p95": 77.3,
+          "frames": 49
+        }
+      ],
+      "fps": 19,
+      "p95": 79.3
+    },
+    {
+      "screen": "mobile",
+      "preset": "natural",
+      "limit": 6,
+      "samples": [
+        {
+          "fps": 17.7,
+          "p95": 85.3,
+          "frames": 46
+        },
+        {
+          "fps": 16.7,
+          "p95": 90.6,
+          "frames": 43
+        },
+        {
+          "fps": 17.5,
+          "p95": 89.7,
+          "frames": 45
+        }
+      ],
+      "fps": 17.5,
+      "p95": 89.7
+    },
+    {
+      "screen": "mobile",
+      "preset": "natural",
+      "limit": 8,
+      "samples": [
+        {
+          "fps": 16.3,
+          "p95": 94.5,
+          "frames": 42
+        },
+        {
+          "fps": 15.5,
+          "p95": 90.2,
+          "frames": 40
+        },
+        {
+          "fps": 16.6,
+          "p95": 94.3,
+          "frames": 44
+        }
+      ],
+      "fps": 16.3,
+      "p95": 94.3
+    },
+    {
+      "screen": "mobile",
+      "preset": "enhanced",
+      "limit": 8,
+      "samples": [
+        {
+          "fps": 15.2,
+          "p95": 112.9,
+          "frames": 40
+        },
+        {
+          "fps": 16.1,
+          "p95": 96.1,
+          "frames": 42
+        },
+        {
+          "fps": 16.4,
+          "p95": 90,
+          "frames": 42
+        }
+      ],
+      "fps": 16.1,
+      "p95": 96.1
+    }
+  ],
+  "pixelComparison": {
+    "skyRoiCssPixels": [
+      52,
+      198,
+      1228,
+      665
+    ],
+    "displayLuma": {
+      "natural_6_to_8": {
+        "increaseAtLeast1": 2953,
+        "increaseAtLeast6": 1326,
+        "increaseAtLeast12": 516
+      },
+      "enhanced_6_to_7": {
+        "increaseAtLeast1": 1869,
+        "increaseAtLeast6": 1121,
+        "increaseAtLeast12": 739
+      },
+      "enhanced_7_to_8": {
+        "increaseAtLeast1": 4207,
+        "increaseAtLeast6": 2299,
+        "increaseAtLeast12": 1281
+      },
+      "enhanced_6_to_8": {
+        "increaseAtLeast1": 6041,
+        "increaseAtLeast6": 3409,
+        "increaseAtLeast12": 2023
+      },
+      "presets_at_magnitude8_dpr1": {
+        "increaseAtLeast1": 6997,
+        "increaseAtLeast6": 3892,
+        "increaseAtLeast12": 1175
+      },
+      "presets_at_magnitude8_dpr2": {
+        "increaseAtLeast1": 28017,
+        "increaseAtLeast6": 15481,
+        "increaseAtLeast12": 4639
+      }
+    },
+    "naturalByteMatchL3_01a": {
+      "6": true,
+      "8": true
+    }
+  },
+  "performanceMethod": "Three 2.5 s drags per row; median FPS and median p95 draw interval in ms"
+}
