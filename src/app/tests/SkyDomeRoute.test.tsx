@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
 
 const mocks = vi.hoisted(() => ({
-  create: vi.fn(), dispose: vi.fn(), setFov: vi.fn(), reset: vi.fn(), geolocation: vi.fn(),
+  create: vi.fn(), dispose: vi.fn(), setFov: vi.fn(), reset: vi.fn(), geolocation: vi.fn(), setAppearance: vi.fn(),
 }))
 vi.mock('../../pages/prototypes/sky-dome/createSkyDome', () => ({
   createSkyDome: mocks.create, INITIAL_FOV: 60, MIN_FOV: 35, MAX_FOV: 90,
@@ -21,9 +21,13 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   window.history.replaceState(null, '', '/prototypes/sky-dome')
-  mocks.create.mockReset().mockReturnValue({ dispose: mocks.dispose, setFov: mocks.setFov, reset: mocks.reset })
+  mocks.create.mockReset().mockReturnValue({
+    dispose: mocks.dispose, setFov: mocks.setFov, reset: mocks.reset, setAppearance: mocks.setAppearance,
+  })
   mocks.geolocation.mockClear().mockReturnValue({ state: { status: 'idle' }, requestLocation: vi.fn() })
   mocks.dispose.mockClear()
+  mocks.setAppearance.mockClear()
+  mocks.reset.mockClear()
   container = document.createElement('div')
   root = createRoot(container)
 })
@@ -66,4 +70,23 @@ it('offers a WebGL 2 error and a way back when no renderer is available', async 
   expect(container.querySelector('[role="alert"]')?.textContent).toContain('WebGL 2')
   expect(container.querySelector('a[href="/"]')).not.toBeNull()
   expect(container.querySelector('#sky-dome-fov')).toBeNull()
+})
+
+it('applies all star controls and resets their defaults independently of the view', async () => {
+  await showPrototype()
+  const settings = { brightness: 1.8, maxSize: 5.5, glow: 1.2, distribution: 0.7 }
+  for (const [key, value] of Object.entries(settings)) {
+    const input = container.querySelector<HTMLInputElement>(`#sky-dome-${key}`)!
+    await act(async () => {
+      input.value = String(value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+  expect(mocks.setAppearance).toHaveBeenLastCalledWith(settings)
+
+  const reset = container.querySelector<HTMLButtonElement>('.sky-dome-appearance button')!
+  await act(async () => reset.click())
+  expect(mocks.setAppearance).toHaveBeenLastCalledWith({ brightness: 1.2, maxSize: 4.4, glow: 0.7, distribution: 0.39 })
+  expect(container.querySelector<HTMLInputElement>('#sky-dome-maxSize')?.valueAsNumber).toBe(4.4)
+  expect(mocks.reset).not.toHaveBeenCalled()
 })

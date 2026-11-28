@@ -2,7 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { AppLink } from '../../../app/navigation/AppNavigation'
 import type { Navigate } from '../../../app/navigation/AppNavigation'
 import { createSkyDome, INITIAL_FOV, MAX_FOV, MIN_FOV } from './createSkyDome'
+import { DEFAULT_STAR_APPEARANCE } from './starMaterial'
 import './SkyDomePage.css'
+
+const appearanceControls = [
+  { key: 'brightness', label: '全体の明るさ', min: 0.4, max: 2.6, step: 0.1, digits: 1, unit: '倍' },
+  { key: 'maxSize', label: '星の最大サイズ', min: 2.8, max: 6, step: 0.1, digits: 1, unit: ' px' },
+  { key: 'glow', label: '発光の強さ', min: 0, max: 1.8, step: 0.1, digits: 1, unit: '' },
+  { key: 'distribution', label: '明るさの分布', min: 0.25, max: 0.75, step: 0.01, digits: 2, unit: '' },
+] as const
 
 function writeText(element: HTMLElement | null, value: string) {
   if (element && element.textContent !== value) element.textContent = value
@@ -21,6 +29,7 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
   const fovLabel = useRef<HTMLOutputElement>(null)
   const fovInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<'unsupported' | 'lost' | null>(null)
+  const [appearance, setAppearance] = useState(DEFAULT_STAR_APPEARANCE)
 
   useEffect(() => {
     if (!surface.current) return
@@ -38,6 +47,10 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
       view.current = null
     }
   }, [])
+
+  useEffect(() => {
+    view.current?.setAppearance(appearance)
+  }, [appearance])
 
   return (
     <main className="sky-dome-page">
@@ -73,6 +86,26 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
               defaultValue={INITIAL_FOV} onInput={event => view.current?.setFov(event.currentTarget.valueAsNumber)} />
           </div>
           <button type="button" onClick={() => view.current?.reset()}>視点をリセット</button>
+          <details className="sky-dome-appearance">
+            <summary>星の見え方を調整</summary>
+            {appearanceControls.map(({ key, label, min, max, step, digits, unit }) => {
+              const id = `sky-dome-${key}`
+              return (
+                <div className="sky-dome-appearance-control" key={key}>
+                  <label htmlFor={id}>{label}</label>
+                  <output htmlFor={id}>{appearance[key].toFixed(digits)}{unit}</output>
+                  <input id={id} type="range" min={min} max={max} step={step} value={appearance[key]}
+                    aria-describedby={key === 'distribution' ? 'sky-dome-distribution-help' : undefined}
+                    onInput={event => {
+                      const value = event.currentTarget.valueAsNumber
+                      setAppearance(current => ({ ...current, [key]: value }))
+                    }} />
+                </div>
+              )
+            })}
+            <p id="sky-dome-distribution-help">値を上げると暗い星が控えめになります。</p>
+            <button type="button" onClick={() => setAppearance(DEFAULT_STAR_APPEARANCE)}>描画設定をリセット</button>
+          </details>
         </details>
       )}
     </main>

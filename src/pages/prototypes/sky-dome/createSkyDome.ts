@@ -1,5 +1,8 @@
-import { BufferAttribute, BufferGeometry, Color, MathUtils, PerspectiveCamera, Points, PointsMaterial, Scene, WebGLRenderer } from 'three'
-import { createStarPositions, DOME_RADIUS } from './starPositions'
+import { BufferAttribute, BufferGeometry, Color, MathUtils, PerspectiveCamera, Points, Scene, WebGLRenderer } from 'three'
+import { createPlaceholderStarData } from './starData'
+import { createStarMaterial } from './starMaterial'
+import type { StarAppearance } from './starMaterial'
+import { DOME_RADIUS } from './starPositions'
 
 export const INITIAL_FOV = 60
 export const MIN_FOV = 35
@@ -34,9 +37,12 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   scene.background = new Color(BACKGROUND)
   const camera = new PerspectiveCamera(INITIAL_FOV, 1, 0.1, DOME_RADIUS * 2)
   camera.rotation.order = 'YXZ'
+  const stars = createPlaceholderStarData()
   const geometry = new BufferGeometry()
-  geometry.setAttribute('position', new BufferAttribute(createStarPositions(), 3))
-  const material = new PointsMaterial({ color: 0xf5f8ff, size: 1.6, sizeAttenuation: false })
+  geometry.setAttribute('position', new BufferAttribute(stars.positions, 3))
+  geometry.setAttribute('aBrightness', new BufferAttribute(stars.brightness, 1))
+  geometry.setAttribute('aSize', new BufferAttribute(stars.size, 1))
+  const { material, uniforms } = createStarMaterial()
   scene.add(new Points(geometry, material))
   surface.append(canvas)
 
@@ -96,6 +102,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
     pixelRatio = nextPixelRatio
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    uniforms.uPixelRatio.value = pixelRatio
     renderer.setDrawingBufferSize(width, height, pixelRatio)
     requestRender()
   }
@@ -172,6 +179,13 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
 
   return {
     setFov,
+    setAppearance(appearance: StarAppearance) {
+      uniforms.uBrightness.value = appearance.brightness
+      uniforms.uMaxSize.value = appearance.maxSize
+      uniforms.uGlow.value = appearance.glow
+      uniforms.uDistribution.value = appearance.distribution
+      requestRender()
+    },
     reset() {
       camera.rotation.set(0, 0, 0)
       setFov(INITIAL_FOV)

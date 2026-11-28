@@ -1,0 +1,36 @@
+import { createSeededRandom, createStarPositions, STAR_COUNT } from './starPositions'
+
+// One tuple per star, in matching order across the four arrays.
+export type StarData = {
+  positions: Float32Array
+  magnitudes: Float32Array
+  /** Linear flux relative to the brightest reference magnitude. */
+  brightness: Float32Array
+  /** Point diameter as a fraction of the selected maximum. */
+  size: Float32Array
+}
+
+const APPEARANCE_SEED = 0x91e10da5
+const BRIGHTEST_MAGNITUDE = 0.5
+const FAINTEST_MAGNITUDE = 6.4
+const MAGNITUDE_SLOPE = 0.34
+
+export function createPlaceholderStarData(): StarData {
+  const random = createSeededRandom(APPEARANCE_SEED)
+  const magnitudes = new Float32Array(STAR_COUNT)
+  const brightness = new Float32Array(STAR_COUNT)
+  const size = new Float32Array(STAR_COUNT)
+  const magnitudeSpan = FAINTEST_MAGNITUDE - BRIGHTEST_MAGNITUDE
+  const countScale = 10 ** (MAGNITUDE_SLOPE * magnitudeSpan) - 1
+
+  for (let i = 0; i < STAR_COUNT; i += 1) {
+    // The cumulative count grows exponentially towards fainter magnitudes.
+    const magnitude = BRIGHTEST_MAGNITUDE + Math.log10(1 + countScale * random()) / MAGNITUDE_SLOPE
+    const flux = 10 ** (-0.4 * (magnitude - BRIGHTEST_MAGNITUDE))
+    magnitudes[i] = magnitude
+    brightness[i] = flux
+    size[i] = 0.35 + 0.65 * flux ** 0.32
+  }
+
+  return { positions: createStarPositions(), magnitudes, brightness, size }
+}
