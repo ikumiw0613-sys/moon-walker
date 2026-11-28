@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { usePoseStability } from '../../features/device-orientation/usePoseStability'
+import { isAbsoluteOrientation } from '../../features/device-orientation/absoluteOrientation'
 import type { GravitySensorConvention } from '../../features/device-motion/gravityDiagnostics'
 import { useCompassDiagnostics } from '../../features/debug/useCompassDiagnostics'
 import { CompassStabilityDiagnostics } from '../../features/debug/components/CompassStabilityDiagnostics'
@@ -55,7 +56,7 @@ export function DebugPage({ state, requestLocation, diagnostics: geolocationDiag
   const poseStability = usePoseStability({ rotation: transform.correctedRotation, heading: transform.correctedHeading,
     active: !manualOrientationEnabled && sensorOrientation.status === 'active',
     sampleId: diagnostics.lastAccepted?.sequence ?? diagnostics.lastAccepted?.receivedAt ?? null, calibrationKey: calibrated ? northCorrection : null,
-    motion, gravityConvention })
+    motion, gravityConvention, updatesOnChange: isAbsoluteOrientation(diagnostics.lastAccepted) })
 
   const hasCompass = !manualOrientationEnabled && (orientation.absolute || orientation.compassHeading !== null)
   const sensorView = transform.correctedView
@@ -90,7 +91,9 @@ export function DebugPage({ state, requestLocation, diagnostics: geolocationDiag
   const gravity = !manualOrientationEnabled && sensorOrientation.status === 'active'
     ? getAuxiliaryGravity(motion, transform.correctedRotation, compass.now, gravityConvention)
     : { angle: null, reason: '実機姿勢の取得待ち' }
-  const horizontalCalibration = getHorizontalCalibration(manualOrientationEnabled ? null : rawEvent)
+  const horizontalCalibration = getHorizontalCalibration(
+    !manualOrientationEnabled && sensorOrientation.status === 'active' ? rawEvent : null,
+  )
   const [calibrationRequested, setCalibrationRequested] = useState(false)
   const saveSampledCalibration = useCallback((calibration: NorthCalibration) => {
     saveNorthCalibration(calibration)
@@ -176,7 +179,7 @@ export function DebugPage({ state, requestLocation, diagnostics: geolocationDiag
             <p className="search-status">スマホを水平に近づけてください。背面カメラを地平線へ向けてください。</p>
             <p className="search-status" role="status">{manualOrientationEnabled ? '手動テストをOFFにしてください'
               : !horizontalCalibration.isHorizontal ? 'もう少し水平にしてください'
-                : horizontalCalibration.compassHeading === null ? 'コンパス方位を取得できません' : 'キャリブレーション可能'}</p>
+                : horizontalCalibration.canCalibrate ? 'キャリブレーション可能' : 'コンパス方位を取得できません'}</p>
             <button className="find-moon-button" type="button" disabled={!horizontalCalibration.canCalibrate} onClick={handleNorthCalibration}>北基準を合わせる</button>
             {(calibrationRequested || calibrated) && <p className="search-status" role="status">{calibrationRequested ? calibrationSampling.measurement.message : '北基準を保存しました。'}</p>}
             <dl className="debug-data">
@@ -185,7 +188,9 @@ export function DebugPage({ state, requestLocation, diagnostics: geolocationDiag
               <div><dt>calibration時刻</dt><dd>{calibratedAt === null ? 'null' : new Date(calibratedAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}</dd></div>
               <div><dt>北補正の入力元</dt><dd>{transform.correctedRotation ? '保存済み northCorrection' : 'なし'}</dd></div>
             </dl>
-            <p className="debug-diagnostic-note">実機校正は、安定した複数の測定値から補正角を決めます。保存値は太陽・月の表示とARに共通で適用します。</p>
+            <p className="debug-diagnostic-note">{isAbsoluteOrientation(rawEvent)
+              ? '絶対方位を使い、現在地の磁気偏角から真北基準を求めます。'
+              : '実機校正は、安定した複数の測定値から補正角を決めます。保存値は太陽・月の表示とARに共通で適用します。'}</p>
           </details>
         </NorthCorrectionDiagnostics>
         <CompassStabilityDiagnostics diagnostic={compass} northCorrection={northCorrection}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { isAbsoluteOrientation } from './absoluteOrientation'
 
 type OrientationStatus = 'idle' | 'requesting' | 'waiting' | 'active' | 'unsupported' | 'denied' | 'unavailable' | 'error'
 
@@ -47,7 +48,10 @@ function getInitialState(): OrientationState {
   return { ...EMPTY_VALUES, status: 'idle', message: 'ボタンを押すと向きセンサーの確認を開始します。' }
 }
 
-export function useDeviceOrientation({ autoStart = false }: { autoStart?: boolean } = {}) {
+export function useDeviceOrientation({ autoStart = false, requireAbsolute = false }: {
+  autoStart?: boolean
+  requireAbsolute?: boolean
+} = {}) {
   const [state, setState] = useState<OrientationState>(() => autoStart && canStartWithoutPermission()
     ? { ...EMPTY_VALUES, status: 'waiting', message: 'センサー値を待っています…' } : getInitialState())
   const [enabled, setEnabled] = useState(() => autoStart && canStartWithoutPermission())
@@ -69,6 +73,7 @@ export function useDeviceOrientation({ autoStart = false }: { autoStart?: boolea
     if (!enabled) return
     restartPending.current = false
     let receivedAbsolute = false
+    let absoluteEventType: string | null = null
     let lastAcceptedAt: number | null = null
     let receivedSequence = 0
     let timeout: number
@@ -88,12 +93,15 @@ export function useDeviceOrientation({ autoStart = false }: { autoStart?: boolea
     armTimeout()
     // バックグラウンド中にタイマーが遅延しても、復帰時に鮮度を確認する。
     function onVisibilityChange(): void {
-      if (document.visibilityState === 'visible' && lastAcceptedAt !== null
-        && performance.now() - lastAcceptedAt >= NO_DATA_TIMEOUT_MS) markUnavailable()
+      if (document.visibilityState === 'hidden' && absoluteEventType !== null) markUnavailable()
+      else if (document.visibilityState === 'visible' && absoluteEventType === null
+        && lastAcceptedAt !== null && performance.now() - lastAcceptedAt >= NO_DATA_TIMEOUT_MS) markUnavailable()
+    }
+    function onPageHide(): void {
+      if (absoluteEventType !== null) markUnavailable()
     }
 
     function handleOrientation(event: DeviceOrientationEvent): void {
-      // 観察用メタデータ。既存のイベント採用条件やセンサー値は変更しない。
       const webkitEvent = event as DeviceOrientationEvent & { webkitCompassHeading?: number; webkitCompassAccuracy?: number }
       const rawEvent: RawOrientationEvent = {
         sequence: ++receivedSequence,
@@ -102,20 +110,28 @@ export function useDeviceOrientation({ autoStart = false }: { autoStart?: boolea
         webkitCompassHeading: webkitEvent.webkitCompassHeading,
         webkitCompassAccuracy: webkitEvent.webkitCompassAccuracy,
       }
-      const accepted = !(event.alpha === null && event.beta === null && event.gamma === null)
-        && !(receivedAbsolute && !event.absolute)
+      const absolute = isAbsoluteOrientation(rawEvent)
+      const valid = absolute
+        ? [event.alpha, event.beta, event.gamma].every(Number.isFinite)
+        : [event.alpha, event.beta, event.gamma].some(Number.isFinite)
+      const accepted = valid && (!requireAbsolute || absolute)
+        && !(receivedAbsolute && !event.absolute) && document.visibilityState !== 'hidden'
       setDiagnostics((previous) => ({
         lastReceived: rawEvent,
         lastAccepted: accepted ? rawEvent : previous.lastAccepted,
       }))
-      if (event.alpha === null && event.beta === null && event.gamma === null) return
-      if (receivedAbsolute && !event.absolute) return
+      if (!accepted) {
+        if (absolute && !valid && absoluteEventType === event.type) markUnavailable()
+        return
+      }
       if (event.absolute) receivedAbsolute = true
+      absoluteEventType = absolute ? event.type : null
 
-      // 値が同じでも新しいイベントなら更新中。採用しないイベントでは延長しない。
       lastAcceptedAt = performance.now()
-      armTimeout()
-      const compass = (event as DeviceOrientationEvent & { webkitCompassHeading?: number }).webkitCompassHeading
+      // 標準の絶対方位イベントは、端末が静止している間は届かないことがある。
+      if (absolute) window.clearTimeout(timeout)
+      else armTimeout()
+      const compass = rawEvent.webkitCompassHeading
       setState({
         status: 'active',
         alpha: event.alpha,
@@ -129,14 +145,16 @@ export function useDeviceOrientation({ autoStart = false }: { autoStart?: boolea
 
     window.addEventListener('deviceorientation', handleOrientation)
     window.addEventListener('deviceorientationabsolute', handleOrientation)
+    window.addEventListener('pagehide', onPageHide)
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
       window.clearTimeout(timeout)
       window.removeEventListener('deviceorientation', handleOrientation)
       window.removeEventListener('deviceorientationabsolute', handleOrientation)
+      window.removeEventListener('pagehide', onPageHide)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [enabled, connectionAttempt])
+  }, [enabled, connectionAttempt, requireAbsolute])
 
   function retryConnection(): void {
     if (!mounted.current || pending.current || restartPending.current || state.status !== 'unavailable') return

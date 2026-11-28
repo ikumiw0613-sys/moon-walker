@@ -18,11 +18,11 @@ import './ARPage.css'
 export function ARPage({ navigate, state: location, requestLocation }: { navigate: Navigate } & GeolocationAccess) {
   const { now, moonPhase, moonPosition, timeMode, ready, needsRecalibration, isBelowHorizon, orientation, requestPermission, retryConnection, deviceState,
     guidance, isNear, isCentered, parallax, moonScreen, moonEdge, moonBehind, poseStability, isPoseChecking,
-    orientationDiagnostics } = useARView(location)
+    orientationDiagnostics, absoluteOrientation } = useARView(location)
   const { state: weatherState } = useCurrentWeather(location)
   const accepted = orientationDiagnostics?.lastAccepted
   const sourceKey = accepted?.eventType && typeof accepted.absolute === 'boolean'
-    ? `${accepted.eventType}:${accepted.absolute}` : null
+    ? absoluteOrientation ? 'absolute' : `${accepted.eventType}:${accepted.absolute}` : null
   const recalibration = useARRecalibration({ ready, orientationStatus: orientation.status,
     sourceKey, poseStatus: poseStability.status })
   const recalibrationNotice = recalibration.visible

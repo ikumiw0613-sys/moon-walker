@@ -66,7 +66,7 @@ export function invalidatePose(tracker: PoseTracker, reason: string): PoseTracke
     recoverySamples: 0, gravityMismatchSince: null, gravityDifference: null, gravityReason: reason }
 }
 
-export function updatePoseStability(tracker: PoseTracker, sample: PoseSample): PoseTracker {
+export function updatePoseStability(tracker: PoseTracker, sample: PoseSample, updatesOnChange = false): PoseTracker {
   if (!Number.isFinite(sample.at) || !Number.isFinite(sample.altitude) || !validPoseRotation(sample.rotation)
     || (sample.heading !== null && !Number.isFinite(sample.heading))) return invalidatePose(tracker, 'invalid orientation')
   const previous = tracker.previous
@@ -82,7 +82,7 @@ export function updatePoseStability(tracker: PoseTracker, sample: PoseSample): P
   const gravityMismatchSince = gravityDifference !== null && gravityDifference > GRAVITY_MISMATCH_DEGREES
     ? tracker.gravityMismatchSince ?? sample.at : null
   let issue: string | null = null
-  if (intervalMs !== null && intervalMs >= POSE_GAP_MS) issue = 'orientation update gap'
+  if (!updatesOnChange && intervalMs !== null && intervalMs >= POSE_GAP_MS) issue = 'orientation update gap'
   else if (previous && intervalMs !== null && intervalMs <= POSE_JUMP_WINDOW_MS) {
     const seconds = Math.max(intervalMs, 8) / 1000
     // Heading becomes ill-conditioned near zenith/nadir; rely on full 3D distance there.
@@ -100,7 +100,8 @@ export function updatePoseStability(tracker: PoseTracker, sample: PoseSample): P
   if (tracker.status === 'stable') return { ...result, reason: 'normal updates' }
   const recoverySince = tracker.recoverySince ?? sample.at
   const recoverySamples = tracker.recoverySamples + 1
-  const recovered = sample.at - recoverySince >= POSE_RECOVERY_MS && recoverySamples >= POSE_RECOVERY_SAMPLES
+  const recovered = sample.at - recoverySince >= POSE_RECOVERY_MS
+    && (updatesOnChange || recoverySamples >= POSE_RECOVERY_SAMPLES)
   return { ...result, recoverySince, recoverySamples, status: recovered ? 'stable' : 'unstable',
     reason: recovered ? 'normal updates' : tracker.reason }
 }

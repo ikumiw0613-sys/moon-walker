@@ -82,16 +82,17 @@ describe('debug diagnostic display', () => {
     expect(html).toContain('saved northCorrection</dt><dd>null')
   })
 
-  it('水平でもwebkitCompassHeadingがなければボタンを無効にする', () => {
+  it.each([false, true])('コンパスのない水平姿勢を絶対方位かどうかで判定する（absolute: %s）', (absolute) => {
     vi.stubGlobal('window', { screen: {} })
-    const accepted = { alpha: 0, beta: 90, gamma: 0, absolute: true, receivedAt: 1000, eventType: 'deviceorientationabsolute' }
+    const accepted = { alpha: 0, beta: 90, gamma: 0, absolute, receivedAt: 1000,
+      eventType: absolute ? 'deviceorientationabsolute' : 'deviceorientation' }
     mocked.useDeviceOrientation.mockReturnValue({
       state: { ...accepted, status: 'active', compassHeading: null, message: '' },
       requestPermission: vi.fn(), diagnostics: { lastAccepted: accepted, lastReceived: accepted },
     })
     const html = renderToStaticMarkup(<NorthCalibrationProvider><DebugPage state={{ status: 'idle' }} requestLocation={vi.fn()} /></NorthCalibrationProvider>)
-    expect(html).toContain('コンパス方位を取得できません')
+    expect(html).toContain(absolute ? 'キャリブレーション可能' : 'コンパス方位を取得できません')
     expect(html).toContain('candidate status</dt><dd>compass unavailable')
-    expect(html).toMatch(/disabled=""[^>]*>北基準を合わせる/)
+    expect(/disabled=""[^>]*>北基準を合わせる/.test(html)).toBe(!absolute)
   })
 })

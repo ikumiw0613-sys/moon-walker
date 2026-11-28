@@ -1,4 +1,5 @@
 import { normalizeAzimuth } from '../../shared/math/angles'
+import { isAbsoluteOrientation } from '../device-orientation/absoluteOrientation'
 import { deviceOrientationToMatrix } from '../device-orientation/deviceRotation'
 import { getNorthCorrectionDiagnostics } from './candidateNorthCorrection'
 
@@ -9,10 +10,11 @@ type CalibrationInput = {
   alpha: number | null
   beta: number | null
   gamma: number | null
+  absolute?: boolean
   webkitCompassHeading?: number | null
 }
 
-export type NorthCalibration = { northCorrection: number; calibratedAt: number }
+export type NorthCalibration = { northCorrection: number; calibratedAt: number; absoluteOrientation?: true }
 
 export function getHorizontalCalibration(input: CalibrationInput | null) {
   const { alpha = null, beta = null, gamma = null } = input ?? {}
@@ -26,8 +28,9 @@ export function getHorizontalCalibration(input: CalibrationInput | null) {
     ? normalizeAzimuth(heading) : null
   // Rz(correction) decreases atan2(East, North) by correction in this ENU convention.
   // Store the shortest signed rotation, in [-180, 180). Do not apply it here.
-  const { cameraForwardRaw, horizontalLength, isHorizontal, rawHeading, candidateNorthCorrection: northCorrection }
+  const { cameraForwardRaw, horizontalLength, isHorizontal, rawHeading, candidateNorthCorrection }
     = getNorthCorrectionDiagnostics(deviceRotation, compassHeading, HORIZONTAL_CALIBRATION_THRESHOLD)
+  const northCorrection = isHorizontal && isAbsoluteOrientation(input) ? 0 : candidateNorthCorrection
   return { cameraForwardRaw, horizontalLength, isHorizontal, rawHeading, compassHeading,
     northCorrection, canCalibrate: northCorrection !== null }
 }

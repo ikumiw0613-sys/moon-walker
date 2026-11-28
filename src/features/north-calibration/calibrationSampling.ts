@@ -1,4 +1,5 @@
 import { normalizeAzimuth, normalizeSignedAngle } from '../../shared/math/angles'
+import { isAbsoluteOrientation } from '../device-orientation/absoluteOrientation'
 import type { RawOrientationEvent } from '../device-orientation/useDeviceOrientation'
 import { getHorizontalCalibration } from './horizontalCalibration'
 
@@ -59,18 +60,29 @@ function clearSamples(state: CalibrationCollection, phase: CalibrationMeasuremen
   return { ...state, phase, message, progress: 0, northCorrection: null, samples: [], lastValid: null }
 }
 
-/** One candidate from ONE accepted event. Never pair a current heading with an old pose. */
+/** Use one accepted event for both pose and north reference. */
 export function collectCalibrationEvent(
   previous: CalibrationCollection, event: RawOrientationEvent, now: number, screenAngle: number | null,
 ): CalibrationCollection {
   const limits = CALIBRATION_SAMPLING_LIMITS
+  const age = now - event.receivedAt
+  const fresh = Number.isFinite(age) && age >= 0 && age <= limits.maximumGapMs
+  if (isAbsoluteOrientation(event) && fresh) {
+    const horizontal = getHorizontalCalibration(event)
+    const state = { ...createCalibrationCollection(now), screenAngle }
+    // ブラウザが提供する絶対方位には、相対方位とコンパスの突き合わせが不要。
+    return horizontal.canCalibrate
+      ? { ...state, phase: 'complete', message: 'センサーの準備完了', progress: 1,
+        northCorrection: horizontal.northCorrection }
+      : clearSamples(state, 'waiting', 'スマホをまっすぐ前に向けてください。')
+  }
   const sourceKey = `${event.eventType}:${event.absolute}`
   if (previous.sourceKey !== null && (previous.sourceKey !== sourceKey || previous.screenAngle !== screenAngle)) {
     return { ...createCalibrationCollection(now, '取得条件が変わりました。向きを保って、もう一度測定します。'),
       sourceKey, screenAngle, lastEventAt: event.receivedAt }
   }
   if (previous.phase === 'complete') return previous
-  if (!Number.isFinite(event.receivedAt) || now - event.receivedAt < 0 || now - event.receivedAt > limits.maximumGapMs) {
+  if (!fresh) {
     return { ...createCalibrationCollection(now, '新しいセンサー値を待っています。向きを保ってください。'), sourceKey, screenAngle }
   }
   if (previous.lastEventAt !== null && event.receivedAt < previous.lastEventAt) {
@@ -88,7 +100,7 @@ export function collectCalibrationEvent(
   if (!horizontal.canCalibrate || horizontal.northCorrection === null || horizontal.compassHeading === null) {
     return clearSamples(state, 'waiting', !horizontal.isHorizontal
       ? 'スマホをまっすぐ前に向けてください。向きを保つと測定を始めます。'
-      : 'コンパスの方位を待っています。向きを保ってください。')
+      : '北基準の方位を待っています。端末にコンパスがあり、ブラウザでモーションセンサーが許可されているか確認してください。')
   }
   const accuracy = event.webkitCompassAccuracy
   // Missing accuracy is unsupported, not "uncalibrated". Do not block such devices.

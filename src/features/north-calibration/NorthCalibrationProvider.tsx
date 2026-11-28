@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import { getMagneticDeclination } from '../../shared/geo/magneticDeclination'
 import type { NorthCalibration } from './horizontalCalibration'
 import { NorthCalibrationContext } from './NorthCalibrationContext'
 import { RECALIBRATION_RECOMMEND_AFTER_MS } from './recalibrationPolicy'
@@ -13,10 +14,20 @@ type CalibrationState = {
 }
 const INITIAL_STATE: CalibrationState = { calibration: null, requiredReason: null, recommendations: [], dismissed: false }
 
-export function NorthCalibrationProvider({ children }: { children: ReactNode }) {
+export function NorthCalibrationProvider({ children, location = null }: {
+  children: ReactNode
+  location?: { latitude: number; longitude: number } | null
+}) {
   // 画面遷移では保持するが、バックグラウンド移行時には古い方位基準を無効にする。
   const [state, setState] = useState<CalibrationState>(INITIAL_STATE)
   const { calibration, requiredReason, recommendations, dismissed } = state
+  const northCorrection = useMemo(() => {
+    if (!calibration) return null
+    if (!calibration.absoluteOrientation) return calibration.northCorrection
+    const { magneticDeclination } = getMagneticDeclination(location, new Date(calibration.calibratedAt))
+    // 東偏が正の偏角を方位に足す。Rzの正回転は方位を減らすため、符号を反転する。
+    return magneticDeclination === null ? calibration.northCorrection : calibration.northCorrection - magneticDeclination
+  }, [calibration, location])
   const saveNorthCalibration = useCallback((value: NorthCalibration) => {
     if (document.visibilityState === 'hidden') return
     if (!Number.isFinite(value.northCorrection) || !Number.isFinite(value.calibratedAt) || value.calibratedAt < 0) {
@@ -71,7 +82,8 @@ export function NorthCalibrationProvider({ children }: { children: ReactNode }) 
 
   return (
     <NorthCalibrationContext.Provider value={{
-      northCorrection: calibration?.northCorrection ?? null,
+      northCorrection,
+      absoluteOrientation: calibration?.absoluteOrientation === true,
       calibrated: calibration !== null,
       calibratedAt: calibration?.calibratedAt ?? null,
       needsRecalibration: requiredReason !== null,

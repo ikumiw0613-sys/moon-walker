@@ -21,8 +21,10 @@ import { getARGravityConvention } from '../../features/device-orientation/auxili
 import { getARConfidentGuidance } from '../../features/moon-guide/arGuidanceConfidence'
 
 export function useARView(location: LocationState) {
-  const { northCorrection, calibrated, needsRecalibration } = useNorthCalibration()
-  const { state: orientation, requestPermission, retryConnection, diagnostics } = useDeviceOrientation({ autoStart: true })
+  const { northCorrection, absoluteOrientation, calibrated, needsRecalibration } = useNorthCalibration()
+  const { state: orientation, requestPermission, retryConnection, diagnostics } = useDeviceOrientation({
+    autoStart: true, requireAbsolute: absoluteOrientation,
+  })
   const gravityConvention = getARGravityConvention()
   const { state: motion, requestPermission: requestMotionPermission } = useDeviceMotion({ autoStart: gravityConvention !== null })
   const { now, mode } = useObservationTime()
@@ -38,7 +40,7 @@ export function useARView(location: LocationState) {
   const viewAngles = cameraForward ? cameraVectorToViewAngles(cameraForward) : null
   const poseStability = usePoseStability({ rotation: deviceState.correctedRotation, heading: deviceState.correctedHeading,
     active: orientation.status === 'active', sampleId: diagnostics?.lastAccepted?.sequence ?? diagnostics?.lastAccepted?.receivedAt ?? null,
-    calibrationKey: ready ? northCorrection : null, motion, gravityConvention })
+    calibrationKey: ready ? northCorrection : null, motion, gravityConvention, updatesOnChange: absoluteOrientation })
   const { guidance, isNear, isCentered } = getARConfidentGuidance(deviceState.navigation, poseStability, isBelowHorizon)
   const isPoseChecking = Boolean(ready && orientation.status === 'active' && deviceState.correctedRotation && poseStability.status !== 'stable')
   const parallax = useSkyParallax({
@@ -51,5 +53,5 @@ export function useARView(location: LocationState) {
 
   return { now, moonPhase, moonPosition, timeMode: mode, ready, needsRecalibration, isBelowHorizon, orientation, requestPermission, retryConnection, deviceState,
     guidance, isNear, isCentered, parallax, moonScreen, moonEdge, moonBehind, poseStability, isPoseChecking,
-    motion, requestMotionPermission, canCheckMotion: gravityConvention !== null, orientationDiagnostics: diagnostics }
+    motion, requestMotionPermission, canCheckMotion: gravityConvention !== null, orientationDiagnostics: diagnostics, absoluteOrientation }
 }

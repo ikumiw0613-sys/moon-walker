@@ -4,6 +4,7 @@ import type { RecalibrationRecommendationReason, RequiredRecalibrationReason } f
 
 export type NorthCalibrationContextValue = {
   northCorrection: number | null
+  absoluteOrientation: boolean
   calibrated: boolean
   calibratedAt: number | null
   needsRecalibration: boolean

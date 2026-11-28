@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isAbsoluteOrientation } from '../device-orientation/absoluteOrientation'
 import type { RawOrientationEvent } from '../device-orientation/useDeviceOrientation'
 import type { NorthCalibration } from './horizontalCalibration'
 import { CALIBRATION_SAMPLING_LIMITS, collectCalibrationEvent, createCalibrationCollection } from './calibrationSampling'
@@ -63,7 +64,7 @@ export function useNorthCalibrationSampling(event: RawOrientationEvent | null, a
     if (!wasActive.current) {
       wasActive.current = true
       reset('向きを保ってください。測定の準備をしています。')
-      return
+      if (!isAbsoluteOrientation(event)) return
     }
     if (!event) return
     const previous = collection.current
@@ -72,8 +73,9 @@ export function useNorthCalibrationSampling(event: RawOrientationEvent | null, a
     if (next.phase !== previous.phase || next.message !== previous.message
       || next.progress !== previous.progress || next.northCorrection !== previous.northCorrection) setMeasurement(next)
     if (next.phase === 'complete' && previous.phase !== 'complete' && next.northCorrection !== null) {
-      // Persist only the aggregated angle and existing capture timestamp, never samples.
-      saveNorthCalibration({ northCorrection: next.northCorrection, calibratedAt: Date.now() })
+      const calibration: NorthCalibration = { northCorrection: next.northCorrection, calibratedAt: Date.now() }
+      if (isAbsoluteOrientation(event)) calibration.absoluteOrientation = true
+      saveNorthCalibration(calibration)
     }
     // Acquisition identity, not renders or clock ticks, contributes a sample.
     // oxlint-disable-next-line react/exhaustive-deps

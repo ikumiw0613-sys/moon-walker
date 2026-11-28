@@ -27,7 +27,7 @@ function App() {
   if (isDesktop) return <DesktopGuide />
 
   return (
-    <NorthCalibrationProvider>
+    <NorthCalibrationProvider location={location.state.status === 'success' ? location.state.location : null}>
       <ObservationTimeProvider>
         {isDebugPage ? <DebugPage {...location} /> : page}
         <PWAUpdateNotice pathname={route} />
