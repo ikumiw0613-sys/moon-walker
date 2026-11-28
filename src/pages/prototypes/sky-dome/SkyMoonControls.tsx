@@ -25,7 +25,7 @@ function MoonRange({ id, label, value, text, min, max, step, disabled, onChange 
 }
 
 export function SkyMoonControls({ site, setSite, appearance, setAppearance, observation, limbAngle, status, aim, retry }:
-  { site: MoonSite; setSite: (site: MoonSite) => void; appearance: MoonAppearance;
+  { site: MoonSite | null; setSite: (site: MoonSite) => void; appearance: MoonAppearance;
     setAppearance: (appearance: MoonAppearance) => void; observation: MoonObservation | null;
     limbAngle: Ref<HTMLElement>; status: MoonTextureStatus; aim: () => void; retry: () => void }) {
   const fraction = appearance.debug ? appearance.debugFraction : observation?.fraction
@@ -47,28 +47,32 @@ export function SkyMoonControls({ site, setSite, appearance, setAppearance, obse
       </button>
       <details className="sky-dome-appearance" id="sky-dome-moon-controls">
         <summary>月と観測条件</summary>
-        <p>日時と地点は手動で指定します。高度は大気屈折を含まない値です。</p>
+        <p>月の高度は大気屈折を含まない値です。仮想地形は高度の判定に使いません。</p>
         <label className="sky-dome-color-toggle">
           <input id="sky-dome-moon-visible" type="checkbox" checked={appearance.visible}
             onChange={event => set('visible', event.currentTarget.checked)} />
           月を表示
         </label>
-        <label className="sky-dome-select">
-          観測日時（UTC）
-          <input id="sky-dome-moon-utc" type="datetime-local" value={site.utc}
-            onChange={event => setSite({ ...site, utc: event.currentTarget.value })} />
-        </label>
-        <div className="sky-dome-moon-fields">
-          {siteFields.map(({ key, label, limit }) => (
-            <label className="sky-dome-select" key={key}>
-              {label}
-              <input id={`sky-dome-moon-${key}`} type="number" min={-limit} max={limit} step="any" value={site[key]}
-                onChange={event => setSite({ ...site, [key]: event.currentTarget.value })} />
+        {site && (
+          <>
+            <label className="sky-dome-select">
+              観測日時（UTC）
+              <input id="sky-dome-moon-utc" type="datetime-local" value={site.utc}
+                onChange={event => setSite({ ...site, utc: event.currentTarget.value })} />
             </label>
-          ))}
-        </div>
+            <div className="sky-dome-moon-fields">
+              {siteFields.map(({ key, label, limit }) => (
+                <label className="sky-dome-select" key={key}>
+                  {label}
+                  <input id={`sky-dome-moon-${key}`} type="number" min={-limit} max={limit} step="any" value={site[key]}
+                    onChange={event => setSite({ ...site, [key]: event.currentTarget.value })} />
+                </label>
+              ))}
+            </div>
+          </>
+        )}
         <p role="status">
-          {!observation ? '有効な日時と緯度・経度を入力してください。'
+          {!observation ? (site ? '有効な日時と緯度・経度を入力してください。' : '現在地を取得すると月の位置を表示します。')
             : observation.altitude < 0 ? '月は地平線より下にあります。'
             : status === 'loading' && appearance.visible ? '月面画像を読み込み中です。'
             : status === 'failed' && appearance.visible ? '月面画像を読み込めませんでした。'

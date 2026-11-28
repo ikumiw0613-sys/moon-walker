@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AppLink } from '../../../app/navigation/AppNavigation'
 import type { Navigate } from '../../../app/navigation/AppNavigation'
 import { createSkyDome, INITIAL_FOV, INITIAL_PITCH, MAX_FOV, MIN_FOV, MIN_MOON_FOV } from './createSkyDome'
@@ -12,7 +12,9 @@ import type { CatalogStatus, MagnitudeLimit } from './starCatalog'
 import { CATALOG_SKY_PRESETS, DEFAULT_STAR_APPEARANCE } from './starMaterial'
 import type { CatalogSkyStyle } from './starMaterial'
 import { SkyMoonControls } from './SkyMoonControls'
-import { DEFAULT_MOON_APPEARANCE, DEFAULT_MOON_SITE, observeMoon } from './moonObservation'
+import { DEFAULT_MOON_APPEARANCE } from './moonObservation'
+import { SkyObservationControls } from './SkyObservationControls'
+import { useSkyObservation } from './useSkyObservation'
 import type { MoonTextureStatus } from './skyMoon'
 import './SkyDomePage.css'
 
@@ -82,10 +84,10 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
   const [landscape, setLandscape] = useState(DEFAULT_LANDSCAPE)
   const [panoramaStatus, setPanoramaStatus] = useState<PanoramaStatus>('hidden')
   const [maxTextureSize, setMaxTextureSize] = useState<number | null>(null)
-  const [moonSite, setMoonSite] = useState(DEFAULT_MOON_SITE)
+  const observationState = useSkyObservation()
   const [moonAppearance, setMoonAppearance] = useState(DEFAULT_MOON_APPEARANCE)
   const [moonStatus, setMoonStatus] = useState<MoonTextureStatus>('hidden')
-  const moonObservation = useMemo(() => observeMoon(moonSite), [moonSite])
+  const moonObservation = observationState.sample?.observation ?? null
   const usesCatalog = comparison === 'B' || comparison === 'D'
   const { magnitude, distribution, minimumSize } = catalogStyle
   const selectedPreset = Object.entries(CATALOG_SKY_PRESETS).find(([, { style }]) =>
@@ -145,10 +147,13 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
       <header className="sky-dome-header">
         <div>
           <h1>3D天球</h1>
-          {comparison === 'A'
-            ? <p>恒星点群は仮データです。実際の天体位置は再現していません。</p>
+          {observationState.mode === 'live'
+            ? <p>{moonObservation ? '現在地と端末時刻に基づく天体配置です。'
+              : '現在地の取得まで、参照用の固定天球を表示します。'}</p>
             : <p>手動で指定した日時・地点の検証用の空です。</p>}
+          {comparison === 'A' && <p>比較モード A の恒星と天の川には固定の配置を使用します。</p>}
           {landscape.terrain && <p>山と街明かりは演出用の仮想風景です。現在地の地形は反映していません。</p>}
+          {atmosphere.enabled && <p>大気は観賞用の表現です。実際の天候や昼夜は反映していません。</p>}
           {!error && <p className="sky-dome-instruction">ドラッグして星空を見渡す</p>}
           {!error && panoramaStatus === 'ready' && (
             <p className="sky-dome-credit">
@@ -193,7 +198,9 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
             <div><dt>星の描画数</dt><dd ref={points}>—</dd></div>
             <div><dt>左右角 / 上下角</dt><dd ref={rotation}>0° / {degrees(INITIAL_PITCH)}</dd></div>
           </dl>
-          <SkyMoonControls site={moonSite} setSite={setMoonSite} appearance={moonAppearance}
+          <SkyObservationControls {...observationState} />
+          <SkyMoonControls site={observationState.mode === 'manual' ? observationState.manualSite : null}
+            setSite={observationState.setManualSite} appearance={moonAppearance}
             setAppearance={setMoonAppearance} observation={moonObservation} limbAngle={limbAngle} status={moonStatus}
             aim={() => view.current?.aimMoon()} retry={() => view.current?.retryMoon()} />
           <label className="sky-dome-select">

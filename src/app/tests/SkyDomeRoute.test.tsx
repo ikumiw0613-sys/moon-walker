@@ -38,6 +38,7 @@ beforeEach(() => {
   })
   mocks.geolocation.mockClear().mockReturnValue({ state: { status: 'idle' }, requestLocation: vi.fn() })
   mocks.dispose.mockClear()
+  mocks.setMoon.mockClear()
   mocks.setAppearance.mockClear()
   mocks.reset.mockClear()
   container = document.createElement('div')
@@ -49,12 +50,96 @@ afterEach(async () => {
   window.history.replaceState(null, '', '/')
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 async function showPrototype() {
   await act(async () => root.render(<App />))
   await act(async () => vi.dynamicImportSettled())
 }
+
+async function selectObservationMode(mode: 'live' | 'manual') {
+  const select = container.querySelector<HTMLSelectElement>('#sky-dome-observation-mode')!
+  await act(async () => {
+    select.value = mode
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+}
+
+it('samples the live sky every ten seconds, updates the clock separately, and resyncs on return', async () => {
+  await showPrototype()
+  const manual = mocks.setMoon.mock.lastCall![0]
+  const requestLocation = vi.fn()
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  const utc = () => container.querySelector('[data-testid="sky-dome-utc-time"]')?.textContent
+  const computedAt = () => container.querySelector('[data-testid="sky-dome-calculated-at"]')?.textContent
+  vi.useFakeTimers()
+  const initial = new Date('2026-11-24T14:53:00Z')
+  vi.setSystemTime(initial)
+  mocks.geolocation.mockReturnValue({ state: { status: 'idle' }, requestLocation })
+  await selectObservationMode('live')
+  expect(requestLocation).not.toHaveBeenCalled()
+  expect(mocks.setMoon.mock.lastCall![0]).toBeNull()
+  const refresh = container.querySelector<HTMLButtonElement>('#sky-dome-refresh-location')!
+  await act(async () => refresh.click())
+  expect(requestLocation).toHaveBeenCalledWith('button')
+
+  mocks.geolocation.mockReturnValue({ state: { status: 'loading' }, requestLocation })
+  await showPrototype()
+  expect(refresh.disabled).toBe(true)
+  const location = { latitude: 35.68, longitude: 139.76, accuracy: 24, altitude: null, timestamp: initial.getTime() }
+  mocks.geolocation.mockReturnValue({ state: { status: 'success', location }, requestLocation })
+  await showPrototype()
+  expect(container.textContent).toContain('±24 m')
+  expect(container.textContent).toContain('標高未取得のため近似')
+  expect(mocks.setMoon.mock.lastCall![0]).toEqual(manual)
+  const count = mocks.setMoon.mock.calls.length
+  await act(async () => vi.advanceTimersByTime(1000))
+  expect(utc()).toBe('2026-11-24 14:53:01 UTC')
+  expect(computedAt()).toBe('2026-11-24 14:53:00 UTC')
+  expect(mocks.setMoon.mock.calls.length).toBe(count)
+  await act(async () => vi.advanceTimersByTime(9000))
+  expect(computedAt()).toBe('2026-11-24 14:53:10 UTC')
+  expect(mocks.setMoon.mock.calls.length).toBe(count + 1)
+  expect(mocks.setMoon.mock.lastCall![0].direction.distanceTo(manual.direction)).toBeGreaterThan(0)
+
+  hidden.mockReturnValue(true)
+  await act(async () => document.dispatchEvent(new Event('visibilitychange')))
+  await act(async () => vi.advanceTimersByTime(25_000))
+  expect(computedAt()).toBe('2026-11-24 14:53:10 UTC')
+  hidden.mockReturnValue(false)
+  await act(async () => document.dispatchEvent(new Event('visibilitychange')))
+  expect(utc()).toBe('2026-11-24 14:53:35 UTC')
+  expect(computedAt()).toBe('2026-11-24 14:53:35 UTC')
+  vi.setSystemTime(new Date('2026-11-25T00:00:01Z'))
+  await act(async () => window.dispatchEvent(new Event('pageshow')))
+  expect(utc()).toBe('2026-11-25 00:00:01 UTC')
+  expect(computedAt()).toBe(utc())
+  await selectObservationMode('manual')
+  expect(mocks.setMoon.mock.lastCall![0]).toEqual(manual)
+  const manualCount = mocks.setMoon.mock.calls.length
+  await act(async () => vi.advanceTimersByTime(20_000))
+  expect(mocks.setMoon.mock.calls.length).toBe(manualCount)
+})
+
+it.each([
+  [1, '位置情報の利用が拒否されました'],
+  [2, '現在地を取得できませんでした'],
+])('offers manual observation after geolocation error %s', async (code, message) => {
+  await showPrototype()
+  const manual = mocks.setMoon.mock.lastCall![0]
+  mocks.geolocation.mockReturnValue({
+    state: { status: 'error', message: 'device error' },
+    diagnostics: { lastError: { code, message: 'device error' } },
+    requestLocation: vi.fn(),
+  })
+  await selectObservationMode('live')
+  expect(container.querySelector('.sky-dome-observation [role="status"]')?.textContent).toContain(message)
+  expect(container.textContent).toContain('参照用の固定天球')
+  expect(mocks.setMoon.mock.lastCall![0]).toBeNull()
+  await selectObservationMode('manual')
+  expect(mocks.setMoon.mock.lastCall![0]).toEqual(manual)
+})
 
 it('keeps the observation fixed when applying debug light or changing the displayed size', async () => {
   await showPrototype()
@@ -145,7 +230,7 @@ it.each([false, true])('opens the isolated route and disposes on navigation (des
   expect(container.querySelector('h1')?.textContent).toBe('3D天球')
   expect(container.textContent).toContain('手動で指定した日時・地点の検証用の空です')
   expect(mocks.create).toHaveBeenCalledTimes(1)
-  expect(mocks.geolocation).not.toHaveBeenCalled()
+  expect(mocks.geolocation.mock.results[0].value.requestLocation).not.toHaveBeenCalled()
 
   const home = container.querySelector('a[href="/"]')!
   await act(async () => home.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })))

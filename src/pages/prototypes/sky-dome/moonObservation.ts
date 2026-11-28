@@ -7,6 +7,7 @@ import { DEFAULT_MOON_LIGHTING } from './moonLighting'
 import type { MoonLighting } from './moonLighting'
 
 export type MoonSite = { utc: string; latitude: string; longitude: string }
+export type ObservationConditions = { date: Date; latitude: number; longitude: number; altitudeMeters: number }
 export type MoonAppearance = {
   visible: boolean
   size: 'actual' | 'enhanced'
@@ -28,7 +29,7 @@ export const DEFAULT_MOON_APPEARANCE: MoonAppearance = {
 const MOON_RADIUS_KM = 1737.4
 const MIN_PROJECTED_LIGHT = 1e-4
 
-export function observeMoon(site: MoonSite) {
+export function parseManualObservation(site: MoonSite): ObservationConditions | null {
   const date = new Date(`${site.utc}Z`)
   const latitude = Number(site.latitude)
   const longitude = Number(site.longitude)
@@ -36,7 +37,11 @@ export function observeMoon(site: MoonSite) {
     || !Number.isFinite(latitude) || Math.abs(latitude) > 90
     || !Number.isFinite(longitude) || Math.abs(longitude) > 180) return null
 
-  const observer = new Observer(latitude, longitude, 0)
+  return { date, latitude, longitude, altitudeMeters: 0 }
+}
+
+export function observeMoon({ date, latitude, longitude, altitudeMeters }: ObservationConditions) {
+  const observer = new Observer(latitude, longitude, altitudeMeters)
   const moon = GeoVector(Body.Moon, date, false)
   const sun = GeoVector(Body.Sun, date, false)
   const eye = ObserverVector(date, observer, false)
