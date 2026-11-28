@@ -14,6 +14,8 @@
     { "source": "/moon-info", "destination": "/index.html" },
     { "source": "/moon-info/", "destination": "/index.html" },
     { "source": "/debug", "destination": "/index.html" },
-    { "source": "/debug/", "destination": "/index.html" }
+    { "source": "/debug/", "destination": "/index.html" },
+    { "source": "/prototypes/sky-dome", "destination": "/index.html" },
+    { "source": "/prototypes/sky-dome/", "destination": "/index.html" }
   ]
 }
