@@ -148,3 +148,32 @@ Liveの画面はブラウザーで東京の固定座標と端末時刻を模擬�
 WebGLの計測で、時計だけの更新中は描画なし、天体配置の更新時は1フレームの描画を確認した。天体配置の更新と東京からシドニーへの位置再取得で、バッファ転送とテクスチャ割り当ては増えなかった。日付変更と `pageshow` の模擬では UTC 00:00 と JST 09:00 に即時同期した。
 
 本番ビルドは成功。テストは変更前801件成功・9件失敗、変更後807件成功・9件失敗。失敗したファイルとテスト名は一致した。追加テストで、取得許可を要求するタイミング、拒否・取得失敗時の手動モード、1秒と10秒の更新間隔、バックグラウンド復帰、座標比較、標高と視差を確認した。
+
+## L4-01 姿勢センサー
+
+「描画情報と視点設定」の **Sensor Mode** ボタンから、既存の `useDeviceOrientation` で姿勢センサーを開始する。iPhoneの権限要求はボタン操作から直接呼び出す。拒否や未対応の場合は Drag Mode が選択された状態になる。姿勢の不完全なイベントは破棄し、受信停止とバックグラウンド移行では最後に描画した視点を保持する。端末を動かして有効なサンプルが再開すると追従する。再接続の操作も既存フックのものを使う。
+
+端末の回転は既存ARと共通の `deviceOrientationToMatrix` が `Rz(α) Rx(β) Ry(γ)` で構成する。既存の `getNorthReferencedDeviceRotation` は保存された真北補正を ENU の鉛直軸回りに一度適用する。ENU の東・北・上を Three.js の −X・+Z・+Y に対応させた基底から Quaternion を作り、画面角度の反対向きの回転を端末のローカル Z 軸回りに右から掛ける。カメラは中心に固定し、ローカル −Z を視線に使う。真上・真下でも姿勢は有効で、地平線を基準にした方位とロールの数値は「—」と表示する。[W3C Device Orientation and Motion](https://www.w3.org/TR/orientation-event/)
+
+「方位をキャリブレーション」から既存の測定画面を開き、完了後に天球へ戻る。アプリ内の共通 Provider に補正を保持する。絶対方位で補正した場合は、取得済みの実際の現在地を使い、Provider が WMM の偏角を含む補正値を渡す。端末コンパスの値を毎フレーム重ねる処理は行わない。未補正や偏角未取得の場合は方位が目安であることを表示する。測定方式が一致しなければ「適用中」の値は「—」になる。バックグラウンド後は既存の補正無効化ルールに従う。月との角度差は表示中の視線から独立に計算する。
+
+`DeviceMotion` は既存ARの重力整合性・静止判定で使われている。天球の回転には `DeviceOrientation` の3軸を使い、モーション用の権限要求や補正を追加しない。
+
+姿勢イベントは最新値を描画側に渡し、Reactでは許可・取得・中断などの状態変化だけを扱う。Sensor Modeでは有効な姿勢がある間に限り、既存の `requestAnimationFrame` 経路を継続する。フレームの時間差を `1-exp(-Δt/τ)` の重みに変え、Quaternionの最短経路で slerp する。時定数は既定55 ms、調整範囲0〜150 ms。切り替え・受信再開時には350 msの移行区間を設ける。Drag Modeへの復帰では表示中の Quaternion を引き継ぎ、その後の描画はオンデマンド。天体の更新は既存の10秒間隔。
+
+実際の月と照合する場合は、まず方位をキャリブレーションし、天球に戻って Live Observation の現在地を取得してから Sensor Mode を開始する。月の方位・高度は「月と観測条件」、視線との角度差は視点操作欄に表示する。
+
+### 変更ファイル
+
+- センサー取得と画面角度。`src/features/device-orientation/useDeviceOrientation.ts`、`useScreenOrientationAngle.ts`、`useDeviceOrientation.test.tsx`
+- 方位補正と画面遷移。`src/features/north-calibration/NorthCalibrationContext.ts`、`NorthCalibrationProvider.tsx`、`src/app/App.tsx`、`src/app/navigation/AppNavigation.tsx`、`src/pages/calibration/CalibrationPage.tsx`
+- 天球の姿勢・描画・UI。`skySensor.ts`、`skySensor.test.ts`、`useSkySensor.ts`、`createSkyDome.ts`、`SkyDomePage.tsx`、`SkyDomePage.css`、`SkyMoonControls.tsx`、`useSkyObservation.ts`
+- ルートの回帰テストと検証記録。`src/app/tests/SkyDomeRoute.test.tsx`、`docs/sky-dome-moon.md`、`artifacts/sky-dome/l4-01/measurements.json`
+
+### 検証
+
+同じ姿勢と真北補正を与えた場合、縦画面の月の端末座標は既存ARと一致した。合成入力で東西南北、上下、真上、359°から1°への移動、縦横画面の切り替え、欠損値の保持を確認した。既定の55 msでは、16 ms間隔で符号を交互に変えた ±1° の合成ノイズは安定後に0.18°未満になり、30°のステップ入力に128 ms追従した時点の残差は3.2°未満だった。端末実機のノイズと遅延は別途確認が必要。
+
+ChromeのSwiftShaderで390×844の縦画面（描画DPR 2）に2.5秒間センサーイベントを送った。恒星バッファとテクスチャの再転送は0回。バックグラウンド中とDrag Modeへの復帰後の追加フレームは0回。復帰後に新しい姿勢が届くと描画を再開した。ここでの数値は模擬イベントによるソフトウェア描画の測定値。[L4-01 計測データ](../artifacts/sky-dome/l4-01/measurements.json)
+
+本番ビルドは成功。テストは変更前807件成功・9件失敗、変更後818件成功・9件失敗。追加のテストで、権限拒否、センサー値受信と解放、イベントごとのReact更新の抑制、方位・ロール、キャリブレーション画面への導線を確認した。iPhone Safari実機では、許可・拒否操作、縦横回転、静止時の揺れと追従遅延、スリープ復帰、補正後の実際の月との一致を確認する必要がある。

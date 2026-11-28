@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AppLink } from '../../../app/navigation/AppNavigation'
 import type { Navigate } from '../../../app/navigation/AppNavigation'
+import type { GeolocationAccess } from '../../../features/geolocation/types'
 import { createSkyDome, INITIAL_FOV, INITIAL_PITCH, MAX_FOV, MIN_FOV, MIN_MOON_FOV } from './createSkyDome'
 import { DEFAULT_LANDSCAPE } from './skyLandscape'
 import { SkyLandscapeControls } from './SkyLandscapeControls'
@@ -15,6 +16,7 @@ import { SkyMoonControls } from './SkyMoonControls'
 import { DEFAULT_MOON_APPEARANCE } from './moonObservation'
 import { SkyObservationControls } from './SkyObservationControls'
 import { useSkyObservation } from './useSkyObservation'
+import { useSkySensor } from './useSkySensor'
 import type { MoonTextureStatus } from './skyMoon'
 import './SkyDomePage.css'
 
@@ -65,12 +67,21 @@ function degrees(value: number) {
   return `${Math.round(value)}°`
 }
 
-export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
+function angleText(value: number | null) {
+  return value == null ? '—' : `${value.toFixed(1)}°`
+}
+
+export default function SkyDomePage({ navigate, location }: { navigate: Navigate; location: GeolocationAccess }) {
   const surface = useRef<HTMLDivElement>(null)
   const view = useRef<ReturnType<typeof createSkyDome>>(null)
   const fps = useRef<HTMLElement>(null)
+  const p95 = useRef<HTMLElement>(null)
   const points = useRef<HTMLElement>(null)
   const rotation = useRef<HTMLElement>(null)
+  const sensorAngles = useRef<HTMLElement>(null)
+  const appliedNorth = useRef<HTMLElement>(null)
+  const sensorAccuracy = useRef<HTMLElement>(null)
+  const moonOffset = useRef<HTMLElement>(null)
   const limbAngle = useRef<HTMLElement>(null)
   const fovLabel = useRef<HTMLOutputElement>(null)
   const fovInput = useRef<HTMLInputElement>(null)
@@ -84,7 +95,7 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
   const [landscape, setLandscape] = useState(DEFAULT_LANDSCAPE)
   const [panoramaStatus, setPanoramaStatus] = useState<PanoramaStatus>('hidden')
   const [maxTextureSize, setMaxTextureSize] = useState<number | null>(null)
-  const observationState = useSkyObservation()
+  const observationState = useSkyObservation(location)
   const [moonAppearance, setMoonAppearance] = useState(DEFAULT_MOON_APPEARANCE)
   const [moonStatus, setMoonStatus] = useState<MoonTextureStatus>('hidden')
   const moonObservation = observationState.sample?.observation ?? null
@@ -98,8 +109,15 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
     if (!surface.current) return
     view.current = createSkyDome(surface.current, readout => {
       writeText(fps.current, readout.fps?.toString() ?? '—')
+      writeText(p95.current, readout.p95 == null ? '—' : `${readout.p95.toFixed(1)} ms`)
       writeText(points.current, readout.points.toLocaleString('ja-JP'))
       writeText(rotation.current, `${degrees(readout.yaw)} / ${degrees(readout.pitch)}`)
+      writeText(sensorAngles.current, `${angleText(readout.azimuth)} / ${angleText(readout.altitude)} / ${angleText(readout.roll)}`)
+      writeText(appliedNorth.current, angleText(readout.northCorrection))
+      const accuracy = readout.compassAccuracy
+      writeText(sensorAccuracy.current, accuracy == null || !Number.isFinite(accuracy) ? '端末報告なし'
+        : accuracy < 0 ? '測定不可' : `±${accuracy.toFixed(0)}°${accuracy >= 20 ? '（精度低下）' : ''}`)
+      writeText(moonOffset.current, angleText(readout.angleToMoon))
       writeText(limbAngle.current, readout.moonLimbAngle == null ? '—' : degrees(Math.round(readout.moonLimbAngle) % 360))
       const fov = String(readout.fov)
       if (fovInput.current && fovInput.current.value !== fov) fovInput.current.value = fov
@@ -112,6 +130,7 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
       view.current = null
     }
   }, [])
+  const sensor = useSkySensor(view)
 
   useEffect(() => {
     view.current?.setAppearance(usesCatalog ? { ...appearance, distribution, minimumSize } : appearance)
@@ -154,7 +173,7 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
           {comparison === 'A' && <p>比較モード A の恒星と天の川には固定の配置を使用します。</p>}
           {landscape.terrain && <p>山と街明かりは演出用の仮想風景です。現在地の地形は反映していません。</p>}
           {atmosphere.enabled && <p>大気は観賞用の表現です。実際の天候や昼夜は反映していません。</p>}
-          {!error && <p className="sky-dome-instruction">ドラッグして星空を見渡す</p>}
+          {!error && <p className="sky-dome-instruction">{sensor.enabled ? '端末を向けて星空を見渡す' : 'ドラッグして星空を見渡す'}</p>}
           {!error && panoramaStatus === 'ready' && (
             <p className="sky-dome-credit">
               <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noreferrer">ESO/S. Brunier</a>
@@ -194,14 +213,48 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
         <details className="sky-dome-controls" open>
           <summary>描画情報と視点設定</summary>
           <dl className="sky-dome-readout">
-            <div><dt title="ドラッグ中の直近の計測値">FPS</dt><dd ref={fps}>—</dd></div>
+            <div><dt title="直近の操作中の計測値">FPS</dt><dd ref={fps}>—</dd></div>
             <div><dt>星の描画数</dt><dd ref={points}>—</dd></div>
             <div><dt>左右角 / 上下角</dt><dd ref={rotation}>0° / {degrees(INITIAL_PITCH)}</dd></div>
           </dl>
+          <section className="sky-dome-sensor" aria-label="視点操作モード">
+            <div className="sky-dome-location-actions">
+              <button type="button" aria-pressed={!sensor.enabled} id="sky-dome-drag-mode" onClick={sensor.drag}>Drag Mode</button>
+              <button type="button" aria-pressed={sensor.enabled} id="sky-dome-sensor-mode"
+                disabled={sensor.enabled} onClick={sensor.start}>Sensor Mode</button>
+            </div>
+            <p role="status">{sensor.status === 'unavailable' ? '向きセンサーの値を待っています。受信まで視点を保持します。'
+              : sensor.status === 'idle' ? 'ドラッグで視点を操作できます。' : sensor.message}</p>
+            {sensor.enabled && sensor.status === 'unavailable' &&
+              <button type="button" onClick={sensor.retryConnection}>向きセンサーに再接続</button>}
+            {sensor.enabled && (
+              <>
+                <p>{sensor.correction === null ? '真北未補正のため、方位にずれが出る場合があります。'
+                  : sensor.calibration.absoluteOrientation && !sensor.calibration.absoluteDeclinationApplied
+                    ? '現在地の磁気偏角を適用できていないため、方位は目安です。'
+                    : sensor.calibration.recalibrationRecommended ? '方位補正の再確認が推奨されています。'
+                      : '補正値は測定方式が一致するセンサーに適用されます。'}</p>
+                <div className="sky-dome-appearance-control">
+                  <label htmlFor="sky-dome-smoothing">平滑化の時定数</label>
+                  <output htmlFor="sky-dome-smoothing">{sensor.smoothingMs} ms</output>
+                  <input id="sky-dome-smoothing" type="range" min={0} max={150} step={5} value={sensor.smoothingMs}
+                    onInput={event => sensor.setSmoothingMs(event.currentTarget.valueAsNumber)} />
+                </div>
+              </>
+            )}
+            <dl className="sky-dome-observation-times">
+              <div><dt>方位角 / 高度 / ロール</dt><dd ref={sensorAngles}>—</dd></div>
+              <div><dt>真北補正（保存値 / 適用中）</dt><dd>{angleText(sensor.correction)} / <span ref={appliedNorth}>—</span></dd></div>
+              <div><dt>コンパス精度</dt><dd ref={sensorAccuracy}>端末報告なし</dd></div>
+              <div><dt>月までの角度差</dt><dd ref={moonOffset}>—</dd></div>
+              <div><dt>描画間隔 p95</dt><dd ref={p95}>—</dd></div>
+            </dl>
+            <AppLink to="/prototypes/sky-dome/calibration" navigate={navigate}>方位をキャリブレーション</AppLink>
+          </section>
           <SkyObservationControls {...observationState} />
           <SkyMoonControls site={observationState.mode === 'manual' ? observationState.manualSite : null}
             setSite={observationState.setManualSite} appearance={moonAppearance}
-            setAppearance={setMoonAppearance} observation={moonObservation} limbAngle={limbAngle} status={moonStatus}
+            setAppearance={setMoonAppearance} observation={moonObservation} limbAngle={limbAngle} status={moonStatus} sensorMode={sensor.enabled}
             aim={() => view.current?.aimMoon()} retry={() => view.current?.retryMoon()} />
           <label className="sky-dome-select">
             比較モード
@@ -261,7 +314,7 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
             <input ref={fovInput} id="sky-dome-fov" type="range" min={moonAppearance.visible ? MIN_MOON_FOV : MIN_FOV} max={MAX_FOV} step={1}
               defaultValue={INITIAL_FOV} onInput={event => view.current?.setFov(event.currentTarget.valueAsNumber)} />
           </div>
-          <button type="button" onClick={() => {
+          <button type="button" disabled={sensor.enabled} onClick={() => {
             view.current?.reset()
             setMoonAppearance(current => current.roll === 0 ? current : { ...current, roll: 0 })
           }}>視点をリセット</button>

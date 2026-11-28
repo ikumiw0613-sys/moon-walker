@@ -21,13 +21,11 @@ export function NorthCalibrationProvider({ children, location = null }: {
   // 画面遷移では保持するが、バックグラウンド移行時には古い方位基準を無効にする。
   const [state, setState] = useState<CalibrationState>(INITIAL_STATE)
   const { calibration, requiredReason, recommendations, dismissed } = state
-  const northCorrection = useMemo(() => {
-    if (!calibration) return null
-    if (!calibration.absoluteOrientation) return calibration.northCorrection
-    const { magneticDeclination } = getMagneticDeclination(location, new Date(calibration.calibratedAt))
-    // 東偏が正の偏角を方位に足す。Rzの正回転は方位を減らすため、符号を反転する。
-    return magneticDeclination === null ? calibration.northCorrection : calibration.northCorrection - magneticDeclination
-  }, [calibration, location])
+  const magneticDeclination = useMemo(() => calibration?.absoluteOrientation
+    ? getMagneticDeclination(location, new Date(calibration.calibratedAt)).magneticDeclination : null,
+  [calibration, location])
+  // 東偏が正の偏角を方位に足す。Rzの正回転は方位を減らすため、符号を反転する。
+  const northCorrection = calibration ? calibration.northCorrection - (magneticDeclination ?? 0) : null
   const saveNorthCalibration = useCallback((value: NorthCalibration) => {
     if (document.visibilityState === 'hidden') return
     if (!Number.isFinite(value.northCorrection) || !Number.isFinite(value.calibratedAt) || value.calibratedAt < 0) {
@@ -84,6 +82,7 @@ export function NorthCalibrationProvider({ children, location = null }: {
     <NorthCalibrationContext.Provider value={{
       northCorrection,
       absoluteOrientation: calibration?.absoluteOrientation === true,
+      absoluteDeclinationApplied: magneticDeclination !== null,
       calibrated: calibration !== null,
       calibratedAt: calibration?.calibratedAt ?? null,
       needsRecalibration: requiredReason !== null,

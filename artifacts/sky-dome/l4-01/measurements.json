@@ -1,0 +1,150 @@
+{
+  "browser": "Chrome/158.0.8127.37",
+  "renderer": "SwiftShader",
+  "idle": 0,
+  "errors": [],
+  "orientations": [
+    {
+      "sample": [
+        0,
+        90,
+        0
+      ],
+      "view": [
+        0.1,
+        0,
+        0
+      ]
+    },
+    {
+      "sample": [
+        270,
+        90,
+        0
+      ],
+      "view": [
+        89.9,
+        0,
+        0
+      ]
+    },
+    {
+      "sample": [
+        180,
+        90,
+        0
+      ],
+      "view": [
+        180,
+        0,
+        0
+      ]
+    },
+    {
+      "sample": [
+        90,
+        90,
+        0
+      ],
+      "view": [
+        269.9,
+        0,
+        0
+      ]
+    },
+    {
+      "sample": [
+        200,
+        180,
+        0
+      ],
+      "view": [
+        215,
+        90,
+        -55
+      ]
+    },
+    {
+      "sample": [
+        359,
+        90,
+        0
+      ],
+      "view": [
+        1.1,
+        0,
+        0.1
+      ]
+    },
+    {
+      "sample": [
+        1,
+        90,
+        0
+      ],
+      "view": [
+        359.1,
+        0,
+        0
+      ]
+    }
+  ],
+  "screen": {
+    "portrait": [
+      319.1,
+      19.3,
+      5.4
+    ],
+    "landscape": [
+      319.1,
+      19.3,
+      -84.6
+    ]
+  },
+  "moon": {
+    "coordinates": [
+      214,
+      77.8
+    ],
+    "angleError": 0.1
+  },
+  "performance": {
+    "fps": 14.093013891685121,
+    "p95": 82.79999995231628,
+    "frames": 36,
+    "uiP95": "83.5 ms",
+    "drawing": [
+      780,
+      1688
+    ]
+  },
+  "uploads": {
+    "before": {
+      "frames": 74,
+      "buffers": 20,
+      "textures": 2
+    },
+    "after": {
+      "frames": 110,
+      "buffers": 20,
+      "textures": 2
+    }
+  },
+  "resume": {
+    "backgroundFrames": 0,
+    "idleFramesAfterShow": 1,
+    "angles": [
+      90.1,
+      0,
+      0.1
+    ]
+  },
+  "end": {
+    "orientation": [
+      90.1,
+      0,
+      0.1
+    ],
+    "extraFrames": 0
+  }
+}

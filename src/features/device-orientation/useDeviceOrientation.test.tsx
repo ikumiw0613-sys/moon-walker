@@ -180,3 +180,40 @@ describe('向きセンサーの更新停止', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 })
+
+it('streams samples without rendering the consumer again and releases listeners on stop', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('isSecureContext', true)
+  vi.stubGlobal('DeviceOrientationEvent', {})
+  const onSample = vi.fn()
+  let renders = 0
+  let sensor: ReturnType<typeof useDeviceOrientation>
+  function Probe() {
+    renders += 1
+    const current = useDeviceOrientation({ onSample })
+    useEffect(() => { sensor = current }, [current])
+    return null
+  }
+  const root = createRoot(document.createElement('div'))
+  const send = (alpha: number) => window.dispatchEvent(Object.assign(new Event('deviceorientation'), {
+    alpha, beta: 90, gamma: 0, absolute: false,
+  }))
+  try {
+    await act(async () => root.render(<Probe />))
+    await act(async () => { await sensor!.requestPermission() })
+    await act(async () => { send(0) })
+    const activeRenders = renders
+    for (const alpha of [10, 20, 30]) await act(async () => { send(alpha) })
+    expect(renders).toBe(activeRenders)
+    expect(onSample.mock.calls.map(([sample]) => sample.alpha)).toEqual([0, 10, 20, 30])
+    await act(async () => sensor!.stop())
+    await act(async () => { send(45) })
+    expect(onSample).toHaveBeenCalledTimes(4)
+    expect(vi.getTimerCount()).toBe(0)
+  } finally {
+    await act(async () => root.unmount())
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  }
+})

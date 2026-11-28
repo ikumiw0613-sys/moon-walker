@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(), dispose: vi.fn(), setFov: vi.fn(), reset: vi.fn(), geolocation: vi.fn(), setAppearance: vi.fn(),
   setPanorama: vi.fn(), retryPanorama: vi.fn(), setAtmosphere: vi.fn(), setLandscape: vi.fn(), setCatalog: vi.fn(),
   setMoon: vi.fn(), aimMoon: vi.fn(), retryMoon: vi.fn(),
+  setSensorSettings: vi.fn(), setSensorSample: vi.fn(),
 }))
 vi.mock('../../pages/prototypes/sky-dome/createSkyDome', () => ({
   createSkyDome: mocks.create, INITIAL_FOV: 60, INITIAL_PITCH: 12, MIN_FOV: 35, MIN_MOON_FOV: 8, MAX_FOV: 90,
@@ -35,6 +36,7 @@ beforeEach(() => {
     setLandscape: mocks.setLandscape,
     setCatalog: mocks.setCatalog,
     setMoon: mocks.setMoon, aimMoon: mocks.aimMoon, retryMoon: mocks.retryMoon,
+    setSensorSettings: mocks.setSensorSettings, setSensorSample: mocks.setSensorSample,
   })
   mocks.geolocation.mockClear().mockReturnValue({ state: { status: 'idle' }, requestLocation: vi.fn() })
   mocks.dispose.mockClear()
@@ -77,6 +79,7 @@ it('samples the live sky every ten seconds, updates the clock separately, and re
   const initial = new Date('2026-11-24T14:53:00Z')
   vi.setSystemTime(initial)
   mocks.geolocation.mockReturnValue({ state: { status: 'idle' }, requestLocation })
+  await showPrototype()
   await selectObservationMode('live')
   expect(requestLocation).not.toHaveBeenCalled()
   expect(mocks.setMoon.mock.lastCall![0]).toBeNull()
@@ -133,6 +136,7 @@ it.each([
     diagnostics: { lastError: { code, message: 'device error' } },
     requestLocation: vi.fn(),
   })
+  await showPrototype()
   await selectObservationMode('live')
   expect(container.querySelector('.sky-dome-observation [role="status"]')?.textContent).toContain(message)
   expect(container.textContent).toContain('参照用の固定天球')
@@ -168,6 +172,50 @@ it('keeps the observation fixed when applying debug light or changing the displa
   })
   expect(scope.textContent).toContain('月は地平線より下にあります')
   expect(aim.disabled).toBe(true)
+})
+
+it('falls back to drag when the sensor permission is denied', async () => {
+  const request = vi.fn().mockResolvedValue('denied')
+  vi.stubGlobal('DeviceOrientationEvent', { requestPermission: request })
+  vi.stubGlobal('isSecureContext', true)
+  await showPrototype()
+  const start = container.querySelector<HTMLButtonElement>('#sky-dome-sensor-mode')!
+  expect(request).not.toHaveBeenCalled()
+  await act(async () => start.click())
+  expect(request).toHaveBeenCalledWith(true)
+  expect(container.querySelector('#sky-dome-drag-mode')?.getAttribute('aria-pressed')).toBe('true')
+  expect(container.querySelector('.sky-dome-sensor [role="status"]')?.textContent).toContain('許可されませんでした')
+})
+
+it('streams complete raw samples, stops the listener when returning to drag, and links to calibration', async () => {
+  vi.stubGlobal('DeviceOrientationEvent', { requestPermission: vi.fn().mockResolvedValue('granted') })
+  vi.stubGlobal('isSecureContext', true)
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+  mocks.setSensorSample.mockClear()
+  await showPrototype()
+  const start = container.querySelector<HTMLButtonElement>('#sky-dome-sensor-mode')!
+  const drag = container.querySelector<HTMLButtonElement>('#sky-dome-drag-mode')!
+  await act(async () => start.click())
+  expect(start.getAttribute('aria-pressed')).toBe('true')
+  expect(mocks.setSensorSettings).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, smoothingMs: 55 }))
+  function event(alpha: number, gamma: number | null) {
+    return Object.assign(new Event('deviceorientation'), { alpha, beta: 90, gamma, absolute: false })
+  }
+  await act(async () => window.dispatchEvent(event(0, 0)))
+  await act(async () => window.dispatchEvent(event(15, null)))
+  await act(async () => window.dispatchEvent(event(25, 6)))
+  expect(mocks.setSensorSample.mock.calls.map(([sample]) => sample.alpha)).toEqual([0, 25])
+  const aim = [...container.querySelectorAll('button')].find(button => button.textContent === '月を正面から見る')
+  expect(aim?.disabled).toBe(true)
+  await act(async () => drag.click())
+  await act(async () => window.dispatchEvent(event(50, 6)))
+  expect(mocks.setSensorSample).toHaveBeenCalledTimes(2)
+  expect(mocks.setSensorSettings).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }))
+  expect(aim?.disabled).toBe(false)
+  const link = container.querySelector('a[href="/prototypes/sky-dome/calibration"]')!
+  await act(async () => link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })))
+  expect(window.location.pathname).toBe('/prototypes/sky-dome/calibration')
+  expect(container.querySelector('a[href="/prototypes/sky-dome"]')?.textContent).toBe('3D天球に戻る')
 })
 
 it('compares and resets lunar lighting without changing observation or size', async () => {

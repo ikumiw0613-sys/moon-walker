@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useCallback } from 'react'
 import { HomePage } from '../pages/home/HomePage'
 import { DebugPage } from '../pages/debug/DebugPage'
 import { useGeolocation } from '../features/geolocation/useGeolocation'
@@ -12,12 +12,12 @@ import { PWAUpdateNotice } from '../pwa/PWAUpdateNotice'
 import { useDesktopViewport } from './useDesktopViewport'
 import { DesktopGuide } from '../pages/desktop/DesktopGuide'
 import type { Navigate } from './navigation/AppNavigation'
+import type { GeolocationAccess } from '../features/geolocation/types'
 
 const SkyDomePage = lazy(() => import('../pages/prototypes/sky-dome/SkyDomePage'))
 
-function MoonWalker({ route, navigate }: { route: string; navigate: Navigate }) {
+function MoonWalker({ route, navigate, location }: { route: string; navigate: Navigate; location: GeolocationAccess }) {
   const isDesktop = useDesktopViewport()
-  const location = useGeolocation()
   const debugEnabled = import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEBUG === 'true'
   const isDebugPage = debugEnabled && route === '/debug'
 
@@ -29,24 +29,33 @@ function MoonWalker({ route, navigate }: { route: string; navigate: Navigate }) 
   if (isDesktop) return <DesktopGuide />
 
   return (
-    <NorthCalibrationProvider location={location.state.status === 'success' ? location.state.location : null}>
-      <ObservationTimeProvider>
-        {isDebugPage ? <DebugPage {...location} /> : page}
-        <PWAUpdateNotice pathname={route} />
-      </ObservationTimeProvider>
-    </NorthCalibrationProvider>
+    <ObservationTimeProvider>
+      {isDebugPage ? <DebugPage {...location} /> : page}
+      <PWAUpdateNotice pathname={route} />
+    </ObservationTimeProvider>
   )
 }
 
 function App() {
   const { pathname, navigate } = useNavigation()
+  const location = useGeolocation()
   const route = pathname.replace(/\/$/, '') || '/'
-  if (route === '/prototypes/sky-dome') {
-    return <Suspense fallback={<main role="status">3D天球を読み込んでいます…</main>}>
-      <SkyDomePage navigate={navigate} />
-    </Suspense>
-  }
-  return <MoonWalker route={route} navigate={navigate} />
+  const returnToSky: Navigate = useCallback((path, options) => {
+    if (path === '/ar') navigate('/prototypes/sky-dome', { replace: true })
+    else navigate(path, options)
+  }, [navigate])
+
+  return (
+    <NorthCalibrationProvider location={location.state.status === 'success' ? location.state.location : null}>
+      {route === '/prototypes/sky-dome' ? (
+        <Suspense fallback={<main role="status">3D天球を読み込んでいます…</main>}>
+          <SkyDomePage navigate={navigate} location={location} />
+        </Suspense>
+      ) : route === '/prototypes/sky-dome/calibration' ? (
+        <CalibrationPage navigate={returnToSky} fromSkyDome />
+      ) : <MoonWalker route={route} navigate={navigate} location={location} />}
+    </NorthCalibrationProvider>
+  )
 }
 
 export default App

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import type { Navigate } from '../../app/navigation/AppNavigation'
+import { AppLink } from '../../app/navigation/AppNavigation'
 import { useDeviceOrientation } from '../../features/device-orientation/useDeviceOrientation'
 import { useNorthCalibration } from '../../features/north-calibration/useNorthCalibration'
 import { useNorthCalibrationSampling } from '../../features/north-calibration/useNorthCalibrationSampling'
@@ -10,7 +11,7 @@ import './CalibrationPage.css'
 
 export const CALIBRATION_COMPLETE_DISPLAY_MS = 600
 
-export function CalibrationPage({ navigate }: { navigate: Navigate }) {
+export function CalibrationPage({ navigate, fromSkyDome = false }: { navigate: Navigate; fromSkyDome?: boolean }) {
   const { state, requestPermission, retryConnection, diagnostics } = useDeviceOrientation()
   const { saveNorthCalibration } = useNorthCalibration()
   const { now: currentTime } = useCurrentObservationTime(true, 1000)
@@ -45,6 +46,7 @@ export function CalibrationPage({ navigate }: { navigate: Navigate }) {
         {!complete && ['idle', 'denied', 'error'].includes(state.status) && <button type="button" className="mw-primary" onClick={() => void requestPermission()}>向きセンサーを許可する</button>}
         <p role="status"><span className="mw-calibration-status-dot" aria-hidden="true" />{state.status === 'active' ? measurement.message : state.message || '向きセンサーを取得中です'}</p>
         {state.status === 'active' && <progress className="mw-calibration-progress" aria-label="向きの測定" max={1} value={measurement.progress} />}
+        {fromSkyDome && <AppLink to="/prototypes/sky-dome" navigate={navigate} className="mw-secondary">3D天球に戻る</AppLink>}
       </div>
     </section>
   </main>

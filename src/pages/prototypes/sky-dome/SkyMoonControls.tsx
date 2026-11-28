@@ -24,10 +24,10 @@ function MoonRange({ id, label, value, text, min, max, step, disabled, onChange 
   )
 }
 
-export function SkyMoonControls({ site, setSite, appearance, setAppearance, observation, limbAngle, status, aim, retry }:
+export function SkyMoonControls({ site, setSite, appearance, setAppearance, observation, limbAngle, status, aim, retry, sensorMode }:
   { site: MoonSite | null; setSite: (site: MoonSite) => void; appearance: MoonAppearance;
     setAppearance: (appearance: MoonAppearance) => void; observation: MoonObservation | null;
-    limbAngle: Ref<HTMLElement>; status: MoonTextureStatus; aim: () => void; retry: () => void }) {
+    limbAngle: Ref<HTMLElement>; status: MoonTextureStatus; aim: () => void; retry: () => void; sensorMode: boolean }) {
   const fraction = appearance.debug ? appearance.debugFraction : observation?.fraction
   const diameter = observation && MathUtils.radToDeg(2 * observation.angularRadius)
   const size = moonSizeFactor(appearance)
@@ -42,7 +42,7 @@ export function SkyMoonControls({ site, setSite, appearance, setAppearance, obse
 
   return (
     <>
-      <button type="button" onClick={aim} disabled={!appearance.visible || !observation || observation.altitude < 0}>
+      <button type="button" onClick={aim} disabled={sensorMode || !appearance.visible || !observation || observation.altitude < 0}>
         月を正面から見る
       </button>
       <details className="sky-dome-appearance" id="sky-dome-moon-controls">
@@ -136,7 +136,7 @@ export function SkyMoonControls({ site, setSite, appearance, setAppearance, obse
           onChange={value => setLighting('glowWidth', value)} />
         <button type="button" onClick={() => set('lighting', DEFAULT_MOON_LIGHTING)}>月面の照明設定をリセット</button>
         <MoonRange id="sky-dome-moon-roll" label="カメラのロール" text={`${appearance.roll}°`}
-          min={-180} max={180} step={1} value={appearance.roll} onChange={value => set('roll', value)} />
+          min={-180} max={180} step={1} value={appearance.roll} disabled={sensorMode} onChange={value => set('roll', value)} />
         <label className="sky-dome-color-toggle">
           <input id="sky-dome-moon-debug" type="checkbox" checked={appearance.debug}
             onChange={event => set('debug', event.currentTarget.checked)} />

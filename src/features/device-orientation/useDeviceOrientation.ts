@@ -48,9 +48,11 @@ function getInitialState(): OrientationState {
   return { ...EMPTY_VALUES, status: 'idle', message: 'ボタンを押すと向きセンサーの確認を開始します。' }
 }
 
-export function useDeviceOrientation({ autoStart = false, requireAbsolute = false }: {
+export function useDeviceOrientation({ autoStart = false, requireAbsolute = false, onSample }: {
   autoStart?: boolean
   requireAbsolute?: boolean
+  // Imperative consumers opt out of per-event React state and diagnostics.
+  onSample?: (sample: RawOrientationEvent | null) => void
 } = {}) {
   const [state, setState] = useState<OrientationState>(() => autoStart && canStartWithoutPermission()
     ? { ...EMPTY_VALUES, status: 'waiting', message: 'センサー値を待っています…' } : getInitialState())
@@ -63,6 +65,7 @@ export function useDeviceOrientation({ autoStart = false, requireAbsolute = fals
   const pending = useRef(false)
   const restartPending = useRef(false)
   const mounted = useRef(false)
+  const requestId = useRef(0)
 
   useEffect(() => {
     mounted.current = true
@@ -76,9 +79,12 @@ export function useDeviceOrientation({ autoStart = false, requireAbsolute = fals
     let absoluteEventType: string | null = null
     let lastAcceptedAt: number | null = null
     let receivedSequence = 0
+    let activePublished = false
     let timeout: number
 
     function markUnavailable(): void {
+      activePublished = false
+      onSample?.(null)
       // 古い姿勢を残すと案内に使われるため、停止時は角度と方位も消す。
       setState({ ...EMPTY_VALUES, status: 'unavailable', message: lastAcceptedAt === null
         ? 'センサー値が届いていません。端末・ブラウザの対応や許可設定を確認してください。'
@@ -93,12 +99,16 @@ export function useDeviceOrientation({ autoStart = false, requireAbsolute = fals
     armTimeout()
     // バックグラウンド中にタイマーが遅延しても、復帰時に鮮度を確認する。
     function onVisibilityChange(): void {
-      if (document.visibilityState === 'hidden' && absoluteEventType !== null) markUnavailable()
+      if (document.visibilityState === 'hidden' && (onSample || absoluteEventType !== null)) {
+        if (onSample) window.clearTimeout(timeout)
+        markUnavailable()
+      } else if (document.visibilityState === 'visible' && onSample) armTimeout()
       else if (document.visibilityState === 'visible' && absoluteEventType === null
         && lastAcceptedAt !== null && performance.now() - lastAcceptedAt >= NO_DATA_TIMEOUT_MS) markUnavailable()
     }
     function onPageHide(): void {
-      if (absoluteEventType !== null) markUnavailable()
+      if (onSample) window.clearTimeout(timeout)
+      if (onSample || absoluteEventType !== null) markUnavailable()
     }
 
     function handleOrientation(event: DeviceOrientationEvent): void {
@@ -111,12 +121,12 @@ export function useDeviceOrientation({ autoStart = false, requireAbsolute = fals
         webkitCompassAccuracy: webkitEvent.webkitCompassAccuracy,
       }
       const absolute = isAbsoluteOrientation(rawEvent)
-      const valid = absolute
+      const valid = (absolute || onSample)
         ? [event.alpha, event.beta, event.gamma].every(Number.isFinite)
         : [event.alpha, event.beta, event.gamma].some(Number.isFinite)
       const accepted = valid && (!requireAbsolute || absolute)
         && !(receivedAbsolute && !event.absolute) && document.visibilityState !== 'hidden'
-      setDiagnostics((previous) => ({
+      if (!onSample) setDiagnostics((previous) => ({
         lastReceived: rawEvent,
         lastAccepted: accepted ? rawEvent : previous.lastAccepted,
       }))
@@ -131,6 +141,9 @@ export function useDeviceOrientation({ autoStart = false, requireAbsolute = fals
       // 標準の絶対方位イベントは、端末が静止している間は届かないことがある。
       if (absolute) window.clearTimeout(timeout)
       else armTimeout()
+      onSample?.(rawEvent)
+      if (onSample && activePublished) return
+      activePublished = true
       const compass = rawEvent.webkitCompassHeading
       setState({
         status: 'active',
@@ -154,7 +167,16 @@ export function useDeviceOrientation({ autoStart = false, requireAbsolute = fals
       window.removeEventListener('pagehide', onPageHide)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [enabled, connectionAttempt, requireAbsolute])
+  }, [enabled, connectionAttempt, requireAbsolute, onSample])
+
+  function stop() {
+    requestId.current += 1
+    pending.current = false
+    restartPending.current = false
+    setEnabled(false)
+    setState(getInitialState())
+    setDiagnostics({ lastReceived: null, lastAccepted: null })
+  }
 
   function retryConnection(): void {
     if (!mounted.current || pending.current || restartPending.current || state.status !== 'unavailable') return
@@ -174,30 +196,31 @@ export function useDeviceOrientation({ autoStart = false, requireAbsolute = fals
     }
 
     pending.current = true
+    const attempt = ++requestId.current
     setState({ ...EMPTY_VALUES, status: 'requesting', message: 'センサーの利用許可を確認しています。' })
     try {
       const orientationEvent = window.DeviceOrientationEvent as OrientationEventConstructor
       // iPhoneの許可要求は、ボタン操作から直接呼び出す。
       if (!permissionGranted && typeof orientationEvent.requestPermission === 'function') {
         const permission = await orientationEvent.requestPermission(true)
-        if (!mounted.current) return
+        if (!mounted.current || attempt !== requestId.current) return
         if (permission !== 'granted') {
           setState({ ...EMPTY_VALUES, status: 'denied', message: '向きセンサーの利用が許可されませんでした。' })
           return
         }
         permissionGranted = true
       }
-      if (!mounted.current) return
+      if (!mounted.current || attempt !== requestId.current) return
       setState({ ...EMPTY_VALUES, status: 'waiting', message: 'センサー値を待っています…' })
       setEnabled(true)
     } catch {
-      if (mounted.current) {
+      if (mounted.current && attempt === requestId.current) {
         setState({ ...EMPTY_VALUES, status: 'error', message: 'センサーを開始できませんでした。ブラウザの許可設定を確認してください。' })
       }
     } finally {
-      pending.current = false
+      if (attempt === requestId.current) pending.current = false
     }
   }
 
-  return { state, requestPermission, retryConnection, diagnostics }
+  return { state, requestPermission, retryConnection, diagnostics, stop }
 }
