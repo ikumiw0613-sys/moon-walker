@@ -10,6 +10,9 @@ const appearanceControls = [
   { key: 'maxSize', label: '星の最大サイズ', min: 2.8, max: 6, step: 0.1, digits: 1, unit: ' px' },
   { key: 'glow', label: '発光の強さ', min: 0, max: 1.8, step: 0.1, digits: 1, unit: '' },
   { key: 'distribution', label: '明るさの分布', min: 0.25, max: 0.75, step: 0.01, digits: 2, unit: '' },
+  { key: 'colorStrength', label: '恒星色の強さ', min: 0, max: 1, step: 0.01, digits: 2, unit: '' },
+  { key: 'haloStrength', label: 'ハローの強さ', min: 0, max: 1.25, step: 0.05, digits: 2, unit: '' },
+  { key: 'haloWidth', label: 'ハローの広がり', min: 0, max: 1.5, step: 0.05, digits: 2, unit: '' },
 ] as const
 
 function writeText(element: HTMLElement | null, value: string) {
@@ -88,6 +91,14 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
           <button type="button" onClick={() => view.current?.reset()}>視点をリセット</button>
           <details className="sky-dome-appearance">
             <summary>星の見え方を調整</summary>
+            <label className="sky-dome-color-toggle">
+              <input id="sky-dome-colorEnabled" type="checkbox" checked={appearance.colorEnabled}
+                onChange={event => {
+                  const colorEnabled = event.currentTarget.checked
+                  setAppearance(current => ({ ...current, colorEnabled }))
+                }} />
+              恒星色を表示
+            </label>
             {appearanceControls.map(({ key, label, min, max, step, digits, unit }) => {
               const id = `sky-dome-${key}`
               return (
@@ -100,10 +111,12 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
                       const value = event.currentTarget.valueAsNumber
                       setAppearance(current => ({ ...current, [key]: value }))
                     }} />
+                  {key === 'distribution' && (
+                    <p id="sky-dome-distribution-help">値を上げると暗い星が控えめになります。</p>
+                  )}
                 </div>
               )
             })}
-            <p id="sky-dome-distribution-help">値を上げると暗い星が控えめになります。</p>
             <button type="button" onClick={() => setAppearance(DEFAULT_STAR_APPEARANCE)}>描画設定をリセット</button>
           </details>
         </details>

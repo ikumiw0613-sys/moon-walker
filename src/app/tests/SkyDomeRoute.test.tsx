@@ -74,7 +74,7 @@ it('offers a WebGL 2 error and a way back when no renderer is available', async 
 
 it('applies all star controls and resets their defaults independently of the view', async () => {
   await showPrototype()
-  const settings = { brightness: 1.8, maxSize: 5.5, glow: 1.2, distribution: 0.7 }
+  const settings = { brightness: 1.8, maxSize: 5.5, glow: 1.2, distribution: 0.7, colorStrength: 0.8, haloStrength: 0.95, haloWidth: 1.25 }
   for (const [key, value] of Object.entries(settings)) {
     const input = container.querySelector<HTMLInputElement>(`#sky-dome-${key}`)!
     await act(async () => {
@@ -82,11 +82,18 @@ it('applies all star controls and resets their defaults independently of the vie
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
   }
-  expect(mocks.setAppearance).toHaveBeenLastCalledWith(settings)
+  const color = container.querySelector<HTMLInputElement>('#sky-dome-colorEnabled')!
+  expect(color.checked).toBe(true)
+  await act(async () => color.click())
+  expect(mocks.setAppearance).toHaveBeenLastCalledWith({ ...settings, colorEnabled: false })
 
   const reset = container.querySelector<HTMLButtonElement>('.sky-dome-appearance button')!
   await act(async () => reset.click())
-  expect(mocks.setAppearance).toHaveBeenLastCalledWith({ brightness: 1.2, maxSize: 4.4, glow: 0.7, distribution: 0.39 })
+  expect(mocks.setAppearance).toHaveBeenLastCalledWith({
+    brightness: 1.2, maxSize: 4.4, glow: 0.7, distribution: 0.39,
+    colorStrength: 0.65, haloStrength: 0.45, haloWidth: 0.85, colorEnabled: true,
+  })
   expect(container.querySelector<HTMLInputElement>('#sky-dome-maxSize')?.valueAsNumber).toBe(4.4)
+  expect(color.checked).toBe(true)
   expect(mocks.reset).not.toHaveBeenCalled()
 })

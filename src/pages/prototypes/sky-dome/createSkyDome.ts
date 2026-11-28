@@ -42,6 +42,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   geometry.setAttribute('position', new BufferAttribute(stars.positions, 3))
   geometry.setAttribute('aBrightness', new BufferAttribute(stars.brightness, 1))
   geometry.setAttribute('aSize', new BufferAttribute(stars.size, 1))
+  geometry.setAttribute('aStarColor', new BufferAttribute(stars.linearColors, 3))
   const { material, uniforms } = createStarMaterial()
   scene.add(new Points(geometry, material))
   surface.append(canvas)
@@ -184,6 +185,10 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       uniforms.uMaxSize.value = appearance.maxSize
       uniforms.uGlow.value = appearance.glow
       uniforms.uDistribution.value = appearance.distribution
+      uniforms.uColorStrength.value = appearance.colorStrength
+      uniforms.uHaloStrength.value = appearance.haloStrength
+      uniforms.uHaloWidth.value = appearance.haloWidth
+      uniforms.uColorEnabled.value = Number(appearance.colorEnabled)
       requestRender()
     },
     reset() {

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { createPlaceholderStarData } from './starData'
 import { createStarPositions, STAR_COUNT } from './starPositions'
+import { temperatureToLinearRgb } from './starColor'
 
 it('retains the existing positions and reproduces the per-star data', () => {
   const stars = createPlaceholderStarData()
@@ -24,4 +25,18 @@ it('generates many faint stars and sizes brighter stars larger within the footpr
   const brightest = brightness.indexOf(Math.max(...brightness))
   const faintest = brightness.indexOf(Math.min(...brightness))
   expect(size[brightest]).toBeGreaterThan(size[faintest])
+})
+
+it('generates a reproducible temperature range with RGB values aligned to the stellar data', () => {
+  const { temperatures, linearColors } = createPlaceholderStarData()
+  expect(temperatures).toEqual(createPlaceholderStarData().temperatures)
+  expect(temperatures).toHaveLength(STAR_COUNT)
+  expect(temperatures.every(value => Number.isInteger(value) && value >= 3400 && value <= 14000)).toBe(true)
+  expect(temperatures.filter(value => value < 5200).length).toBeGreaterThan(STAR_COUNT / 2)
+  expect(temperatures.some(value => value > 10000)).toBe(true)
+  expect(linearColors).toHaveLength(STAR_COUNT * 3)
+  for (const index of [0, 47, STAR_COUNT - 1]) {
+    const expected = temperatureToLinearRgb(temperatures[index])
+    expect(linearColors.slice(index * 3, index * 3 + 3)).toEqual(new Float32Array(expected))
+  }
 })
