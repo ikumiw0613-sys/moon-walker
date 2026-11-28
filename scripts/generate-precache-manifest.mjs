@@ -21,7 +21,8 @@ export async function createPrecacheManifest(outputDirectory) {
         await visit(next)
       } else if (entry.isFile() && CACHEABLE_EXTENSIONS.has(extname(entry.name).toLowerCase())
         // The isolated sky prototype requests only the selected panorama on demand.
-        && !(next[0] === 'sky-dome' && /^(equatorial-)?milky-way-(1024|2048|4096)\.webp$/.test(entry.name))
+        && !(next[0] === 'sky-dome' && (/^(equatorial-)?milky-way-(1024|2048|4096)\.webp$/.test(entry.name)
+          || entry.name === 'moon-albedo-2048.webp'))
         // Service-worker scripts are checked by the browser, not served from this cache.
         && !(next.length === 1 && /^(sw|service-worker)\.js$/i.test(entry.name))) {
         const contents = await readFile(resolve(outputDirectory, ...next))

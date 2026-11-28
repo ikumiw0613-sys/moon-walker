@@ -1,11 +1,11 @@
 import {
   BackSide, MathUtils, Mesh, RepeatWrapping, ShaderMaterial, SphereGeometry, SRGBColorSpace, TextureLoader,
 } from 'three'
-import type { Points, Texture, WebGLRenderer } from 'three'
+import type { Points, Quaternion, Texture, WebGLRenderer } from 'three'
 import { atmosphereFunctions } from './skyAtmosphere'
 import type { AtmosphereUniforms } from './skyAtmosphere'
 import { DOME_RADIUS } from './starPositions'
-import { EQUATORIAL_PANORAMA_ORIENTATION } from './starCoordinates'
+import { EQUATORIAL_PANORAMA_LOCAL_ROTATION, EQUATORIAL_PANORAMA_ORIENTATION } from './starCoordinates'
 
 export type SkyMode = 'points' | 'texture' | 'combined'
 export type PanoramaResolution = 1024 | 2048 | 4096
@@ -96,6 +96,7 @@ export function createSkyPanorama(
   // Rotate that galactic frame to face the default camera and show the disk at a slight angle.
   mesh.rotation.set(0, Math.PI / 2, MathUtils.degToRad(25), 'ZYX')
   const originalOrientation = mesh.quaternion.clone()
+  const equatorialOrientation = EQUATORIAL_PANORAMA_ORIENTATION.clone()
   mesh.visible = false
   mesh.renderOrder = -1
   const loader = new TextureLoader()
@@ -126,7 +127,7 @@ export function createSkyPanorama(
 
   function update(next: PanoramaSettings) {
     settings = next
-    mesh.quaternion.copy(next.source ? EQUATORIAL_PANORAMA_ORIENTATION : originalOrientation)
+    mesh.quaternion.copy(next.source ? equatorialOrientation : originalOrientation)
     uniforms.uGain.value = next.brightness * next.contrast
     uniforms.uBias.value = 0.015 * next.brightness * (1 - next.contrast)
     if (next.mode === 'points' || !next.visible) {
@@ -173,6 +174,10 @@ export function createSkyPanorama(
   return {
     mesh,
     update,
+    setEquatorialFrame(rotation: Quaternion) {
+      equatorialOrientation.copy(rotation).multiply(EQUATORIAL_PANORAMA_LOCAL_ROTATION)
+      if (settings.source) mesh.quaternion.copy(equatorialOrientation)
+    },
     setPointsAvailable(available: boolean) {
       pointsAvailable = available
       show(status)

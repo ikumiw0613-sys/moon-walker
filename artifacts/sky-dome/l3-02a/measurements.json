@@ -1,0 +1,383 @@
+{
+  "chrome": "Chrome/158.0.8127.37",
+  "benchmarks": [
+    {
+      "viewport": [
+        1280,
+        800
+      ],
+      "dpr": 1,
+      "version": "L3-02",
+      "pose": "-18° / 28°",
+      "results": [
+        {
+          "fps": 16.584766584766584,
+          "p95": 90.5,
+          "drawing": [
+            1280,
+            800
+          ],
+          "frames": 28,
+          "moonDraws": 28,
+          "idleDraws": 0
+        },
+        {
+          "fps": 17.569203138949188,
+          "p95": 74.89999997615814,
+          "drawing": [
+            1280,
+            800
+          ],
+          "frames": 46,
+          "moonDraws": 46,
+          "idleDraws": 0
+        },
+        {
+          "fps": 17.960331094882907,
+          "p95": 66.59999996423721,
+          "drawing": [
+            1280,
+            800
+          ],
+          "frames": 47,
+          "moonDraws": 47,
+          "idleDraws": 0
+        }
+      ]
+    },
+    {
+      "viewport": [
+        1280,
+        800
+      ],
+      "dpr": 1,
+      "version": "L3-02a",
+      "pose": "-18° / 28°",
+      "results": [
+        {
+          "fps": 16.28664495102295,
+          "p95": 76.09999996423721,
+          "drawing": [
+            1280,
+            800
+          ],
+          "frames": 28,
+          "moonDraws": 56,
+          "idleDraws": 0
+        },
+        {
+          "fps": 16.573520909616498,
+          "p95": 79.10000002384186,
+          "drawing": [
+            1280,
+            800
+          ],
+          "frames": 44,
+          "moonDraws": 88,
+          "idleDraws": 0
+        },
+        {
+          "fps": 17.78327598879344,
+          "p95": 66.19999998807907,
+          "drawing": [
+            1280,
+            800
+          ],
+          "frames": 47,
+          "moonDraws": 94,
+          "idleDraws": 0
+        }
+      ]
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "dpr": 3,
+      "version": "L3-02",
+      "pose": "-18° / 28°",
+      "results": [
+        {
+          "fps": 14.337750910508472,
+          "p95": 88,
+          "drawing": [
+            780,
+            1688
+          ],
+          "frames": 38,
+          "moonDraws": 38,
+          "idleDraws": 0
+        },
+        {
+          "fps": 13.575362655865595,
+          "p95": 89.39999997615814,
+          "drawing": [
+            780,
+            1688
+          ],
+          "frames": 36,
+          "moonDraws": 36,
+          "idleDraws": 0
+        },
+        {
+          "fps": 14.398848092347748,
+          "p95": 91.69999998807907,
+          "drawing": [
+            780,
+            1688
+          ],
+          "frames": 39,
+          "moonDraws": 39,
+          "idleDraws": 0
+        }
+      ]
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "dpr": 3,
+      "version": "L3-02a",
+      "pose": "-18° / 28°",
+      "results": [
+        {
+          "fps": 12.399768537470674,
+          "p95": 103.39999997615814,
+          "drawing": [
+            780,
+            1688
+          ],
+          "frames": 31,
+          "moonDraws": 62,
+          "idleDraws": 0
+        },
+        {
+          "fps": 15.334483419589803,
+          "p95": 75,
+          "drawing": [
+            780,
+            1688
+          ],
+          "frames": 41,
+          "moonDraws": 82,
+          "idleDraws": 0
+        },
+        {
+          "fps": 14.115133712215975,
+          "p95": 93.80000001192093,
+          "drawing": [
+            780,
+            1688
+          ],
+          "frames": 38,
+          "moonDraws": 76,
+          "idleDraws": 0
+        }
+      ]
+    }
+  ],
+  "phases": [
+    {
+      "dpr": 1,
+      "readouts": {
+        "new": {
+          "輝面率": "0.3%",
+          "方位角 / 高度": "214.7° / 24.1°",
+          "月までの距離": "395,098 km",
+          "視直径（実寸）": "0.504°",
+          "明るい側の角度": "79°",
+          "表示倍率": "5.0 倍"
+        },
+        "crescent": {
+          "輝面率": "8.7%",
+          "方位角 / 高度": "211.5° / 18.8°",
+          "月までの距離": "402,582 km",
+          "視直径（実寸）": "0.495°",
+          "明るい側の角度": "341°",
+          "表示倍率": "5.0 倍"
+        },
+        "first-quarter": {
+          "輝面率": "49.6%",
+          "方位角 / 高度": "219.8° / 31.4°",
+          "月までの距離": "394,136 km",
+          "視直径（実寸）": "0.505°",
+          "明るい側の角度": "308°",
+          "表示倍率": "5.0 倍"
+        },
+        "full": {
+          "輝面率": "99.8%",
+          "方位角 / 高度": "261.1° / 59.0°",
+          "月までの距離": "355,275 km",
+          "視直径（実寸）": "0.560°",
+          "明るい側の角度": "8°",
+          "表示倍率": "5.0 倍"
+        },
+        "last-quarter": {
+          "輝面率": "50.3%",
+          "方位角 / 高度": "235.0° / 48.1°",
+          "月までの距離": "372,987 km",
+          "視直径（実寸）": "0.534°",
+          "明るい側の角度": "159°",
+          "表示倍率": "5.0 倍"
+        }
+      }
+    },
+    {
+      "dpr": 2,
+      "readouts": {
+        "new": {
+          "輝面率": "0.3%",
+          "方位角 / 高度": "214.7° / 24.1°",
+          "月までの距離": "395,098 km",
+          "視直径（実寸）": "0.504°",
+          "明るい側の角度": "79°",
+          "表示倍率": "5.0 倍"
+        },
+        "crescent": {
+          "輝面率": "8.7%",
+          "方位角 / 高度": "211.5° / 18.8°",
+          "月までの距離": "402,582 km",
+          "視直径（実寸）": "0.495°",
+          "明るい側の角度": "341°",
+          "表示倍率": "5.0 倍"
+        },
+        "first-quarter": {
+          "輝面率": "49.6%",
+          "方位角 / 高度": "219.8° / 31.4°",
+          "月までの距離": "394,136 km",
+          "視直径（実寸）": "0.505°",
+          "明るい側の角度": "308°",
+          "表示倍率": "5.0 倍"
+        },
+        "full": {
+          "輝面率": "99.8%",
+          "方位角 / 高度": "261.1° / 59.0°",
+          "月までの距離": "355,275 km",
+          "視直径（実寸）": "0.560°",
+          "明るい側の角度": "8°",
+          "表示倍率": "5.0 倍"
+        },
+        "last-quarter": {
+          "輝面率": "50.3%",
+          "方位角 / 高度": "235.0° / 48.1°",
+          "月までの距離": "372,987 km",
+          "視直径（実寸）": "0.534°",
+          "明るい側の角度": "159°",
+          "表示倍率": "5.0 倍"
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "unmount": {
+    "canvasRemoved": true,
+    "contextLost": true,
+    "disposedTextures": 2,
+    "framesAfterUnmount": 0
+  },
+  "pixelChecks": {
+    "phaseMetrics": {
+      "new": {
+        "legacyVsAInteriorMeanAbsoluteChannelDifference": 0.003,
+        "litMeanLumaA": null,
+        "litMeanLumaD": null,
+        "darkMeanLumaA": 17.2,
+        "darkMeanLumaD": 2.9,
+        "fullWhitePixelsD": 0
+      },
+      "crescent": {
+        "legacyVsAInteriorMeanAbsoluteChannelDifference": 0.022,
+        "litMeanLumaA": 85.3,
+        "litMeanLumaD": 164.5,
+        "darkMeanLumaA": 17.1,
+        "darkMeanLumaD": 2.9,
+        "fullWhitePixelsD": 0
+      },
+      "first-quarter": {
+        "legacyVsAInteriorMeanAbsoluteChannelDifference": 0.052,
+        "litMeanLumaA": 107.5,
+        "litMeanLumaD": 163.2,
+        "darkMeanLumaA": 14.6,
+        "darkMeanLumaD": 2.3,
+        "fullWhitePixelsD": 0
+      },
+      "full": {
+        "legacyVsAInteriorMeanAbsoluteChannelDifference": 0.06,
+        "litMeanLumaA": 119.5,
+        "litMeanLumaD": 178.3,
+        "darkMeanLumaA": null,
+        "darkMeanLumaD": null,
+        "fullWhitePixelsD": 0
+      },
+      "last-quarter": {
+        "legacyVsAInteriorMeanAbsoluteChannelDifference": 0.031,
+        "litMeanLumaA": 90.2,
+        "litMeanLumaD": 138.6,
+        "darkMeanLumaA": 19.2,
+        "darkMeanLumaD": 3.3,
+        "fullWhitePixelsD": 0
+      }
+    },
+    "fullMoonGlowMaxChannelDifference": 12,
+    "fullMoonGlowChangedPixels": 27169,
+    "zeroLightGlowChangedPixels": 0,
+    "zeroLightMoonCenterRgb": [
+      0,
+      0,
+      0
+    ]
+  },
+  "warmTextureAudit": {
+    "initial": {
+      "created": 7,
+      "storage": [
+        [
+          11,
+          35907,
+          1024,
+          512
+        ],
+        [
+          12,
+          35907,
+          2048,
+          1024
+        ],
+        [
+          12,
+          35907,
+          2048,
+          1024
+        ]
+      ],
+      "lunarRequests": 1
+    },
+    "afterSwitches": {
+      "created": 7,
+      "storage": [
+        [
+          11,
+          35907,
+          1024,
+          512
+        ],
+        [
+          12,
+          35907,
+          2048,
+          1024
+        ],
+        [
+          12,
+          35907,
+          2048,
+          1024
+        ]
+      ],
+      "lunarRequests": 1
+    }
+  }
+}

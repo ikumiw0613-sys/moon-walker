@@ -144,7 +144,9 @@
   font-size: 12px;
 }
 
-.sky-dome-select select {
+.sky-dome-select select,
+.sky-dome-moon-fields input,
+#sky-dome-moon-utc {
   width: 100%;
   min-height: 36px;
   padding: 4px 6px;
@@ -157,6 +159,11 @@
 }
 
 .sky-dome-select select:disabled { opacity: .55; }
+.sky-dome-controls button:disabled { opacity: .55; cursor: default; }
+.sky-dome-moon-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sky-dome-moon-fields input,
+#sky-dome-moon-utc { min-width: 0; box-sizing: border-box; color-scheme: dark; }
+.sky-dome-moon-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sky-dome-panorama-status { color: #c0cadc; font-size: 12px; }
 .sky-dome-panorama-status:not(:empty) { margin-bottom: 6px; }
 

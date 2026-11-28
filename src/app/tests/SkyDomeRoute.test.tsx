@@ -6,13 +6,16 @@ import App from '../App'
 import { DEFAULT_PANORAMA_SETTINGS } from '../../pages/prototypes/sky-dome/skyPanorama'
 import { ATMOSPHERE_PRESETS, DEFAULT_ATMOSPHERE_SETTINGS } from '../../pages/prototypes/sky-dome/skyAtmosphere'
 import { DEFAULT_LANDSCAPE } from '../../pages/prototypes/sky-dome/skyLandscape'
+import { DEFAULT_MOON_APPEARANCE } from '../../pages/prototypes/sky-dome/moonObservation'
+import { DEFAULT_MOON_LIGHTING, MOON_LIGHTING_PRESETS } from '../../pages/prototypes/sky-dome/moonLighting'
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(), dispose: vi.fn(), setFov: vi.fn(), reset: vi.fn(), geolocation: vi.fn(), setAppearance: vi.fn(),
   setPanorama: vi.fn(), retryPanorama: vi.fn(), setAtmosphere: vi.fn(), setLandscape: vi.fn(), setCatalog: vi.fn(),
+  setMoon: vi.fn(), aimMoon: vi.fn(), retryMoon: vi.fn(),
 }))
 vi.mock('../../pages/prototypes/sky-dome/createSkyDome', () => ({
-  createSkyDome: mocks.create, INITIAL_FOV: 60, INITIAL_PITCH: 12, MIN_FOV: 35, MAX_FOV: 90,
+  createSkyDome: mocks.create, INITIAL_FOV: 60, INITIAL_PITCH: 12, MIN_FOV: 35, MIN_MOON_FOV: 8, MAX_FOV: 90,
 }))
 vi.mock('../../features/geolocation/useGeolocation', () => ({
   useGeolocation: mocks.geolocation,
@@ -31,6 +34,7 @@ beforeEach(() => {
     setAtmosphere: mocks.setAtmosphere,
     setLandscape: mocks.setLandscape,
     setCatalog: mocks.setCatalog,
+    setMoon: mocks.setMoon, aimMoon: mocks.aimMoon, retryMoon: mocks.retryMoon,
   })
   mocks.geolocation.mockClear().mockReturnValue({ state: { status: 'idle' }, requestLocation: vi.fn() })
   mocks.dispose.mockClear()
@@ -51,6 +55,72 @@ async function showPrototype() {
   await act(async () => root.render(<App />))
   await act(async () => vi.dynamicImportSettled())
 }
+
+it('keeps the observation fixed when applying debug light or changing the displayed size', async () => {
+  await showPrototype()
+  const scope = container.querySelector('#sky-dome-moon-controls')!
+  const initial = mocks.setMoon.mock.lastCall![0]
+  expect(initial.altitude).toBeGreaterThan(0)
+  const aim = [...container.querySelectorAll('button')].find(button => button.textContent === '月を正面から見る')!
+  await act(async () => aim.click())
+  expect(mocks.aimMoon).toHaveBeenCalled()
+
+  const size = scope.querySelector<HTMLSelectElement>('#sky-dome-moon-size')!
+  await act(async () => {
+    size.value = 'actual'
+    size.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(scope.querySelector<HTMLInputElement>('#sky-dome-moon-scale')?.disabled).toBe(true)
+  const debug = scope.querySelector<HTMLInputElement>('#sky-dome-moon-debug')!
+  await act(async () => debug.click())
+  expect(scope.textContent).toContain('輝面率（手動）')
+  expect(mocks.setMoon).toHaveBeenLastCalledWith(initial, { ...DEFAULT_MOON_APPEARANCE, size: 'actual', debug: true })
+
+  const utc = scope.querySelector<HTMLInputElement>('#sky-dome-moon-utc')!
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(utc, '2026-11-24T02:53')
+    utc.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  expect(scope.textContent).toContain('月は地平線より下にあります')
+  expect(aim.disabled).toBe(true)
+})
+
+it('compares and resets lunar lighting without changing observation or size', async () => {
+  await showPrototype()
+  const initial = mocks.setMoon.mock.lastCall![0]
+  const scope = container.querySelector('#sky-dome-moon-controls')!
+  const preset = scope.querySelector<HTMLSelectElement>('#sky-dome-moon-preset')!
+  const size = scope.querySelector<HTMLSelectElement>('#sky-dome-moon-size')!
+  async function select(control: HTMLSelectElement, value: string) {
+    await act(async () => {
+      control.value = value
+      control.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+  }
+
+  expect(preset.value).toBe('D')
+  await select(size, 'actual')
+  for (const mode of ['A', 'B', 'C'] as const) {
+    await select(preset, mode)
+    expect(mocks.setMoon).toHaveBeenLastCalledWith(initial, {
+      ...DEFAULT_MOON_APPEARANCE, size: 'actual', lighting: MOON_LIGHTING_PRESETS[mode].lighting,
+    })
+  }
+  const earthshine = scope.querySelector<HTMLInputElement>('#sky-dome-moon-earthshine')!
+  await act(async () => {
+    earthshine.value = '0'
+    earthshine.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  expect(mocks.setMoon.mock.lastCall![1].lighting.earthshine).toBe(0)
+  expect(preset.value).toBe('')
+  expect(scope.querySelector<HTMLInputElement>('#sky-dome-moon-glow-width')?.disabled).toBe(true)
+  const reset = [...scope.querySelectorAll('button')].find(button => button.textContent === '月面の照明設定をリセット')!
+  await act(async () => reset.click())
+  expect(preset.value).toBe('D')
+  expect(mocks.setMoon).toHaveBeenLastCalledWith(initial, {
+    ...DEFAULT_MOON_APPEARANCE, size: 'actual', lighting: DEFAULT_MOON_LIGHTING,
+  })
+})
 
 it('updates the virtual landscape and restores it with the appearance reset', async () => {
   await showPrototype()
@@ -73,7 +143,7 @@ it.each([false, true])('opens the isolated route and disposes on navigation (des
   }))
   await showPrototype()
   expect(container.querySelector('h1')?.textContent).toBe('3D天球')
-  expect(container.textContent).toContain('現在地と現在時刻は反映していません')
+  expect(container.textContent).toContain('手動で指定した日時・地点の検証用の空です')
   expect(mocks.create).toHaveBeenCalledTimes(1)
   expect(mocks.geolocation).not.toHaveBeenCalled()
 
@@ -151,7 +221,7 @@ it('controls panorama mode, device limits, brightness and reset on the prototype
 
   const onStatus = mocks.create.mock.calls[0][3]
   await act(async () => onStatus('failed'))
-  expect(container.querySelector('[role="status"]')?.textContent).toContain('天の川の画像を読み込めませんでした')
+  expect(container.querySelector('.sky-dome-panorama-status[role="status"]')?.textContent).toContain('天の川の画像を読み込めませんでした')
   const retry = [...container.querySelectorAll('button')].find(button => button.textContent === '画像を再読み込み')!
   await act(async () => retry.click())
   expect(mocks.retryPanorama).toHaveBeenCalled()

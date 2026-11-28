@@ -52,6 +52,7 @@ it('excludes maps, arbitrary data, the generated list itself and worker registra
   await writeFile(join(directory, 'sky-dome/milky-way-2048.webp'), 'on-demand panorama')
   await writeFile(join(directory, 'sky-dome/equatorial-milky-way-2048.webp'), 'on-demand equatorial panorama')
   await writeFile(join(directory, 'sky-dome/milky-way-4096.webp'), 'on-demand panorama')
+  await writeFile(join(directory, 'sky-dome/moon-albedo-2048.webp'), 'on-demand lunar albedo')
   expect((await createPrecacheManifest(directory)).files.map(file => file.url)).toEqual(['/index.html', '/manifest.webmanifest'])
 })
 

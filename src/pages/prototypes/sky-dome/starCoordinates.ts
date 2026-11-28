@@ -12,6 +12,6 @@ export const DEMO_HORIZON_FROM_EQUATORIAL = new Quaternion().setFromEuler(new Eu
   Math.PI / 4, -8.5 * Math.PI / 12, 0, 'XYZ',
 ))
 
-export const EQUATORIAL_PANORAMA_ORIENTATION = DEMO_HORIZON_FROM_EQUATORIAL.clone().multiply(
-  new Quaternion().setFromEuler(new Euler(0, Math.PI / 2, 0)),
-)
+export const EQUATORIAL_PANORAMA_LOCAL_ROTATION = new Quaternion().setFromEuler(new Euler(0, Math.PI / 2, 0))
+export const EQUATORIAL_PANORAMA_ORIENTATION = DEMO_HORIZON_FROM_EQUATORIAL.clone()
+  .multiply(EQUATORIAL_PANORAMA_LOCAL_ROTATION)

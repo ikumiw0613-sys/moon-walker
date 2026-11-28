@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AppLink } from '../../../app/navigation/AppNavigation'
 import type { Navigate } from '../../../app/navigation/AppNavigation'
-import { createSkyDome, INITIAL_FOV, INITIAL_PITCH, MAX_FOV, MIN_FOV } from './createSkyDome'
+import { createSkyDome, INITIAL_FOV, INITIAL_PITCH, MAX_FOV, MIN_FOV, MIN_MOON_FOV } from './createSkyDome'
 import { DEFAULT_LANDSCAPE } from './skyLandscape'
 import { SkyLandscapeControls } from './SkyLandscapeControls'
 import { DEFAULT_ATMOSPHERE_SETTINGS } from './skyAtmosphere'
@@ -11,6 +11,9 @@ import type { PanoramaResolution, PanoramaStatus } from './skyPanorama'
 import type { CatalogStatus, MagnitudeLimit } from './starCatalog'
 import { CATALOG_SKY_PRESETS, DEFAULT_STAR_APPEARANCE } from './starMaterial'
 import type { CatalogSkyStyle } from './starMaterial'
+import { SkyMoonControls } from './SkyMoonControls'
+import { DEFAULT_MOON_APPEARANCE, DEFAULT_MOON_SITE, observeMoon } from './moonObservation'
+import type { MoonTextureStatus } from './skyMoon'
 import './SkyDomePage.css'
 
 const appearanceControls = [
@@ -66,6 +69,7 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
   const fps = useRef<HTMLElement>(null)
   const points = useRef<HTMLElement>(null)
   const rotation = useRef<HTMLElement>(null)
+  const limbAngle = useRef<HTMLElement>(null)
   const fovLabel = useRef<HTMLOutputElement>(null)
   const fovInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<'unsupported' | 'lost' | null>(null)
@@ -78,6 +82,10 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
   const [landscape, setLandscape] = useState(DEFAULT_LANDSCAPE)
   const [panoramaStatus, setPanoramaStatus] = useState<PanoramaStatus>('hidden')
   const [maxTextureSize, setMaxTextureSize] = useState<number | null>(null)
+  const [moonSite, setMoonSite] = useState(DEFAULT_MOON_SITE)
+  const [moonAppearance, setMoonAppearance] = useState(DEFAULT_MOON_APPEARANCE)
+  const [moonStatus, setMoonStatus] = useState<MoonTextureStatus>('hidden')
+  const moonObservation = useMemo(() => observeMoon(moonSite), [moonSite])
   const usesCatalog = comparison === 'B' || comparison === 'D'
   const { magnitude, distribution, minimumSize } = catalogStyle
   const selectedPreset = Object.entries(CATALOG_SKY_PRESETS).find(([, { style }]) =>
@@ -90,10 +98,11 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
       writeText(fps.current, readout.fps?.toString() ?? '—')
       writeText(points.current, readout.points.toLocaleString('ja-JP'))
       writeText(rotation.current, `${degrees(readout.yaw)} / ${degrees(readout.pitch)}`)
+      writeText(limbAngle.current, readout.moonLimbAngle == null ? '—' : degrees(Math.round(readout.moonLimbAngle) % 360))
       const fov = String(readout.fov)
       if (fovInput.current && fovInput.current.value !== fov) fovInput.current.value = fov
       if (fovLabel.current && fovLabel.current.value !== degrees(readout.fov)) fovLabel.current.value = degrees(readout.fov)
-    }, lost => setError(lost ? 'lost' : null), setPanoramaStatus)
+    }, lost => setError(lost ? 'lost' : null), setPanoramaStatus, setMoonStatus)
     if (view.current) setMaxTextureSize(view.current.maxTextureSize)
     else setError('unsupported')
     return () => {
@@ -124,6 +133,10 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
     view.current?.setLandscape(landscape)
   }, [landscape])
 
+  useEffect(() => {
+    view.current?.setMoon(moonObservation, moonAppearance)
+  }, [moonObservation, moonAppearance])
+
   const showsPanorama = comparison !== 'B' && panorama.visible
 
   return (
@@ -134,7 +147,7 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
           <h1>3D天球</h1>
           {comparison === 'A'
             ? <p>恒星点群は仮データです。実際の天体位置は再現していません。</p>
-            : <p>固定の検証用の空です。現在地と現在時刻は反映していません。</p>}
+            : <p>手動で指定した日時・地点の検証用の空です。</p>}
           {landscape.terrain && <p>山と街明かりは演出用の仮想風景です。現在地の地形は反映していません。</p>}
           {!error && <p className="sky-dome-instruction">ドラッグして星空を見渡す</p>}
           {!error && panoramaStatus === 'ready' && (
@@ -151,6 +164,14 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
               {' · '}
               <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>
               {' · 等級で抽出、配信用に変換'}
+            </p>
+          )}
+          {!error && moonStatus === 'ready' && moonAppearance.visible && (
+            <p className="sky-dome-credit">
+              <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">月面 · Solar System Scope（NASAデータ）</a>
+              {' · '}
+              <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+              {' · WebP変換'}
             </p>
           )}
         </div>
@@ -172,6 +193,9 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
             <div><dt>星の描画数</dt><dd ref={points}>—</dd></div>
             <div><dt>左右角 / 上下角</dt><dd ref={rotation}>0° / {degrees(INITIAL_PITCH)}</dd></div>
           </dl>
+          <SkyMoonControls site={moonSite} setSite={setMoonSite} appearance={moonAppearance}
+            setAppearance={setMoonAppearance} observation={moonObservation} limbAngle={limbAngle} status={moonStatus}
+            aim={() => view.current?.aimMoon()} retry={() => view.current?.retryMoon()} />
           <label className="sky-dome-select">
             比較モード
             <select id="sky-dome-comparison" value={comparison}
@@ -227,10 +251,13 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
           <div className="sky-dome-fov">
             <label htmlFor="sky-dome-fov">垂直視野角</label>
             <output ref={fovLabel} htmlFor="sky-dome-fov">{degrees(INITIAL_FOV)}</output>
-            <input ref={fovInput} id="sky-dome-fov" type="range" min={MIN_FOV} max={MAX_FOV} step={1}
+            <input ref={fovInput} id="sky-dome-fov" type="range" min={moonAppearance.visible ? MIN_MOON_FOV : MIN_FOV} max={MAX_FOV} step={1}
               defaultValue={INITIAL_FOV} onInput={event => view.current?.setFov(event.currentTarget.valueAsNumber)} />
           </div>
-          <button type="button" onClick={() => view.current?.reset()}>視点をリセット</button>
+          <button type="button" onClick={() => {
+            view.current?.reset()
+            setMoonAppearance(current => current.roll === 0 ? current : { ...current, roll: 0 })
+          }}>視点をリセット</button>
           <SkyLandscapeControls settings={landscape} onChange={setLandscape} />
           <details className="sky-dome-appearance">
             <summary>天の川の見え方を調整</summary>
@@ -322,6 +349,7 @@ export default function SkyDomePage({ navigate }: { navigate: Navigate }) {
             setLandscape(DEFAULT_LANDSCAPE)
             setComparison(INITIAL_COMPARISON)
             setCatalogStyle(INITIAL_CATALOG_STYLE)
+            setMoonAppearance(DEFAULT_MOON_APPEARANCE)
           }}>描画設定をリセット</button>
         </details>
       )}

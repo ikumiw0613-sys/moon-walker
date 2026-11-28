@@ -1,0 +1,13 @@
+Moon albedo by Solar System Scope, based on NASA imagery and elevation data.
+Source: https://www.solarsystemscope.com/textures/
+Original: https://www.solarsystemscope.com/textures/download/2k_moon.jpg
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+The equirectangular map has north at the top, longitude zero at the
+center and increasing east longitude to the right. The original dimensions
+(2048 x 1024) and orientation were preserved. The JPEG was decoded to RGB
+and re-encoded to WebP using Pillow (quality=91, method=6). Colors are
+interpreted as sRGB. No crop, reflection, exposure or color edits were made.
+
+Source SHA-256: 2764ba6535ea0481a062846ee033cc7a909dae05b31a8fd13f3e98f3a7fd92bd

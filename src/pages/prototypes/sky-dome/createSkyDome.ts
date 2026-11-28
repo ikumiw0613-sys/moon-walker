@@ -12,10 +12,14 @@ import type { LandscapeSettings } from './skyLandscape'
 import { loadStarCatalog } from './starCatalog'
 import type { CatalogStatus, MagnitudeLimit } from './starCatalog'
 import { DEMO_HORIZON_FROM_EQUATORIAL } from './starCoordinates'
+import { createSkyMoon } from './skyMoon'
+import type { MoonTextureStatus } from './skyMoon'
+import type { MoonAppearance, MoonObservation } from './moonObservation'
 
 export const INITIAL_FOV = 60
 export const INITIAL_PITCH = 12
 export const MIN_FOV = 35
+export const MIN_MOON_FOV = 8
 export const MAX_FOV = 90
 const MAX_PIXEL_RATIO = 2
 const FPS_SAMPLE_MS = 400
@@ -36,10 +40,12 @@ export type SkyDomeReadout = {
   fov: number
   yaw: number
   pitch: number
+  moonLimbAngle: number | null
 }
 
 export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDomeReadout) => void,
-  onContextChange: (lost: boolean) => void, onPanoramaStatus: (status: PanoramaStatus) => void) {
+  onContextChange: (lost: boolean) => void, onPanoramaStatus: (status: PanoramaStatus) => void,
+  onMoonStatus: (status: MoonTextureStatus) => void) {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', { alpha: false, antialias: false })
   if (!context) return null
@@ -67,7 +73,8 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   const landscape = createSkyLandscape(atmosphere)
   landscape.update(DEFAULT_LANDSCAPE)
   panorama.setLandscapeVisible(DEFAULT_LANDSCAPE.terrain)
-  scene.add(panorama.mesh, points, landscape.group)
+  const moon = createSkyMoon(maxTextureSize, onMoonStatus, requestRender)
+  scene.add(panorama.mesh, points, landscape.group, moon.mesh)
   surface.append(canvas)
 
   const listeners = new AbortController()
@@ -75,12 +82,15 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   let catalogLimit: MagnitudeLimit | null = null
   let onCatalogStatus: (status: CatalogStatus) => void = () => {}
   let catalogLoading = false
+  let skyRotation = DEMO_HORIZON_FROM_EQUATORIAL
+  let moonObservation: MoonObservation | null = null
+  let moonEnabled = false
 
-  function useCatalog() {
+  function applyCatalog() {
     if (catalogLimit === null || !catalog) return
     points.geometry = catalog.geometry
     points.geometry.setDrawRange(0, catalog.counts[catalogLimit])
-    points.quaternion.copy(DEMO_HORIZON_FROM_EQUATORIAL)
+    points.quaternion.copy(skyRotation)
     panorama.setPointsAvailable(true)
     onCatalogStatus('ready')
   }
@@ -96,7 +106,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       return
     }
     if (catalog) {
-      useCatalog()
+      applyCatalog()
       return
     }
     panorama.setPointsAvailable(false)
@@ -107,7 +117,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       if (listeners.signal.aborted) return
       catalogLoading = false
       catalog = { geometry: starGeometry(data), counts: data.counts }
-      useCatalog()
+      applyCatalog()
     }, () => {
       catalogLoading = false
       if (!listeners.signal.aborted && catalogLimit !== null) onCatalogStatus('failed')
@@ -129,7 +139,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
     frame = null
     // The opaque panorama covers the viewport when visible.
     renderer.autoClearColor = !panorama.mesh.visible
-    renderer.autoClearDepth = points.visible || landscape.group.visible
+    renderer.autoClearDepth = points.visible || landscape.group.visible || moon.mesh.visible
     renderer.render(scene, camera)
     if (drag) {
       if (sampleStart === null || at - lastDragFrame > 250) {
@@ -148,6 +158,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
     onRender({
       fps, points: points.visible ? Math.min(points.geometry.drawRange.count, points.geometry.attributes.position.count) : 0, fov: camera.fov,
       yaw: MathUtils.radToDeg(camera.rotation.y), pitch: MathUtils.radToDeg(camera.rotation.x),
+      moonLimbAngle: moon.angle(camera),
     })
   }
 
@@ -209,7 +220,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
 
   function setFov(value: number) {
     if (!Number.isFinite(value)) return
-    camera.fov = MathUtils.clamp(value, MIN_FOV, MAX_FOV)
+    camera.fov = MathUtils.clamp(value, moonEnabled ? MIN_MOON_FOV : MIN_FOV, MAX_FOV)
     camera.updateProjectionMatrix()
     requestRender()
   }
@@ -251,6 +262,24 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
     maxTextureSize,
     setPanorama: panorama.update,
     setCatalog,
+    setMoon(observation: MoonObservation | null, appearance: MoonAppearance) {
+      moonObservation = observation
+      moonEnabled = appearance.visible
+      skyRotation = observation?.skyRotation ?? DEMO_HORIZON_FROM_EQUATORIAL
+      if (catalog && points.geometry === catalog.geometry) points.quaternion.copy(skyRotation)
+      panorama.setEquatorialFrame(skyRotation)
+      camera.rotation.z = MathUtils.degToRad(appearance.roll)
+      if (!moonEnabled && camera.fov < MIN_FOV) setFov(MIN_FOV)
+      moon.update(observation, appearance)
+    },
+    aimMoon() {
+      if (!moonEnabled || !moonObservation || moonObservation.altitude < 0) return
+      const direction = moonObservation.direction
+      camera.rotation.x = MathUtils.degToRad(moonObservation.altitude)
+      camera.rotation.y = Math.atan2(-direction.x, -direction.z)
+      requestRender()
+    },
+    retryMoon: moon.retry,
     retryPanorama: panorama.retry,
     setLandscape(settings: LandscapeSettings) {
       landscape.update(settings)
@@ -285,6 +314,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       cancelRender()
       panorama.dispose()
       landscape.dispose()
+      moon.dispose()
       geometry.dispose()
       catalog?.geometry.dispose()
       material.dispose()
