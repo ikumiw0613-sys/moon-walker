@@ -13,8 +13,7 @@ const render = () => renderToStaticMarkup(<HomePage navigate={vi.fn()} requestLo
 describe('HomePage moon status', () => {
   it('月が出ている場合は現在の状態を表示する', () => {
     mocks.above = true
-    expect(render()).toContain('月が地平線の上にあります')
-    expect(render()).toContain('href="/calibration"')
+    expect(render()).toContain('月を探す準備に進みます')
     expect(render()).not.toContain('次に見えるのは')
   })
   it('月が出ていない場合は次の月の出を表示する', () => {

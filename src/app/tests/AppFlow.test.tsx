@@ -55,12 +55,9 @@ async function updateMoon(above: boolean) {
 }
 
 describe('frontend prototype navigation', () => {
-  it('準備中はARへ進めず、ARの直接アクセスでも北基準の準備を案内する', async () => {
+  it('準備中は観測へ進めず、観測画面の直接アクセスでも北基準の準備を案内する', async () => {
     expect(container.textContent).toContain('現在地の月を確認しています')
     await updateMoon(true)
-    expect(window.location.pathname).toBe('/')
-    expect(container.querySelector('a[href="/calibration"]')?.textContent).toBe('月を探す')
-    await clickLink('/calibration')
     expect(window.location.pathname).toBe('/calibration')
     expect(container.textContent).toContain('向きセンサー')
     expect(container.querySelector('a[href="/ar"]')).toBeNull()
@@ -70,7 +67,7 @@ describe('frontend prototype navigation', () => {
     })
     expect(window.location.pathname).toBe('/ar')
     expect(container.textContent).not.toContain('月まで')
-    expect(container.textContent).toContain('月を探す準備ができていません')
+    expect(container.textContent).toContain('方位補正が必要です')
     expect(container.querySelector('video')).toBeNull()
     expect(requestLocation).toHaveBeenCalledTimes(1)
   })
@@ -117,7 +114,7 @@ describe('frontend prototype navigation', () => {
     expect(window.location.pathname).toBe('/calibration')
   })
 
-  it('月が出ていない間はホームで待機し、10秒ごとの更新で月を探すボタンが使える', async () => {
+  it('月が出ていない間はホームで待機し、10秒ごとの更新で月が出たら自動遷移する', async () => {
     vi.useFakeTimers()
     // Remount so the waiting page's interval uses the fake clock.
     await act(async () => root.unmount())
@@ -130,19 +127,16 @@ describe('frontend prototype navigation', () => {
     const historyLength = window.history.length
     mocks.above = true
     await act(async () => vi.advanceTimersByTime(10000))
-    expect(window.location.pathname).toBe('/')
-    expect(window.history.length).toBe(historyLength)
-    await clickLink('/calibration')
     expect(window.location.pathname).toBe('/calibration')
     expect(container.textContent).toContain('向きセンサー')
+    expect(window.history.length).toBe(historyLength)
   })
 
-  it('画面に戻ったときも月の状態を再判定する', async () => {
+  it('画面に戻ったときも月の状態を再判定して遷移する', async () => {
     await updateMoon(false)
     mocks.above = true
     await act(async () => window.dispatchEvent(new Event('focus')))
-    expect(window.location.pathname).toBe('/')
-    expect(container.querySelector('a[href="/calibration"]')?.textContent).toBe('月を探す')
+    expect(window.location.pathname).toBe('/calibration')
   })
 
   it('観測画面の直接アクセスでは、現在地の再取得と方位補正を案内する', async () => {

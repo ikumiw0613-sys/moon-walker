@@ -22,18 +22,22 @@ function MoonWalker({ route, navigate, location }: { route: string; navigate: Na
   const debugEnabled = import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEBUG === 'true'
   const isDebugPage = debugEnabled && route === '/debug'
   const query = new URLSearchParams(window.location.search)
-  const legacyCalibration = route === '/calibration' && (query.get('from') === 'ar' || query.get('arDebug') === 'projection')
+  const projectionDiagnostic = query.get('arDebug') === 'projection'
 
   let page
   switch (route) {
     case '/calibration':
-      page = legacyCalibration ? <CalibrationPage navigate={navigate} />
+      page = projectionDiagnostic ? <CalibrationPage navigate={navigate} />
+        : query.get('from') === 'ar' ? <CalibrationPage navigate={navigate} completionPath="/ar/legacy" />
         : <ObservationLocationGate navigate={navigate} location={location}>
-          <CalibrationPage navigate={navigate} completionPath="/observe" />
+          <CalibrationPage navigate={navigate} production />
         </ObservationLocationGate>
       break
+    case '/ar':
+      // The new view uses the established /ar URL. Keep /observe links valid.
     case '/observe':
-      page = <ObservationLocationGate navigate={navigate} location={location}>
+      page = route === '/ar' && projectionDiagnostic ? <ARPage navigate={navigate} {...location} />
+        : <ObservationLocationGate navigate={navigate} location={location}>
         <ObservationCalibrationGate navigate={navigate}>
           <Suspense fallback={<main role="status">3D天体観測を読み込んでいます…</main>}>
             <SkyDomePage navigate={navigate} location={location} production />
@@ -41,7 +45,7 @@ function MoonWalker({ route, navigate, location }: { route: string; navigate: Na
         </ObservationCalibrationGate>
       </ObservationLocationGate>
       break
-    case '/ar':
+    case '/ar/legacy':
       page = <ARPage navigate={navigate} {...location} />
       break
     case '/moon-info':

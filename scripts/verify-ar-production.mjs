@@ -19,7 +19,7 @@ const source = baseUrl ? await getText(new URL(entry, target)) : await readFile(
 const stylesheets = [...html.matchAll(/<link\b[^>]*\bhref="([^"]+\.css)"[^>]*>/gi)].map(match => match[1])
 const styles = await Promise.all(stylesheets.map(path => baseUrl ? getText(new URL(path, target)) : readFile(resolve('dist', '.' + path), 'utf8')))
 
-for (const [path, enabled] of [['/ar?arDebug=projection', true], ['/ar', false], ['/ar?arDebug=other', false]]) {
+for (const [path, enabled] of [['/ar?arDebug=projection', true], ['/ar/legacy', false], ['/ar/legacy?arDebug=other', false]]) {
   const virtualConsole = new VirtualConsole()
   virtualConsole.on('jsdomError', error => { throw error })
   const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
@@ -43,7 +43,7 @@ for (const [path, enabled] of [['/ar?arDebug=projection', true], ['/ar', false],
     }
     if (!dom.window.document.querySelector('main.mw-ar')) throw new Error(`${path}: AR page missing`)
     if (!!dom.window.document.querySelector('.ar-projection-diagnostic') !== enabled) throw new Error(`${path}: incorrect diagnosis query gate`)
-    if (dom.window.location.pathname !== '/ar') throw new Error(`${path}: redirected to ${dom.window.location.pathname}`)
+    if (dom.window.location.pathname !== path.split('?')[0]) throw new Error(`${path}: redirected to ${dom.window.location.pathname}`)
     console.log(`PASS ${path}: AR rendered; diagnostics=${enabled}; no home redirect`)
     if (enabled) {
       const panel = dom.window.document.querySelector('#ar-projection-panel')

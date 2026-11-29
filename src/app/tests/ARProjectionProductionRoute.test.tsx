@@ -10,7 +10,8 @@ vi.mock('../../features/geolocation/useGeolocation', () => ({
   useGeolocation: () => ({ state: { status: 'idle' }, requestLocation: vi.fn() }),
 }))
 vi.mock('../../pages/calibration/CalibrationPage', () => ({
-  CalibrationPage: ({ navigate }: { navigate: Navigate }) => <button onClick={() => navigate('/ar')}>校正完了（遷移テスト）</button>,
+  CalibrationPage: ({ navigate, completionPath = '/ar' }: { navigate: Navigate; completionPath?: '/ar' | '/ar/legacy' }) =>
+    <button onClick={() => navigate(completionPath)}>校正完了（遷移テスト）</button>,
 }))
 
 let root: ReturnType<typeof createRoot>
@@ -45,7 +46,7 @@ it.each(['/ar?arDebug=projection', '/ar/?arDebug=projection'])(
   },
 )
 
-it.each(['/ar', '/ar?arDebug=other', '/ar?arProjection=full-screen'])(
+it.each(['/ar/legacy', '/ar/legacy?arDebug=other', '/ar/legacy?arProjection=full-screen'])(
   'production normal AR %s does not activate diagnostics', async path => {
     window.history.replaceState(null, '', path)
     await act(async () => root.render(<App />))
@@ -69,14 +70,14 @@ it('keeps the explicit diagnosis query through calibration and returning to AR w
 })
 
 it('returns to legacy AR after calibrating from its fallback screen', async () => {
-  window.history.replaceState(null, '', '/ar')
+  window.history.replaceState(null, '', '/ar/legacy')
   await act(async () => root.render(<App />))
   const prepare = container.querySelector<HTMLAnchorElement>('a[href="/calibration"]')!
   await act(async () => prepare.click())
   expect(window.location.pathname).toBe('/calibration')
   expect(window.location.search).toBe('?from=ar')
   await act(async () => container.querySelector<HTMLButtonElement>('button')!.click())
-  expect(window.location.pathname).toBe('/ar')
+  expect(window.location.pathname).toBe('/ar/legacy')
   expect(window.location.search).toBe('')
 })
 

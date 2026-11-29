@@ -9,6 +9,8 @@
   "rewrites": [
     { "source": "/ar", "destination": "/index.html" },
     { "source": "/ar/", "destination": "/index.html" },
+    { "source": "/ar/legacy", "destination": "/index.html" },
+    { "source": "/ar/legacy/", "destination": "/index.html" },
     { "source": "/observe", "destination": "/index.html" },
     { "source": "/observe/", "destination": "/index.html" },
     { "source": "/calibration", "destination": "/index.html" },

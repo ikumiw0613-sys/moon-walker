@@ -22,6 +22,9 @@ export function HomePage({ navigate, state, requestLocation }: { navigate: Navig
     const position = getMoonPosition(latitude, longitude, now)
     return { ...position, nextRise: position.isAboveHorizon ? null : getNextMoonrise(latitude, longitude, now) }
   }, [state, now])
+  useEffect(() => {
+    if (moon?.isAboveHorizon) navigate('/calibration', { replace: true })
+  }, [moon?.isAboveHorizon, navigate])
   return (
     <main className="mw-screen mw-home">
       <section className="mw-home-content mw-waiting-content" aria-labelledby="app-title">
@@ -30,7 +33,7 @@ export function HomePage({ navigate, state, requestLocation }: { navigate: Navig
         <p className="mw-description">現在地・時刻・スマートフォンの向きから、今いる場所で月がどの方向にあるかを案内するWebアプリです。スマートフォンから、今いる場所で月を探せます。</p>
         <div className="mw-home-moon-result" role="status" aria-live="polite">
           {moon ? <>
-            <p className="mw-home-moon-message">{moon.isAboveHorizon ? '月が地平線の上にあります' : '今は月が見えません'}</p>
+            <p className="mw-home-moon-message">{moon.isAboveHorizon ? '月を探す準備に進みます' : '今は月が見えません'}</p>
             {!moon.isAboveHorizon && <div className="mw-waiting-next">
               <p className="mw-waiting-label">次に見えるのは</p>
               <p className="mw-waiting-time">{moon.nextRise ? formatMoonrise(moon.nextRise, now) : '今後30日以内の月の出はありません'}</p>
@@ -39,7 +42,6 @@ export function HomePage({ navigate, state, requestLocation }: { navigate: Navig
         </div>
         {state.status === 'error' && <p className="mw-location-error-help" role="alert">位置情報を取得できませんでした。ブラウザの設定で位置情報を許可して、もう一度お試しください。</p>}
         <LocationRefreshControl state={state} requestLocation={requestLocation} showSuccessMessage={false} showAccuracy={false} showTimestamp={false} />
-        {moon?.isAboveHorizon && <AppLink to="/calibration" navigate={navigate} className="mw-primary">月を探す</AppLink>}
         <AppLink to="/moon-info" navigate={navigate} className="mw-primary mw-waiting-link">月の情報を見る</AppLink>
         {!moon?.isAboveHorizon && state.status === 'success' && <>
           <button

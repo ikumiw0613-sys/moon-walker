@@ -432,7 +432,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
           <p>{error === 'unsupported'
             ? 'WebGL 2に対応したブラウザで開き、グラフィックアクセラレーションの設定を確認してください。'
             : '描画が中断されました。復帰しない場合は、ページを開き直してください。'}</p>
-          {production && <AppLink to="/ar" navigate={navigate} className="sky-dome-home">従来の月の案内を開く</AppLink>}
+          {production && <AppLink to="/ar/legacy" navigate={navigate} className="sky-dome-home">従来の月の案内を開く</AppLink>}
         </section>
       ) : (
         <div className="sky-dome-dock">

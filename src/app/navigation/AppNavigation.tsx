@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-export type AppPath = '/' | '/calibration' | '/observe' | '/ar' | '/moon-info' | '/prototypes/sky-dome' | '/prototypes/sky-dome/calibration'
+export type AppPath = '/' | '/calibration' | '/observe' | '/ar' | '/ar/legacy' | '/moon-info' | '/prototypes/sky-dome' | '/prototypes/sky-dome/calibration'
 export type Navigate = (path: AppPath, options?: { replace?: boolean }) => void
 
 export function AppLink({ to, navigate, children, className, current }: {

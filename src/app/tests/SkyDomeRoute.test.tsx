@@ -100,9 +100,11 @@ it('hands a completed production calibration to the shared sky and waits for a n
   ), { alpha: 270, beta: 90, gamma: 0, absolute }))
 
   await act(async () => sendOrientation(true))
+  const calibrationHistoryLength = window.history.length
   await act(async () => vi.advanceTimersByTime(600))
   await act(async () => vi.dynamicImportSettled())
-  expect(window.location.pathname).toBe('/observe')
+  expect(window.location.pathname).toBe('/ar')
+  expect(window.history.length).toBe(calibrationHistoryLength + 1)
   expect(mocks.create).toHaveBeenCalledTimes(1)
   expect(removeListener).toHaveBeenCalledWith('deviceorientationabsolute', initialListener)
   expect(requestLocation).not.toHaveBeenCalled()

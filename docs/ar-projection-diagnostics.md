@@ -22,7 +22,7 @@ Vercelでは既知のSPAルートを `vercel.json` から `/index.html` へrewri
 
 本番成果物の確認: `npm run build` 後に `node scripts/verify-ar-production.mjs`。配信中のHTTP応答とJS entryを含める場合は `node scripts/verify-ar-production.mjs https://moon-walker.vercel.app`。JSの実行はJSDOMによるもので、端末のレイアウトやセンサーの実測を代替しない。
 
-通常の `/ar` は既存の配置・FOV・表示条件のまま。計測用observerやパネルも起動しない。
+通常の `/ar` は3D天体観測画面を表示する。従来のAR画面は `/ar/legacy` で開き、計測用observerやパネルは投影診断時に起動する。
 
 - `/ar?arDebug=projection`: 本番と同じviewport配置から診断開始。
 - `/ar?arDebug=projection&arProjection=full-screen`: 全画面配置から診断開始。

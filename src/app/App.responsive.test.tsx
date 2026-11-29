@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
-let pathname = '/ar'
+let pathname = '/ar/legacy'
 vi.mock('../features/geolocation/useGeolocation', () => ({
   useGeolocation: () => ({ state: { status: 'idle' }, requestLocation: vi.fn() }),
 }))
@@ -54,7 +54,7 @@ afterEach(() => {
   container = undefined
   listeners.clear()
   vi.unstubAllGlobals()
-  pathname = '/ar'
+  pathname = '/ar/legacy'
 })
 
 describe('responsive desktop guide', () => {

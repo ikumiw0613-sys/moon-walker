@@ -11,10 +11,9 @@ import './CalibrationPage.css'
 
 export const CALIBRATION_COMPLETE_DISPLAY_MS = 600
 
-export function CalibrationPage({ navigate, completionPath = '/ar' }: {
-  navigate: Navigate; completionPath?: '/ar' | '/observe' | '/prototypes/sky-dome'
+export function CalibrationPage({ navigate, completionPath = '/ar', production = false }: {
+  navigate: Navigate; completionPath?: '/ar' | '/ar/legacy' | '/prototypes/sky-dome'; production?: boolean
 }) {
-  const production = completionPath === '/observe'
   const { state, requestPermission, retryConnection, diagnostics } = useDeviceOrientation({ autoStart: production })
   const { saveNorthCalibration } = useNorthCalibration()
   const { now: currentTime } = useCurrentObservationTime(true, 1000)
@@ -32,8 +31,8 @@ export function CalibrationPage({ navigate, completionPath = '/ar' }: {
     if (!complete) return
     const timer = window.setTimeout(() => {
       if (isCurrentCompletion() && document.visibilityState !== 'hidden') {
-        if (completionPath === '/ar') navigate('/ar')
-        else navigate(completionPath, { replace: true })
+        if (completionPath === '/prototypes/sky-dome') navigate(completionPath, { replace: true })
+        else navigate(completionPath)
       }
     }, CALIBRATION_COMPLETE_DISPLAY_MS)
     return () => window.clearTimeout(timer)

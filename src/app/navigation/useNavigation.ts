@@ -14,7 +14,7 @@ export function useNavigation() {
   const navigate: Navigate = useCallback((path, options) => {
     if (window.location.pathname !== path) {
       let destination = projectionDiagnosticDestination(window.location.pathname, window.location.search, path)
-      if (destination === '/calibration' && window.location.pathname.replace(/\/$/, '') === '/ar') {
+      if (destination === '/calibration' && window.location.pathname.replace(/\/$/, '') === '/ar/legacy') {
         destination = '/calibration?from=ar'
       }
       if (options?.replace) window.history.replaceState(null, '', destination)
