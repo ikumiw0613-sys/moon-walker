@@ -32,7 +32,7 @@ import { LunarCollectionDialog, ObservationStampControl } from './LunarCollectio
 import { addObservation, localDate, localObservationTime, OBSERVATION_POINTS, readCollection, subscribeCollection } from './lunarCollectionStore'
 import type { LunarRecord } from './lunarCollectionStore'
 import { DEFAULT_LANDSCAPE_ID } from './landscapeDefinitions'
-import type { MoonObservation } from './moonObservation'
+import type { MoonAppearance, MoonObservation } from './moonObservation'
 import './SkyDomePage.css'
 
 const appearanceControls = [
@@ -91,6 +91,12 @@ function angleText(value: number | null) {
   return value == null ? '—' : `${value.toFixed(1)}°`
 }
 
+function productionMoonSizing(moonScale: number): Pick<MoonAppearance, 'size' | 'magnification'> {
+  return moonScale > 1
+    ? { size: 'enhanced', magnification: moonScale }
+    : { size: 'actual', magnification: DEFAULT_MOON_APPEARANCE.magnification }
+}
+
 export default function SkyDomePage({ navigate, location, production = false }: {
   navigate: Navigate; location: GeolocationAccess; production?: boolean
 }) {
@@ -138,7 +144,11 @@ export default function SkyDomePage({ navigate, location, production = false }: 
   const [maxTextureSize, setMaxTextureSize] = useState<number | null>(null)
   const observationState = useSkyObservation(location, production ? 'live' : 'manual')
   const [moonAppearance, setMoonAppearance] = useState(() => production
-    ? { ...DEFAULT_MOON_APPEARANCE, size: 'actual' as const, lighting: ENHANCED_MOON_LIGHTING }
+    ? {
+      ...DEFAULT_MOON_APPEARANCE,
+      ...productionMoonSizing(CATALOG_SKY_PRESETS.enhanced.moonScale),
+      lighting: ENHANCED_MOON_LIGHTING,
+    }
     : DEFAULT_MOON_APPEARANCE)
   const [moonStatus, setMoonStatus] = useState<MoonTextureStatus>('hidden')
   const [collection, setCollection] = useState(readCollection)
@@ -369,6 +379,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
     if (production) {
       setMoonAppearance(current => ({
         ...current,
+        ...productionMoonSizing(preset.moonScale),
         lighting: key === 'enhanced' ? ENHANCED_MOON_LIGHTING : DEFAULT_MOON_LIGHTING,
       }))
     }

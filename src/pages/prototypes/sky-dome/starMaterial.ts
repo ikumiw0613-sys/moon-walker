@@ -46,13 +46,15 @@ export const CATALOG_SKY_PRESETS = {
     name: 'Natural Sky',
     appearance: DEFAULT_STAR_APPEARANCE,
     style: { distribution: DEFAULT_STAR_APPEARANCE.distribution, minimumSize: DEFAULT_STAR_APPEARANCE.minimumSize, magnitude: 6 },
+    moonScale: 1,
   },
   enhanced: {
     name: 'Enhanced Sky',
     appearance: ENHANCED_STAR_APPEARANCE,
     style: { distribution: ENHANCED_STAR_APPEARANCE.distribution, minimumSize: ENHANCED_STAR_APPEARANCE.minimumSize, magnitude: 8 },
+    moonScale: 2,
   },
-} as const satisfies Record<string, { name: string; appearance: StarAppearance; style: CatalogSkyStyle }>
+} as const satisfies Record<string, { name: string; appearance: StarAppearance; style: CatalogSkyStyle; moonScale: number }>
 
 const vertexShader = /* glsl */ `
   attribute float aBrightness;
