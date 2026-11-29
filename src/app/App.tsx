@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback } from 'react'
+import { lazy, Suspense } from 'react'
 import { HomePage } from '../pages/home/HomePage'
 import { DebugPage } from '../pages/debug/DebugPage'
 import { useGeolocation } from '../features/geolocation/useGeolocation'
@@ -11,6 +11,7 @@ import { ObservationTimeProvider } from '../shared/time/ObservationTimeProvider'
 import { PWAUpdateNotice } from '../pwa/PWAUpdateNotice'
 import { useDesktopViewport } from './useDesktopViewport'
 import { DesktopGuide } from '../pages/desktop/DesktopGuide'
+import { ObservationCalibrationGate, ObservationLocationGate } from '../pages/observe/ObservationSetup'
 import type { Navigate } from './navigation/AppNavigation'
 import type { GeolocationAccess } from '../features/geolocation/types'
 
@@ -20,11 +21,35 @@ function MoonWalker({ route, navigate, location }: { route: string; navigate: Na
   const isDesktop = useDesktopViewport()
   const debugEnabled = import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEBUG === 'true'
   const isDebugPage = debugEnabled && route === '/debug'
+  const query = new URLSearchParams(window.location.search)
+  const legacyCalibration = route === '/calibration' && (query.get('from') === 'ar' || query.get('arDebug') === 'projection')
 
-  const page = route === '/calibration' ? <CalibrationPage navigate={navigate} />
-    : route === '/ar' ? <ARPage navigate={navigate} {...location} />
-      : route === '/moon-info' ? <MoonInfoPage navigate={navigate} {...location} />
-        : <HomePage navigate={navigate} {...location} />
+  let page
+  switch (route) {
+    case '/calibration':
+      page = legacyCalibration ? <CalibrationPage navigate={navigate} />
+        : <ObservationLocationGate navigate={navigate} location={location}>
+          <CalibrationPage navigate={navigate} completionPath="/observe" />
+        </ObservationLocationGate>
+      break
+    case '/observe':
+      page = <ObservationLocationGate navigate={navigate} location={location}>
+        <ObservationCalibrationGate navigate={navigate}>
+          <Suspense fallback={<main role="status">3D天体観測を読み込んでいます…</main>}>
+            <SkyDomePage navigate={navigate} location={location} production />
+          </Suspense>
+        </ObservationCalibrationGate>
+      </ObservationLocationGate>
+      break
+    case '/ar':
+      page = <ARPage navigate={navigate} {...location} />
+      break
+    case '/moon-info':
+      page = <MoonInfoPage navigate={navigate} {...location} />
+      break
+    default:
+      page = <HomePage navigate={navigate} {...location} />
+  }
 
   if (isDesktop) return <DesktopGuide />
 
@@ -40,10 +65,6 @@ function App() {
   const { pathname, navigate } = useNavigation()
   const location = useGeolocation()
   const route = pathname.replace(/\/$/, '') || '/'
-  const returnToSky: Navigate = useCallback((path, options) => {
-    if (path === '/ar') navigate('/prototypes/sky-dome', { replace: true })
-    else navigate(path, options)
-  }, [navigate])
 
   return (
     <NorthCalibrationProvider location={location.state.status === 'success' ? location.state.location : null}>
@@ -52,7 +73,7 @@ function App() {
           <SkyDomePage navigate={navigate} location={location} />
         </Suspense>
       ) : route === '/prototypes/sky-dome/calibration' ? (
-        <CalibrationPage navigate={returnToSky} fromSkyDome />
+        <CalibrationPage navigate={navigate} completionPath="/prototypes/sky-dome" />
       ) : <MoonWalker route={route} navigate={navigate} location={location} />}
     </NorthCalibrationProvider>
   )

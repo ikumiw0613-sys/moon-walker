@@ -48,9 +48,10 @@ function getInitialState(): OrientationState {
   return { ...EMPTY_VALUES, status: 'idle', message: 'ボタンを押すと向きセンサーの確認を開始します。' }
 }
 
-export function useDeviceOrientation({ autoStart = false, requireAbsolute = false, onSample }: {
+export function useDeviceOrientation({ autoStart = false, requireAbsolute = false, requireRelative = false, onSample }: {
   autoStart?: boolean
   requireAbsolute?: boolean
+  requireRelative?: boolean
   // Imperative consumers opt out of per-event React state and diagnostics.
   onSample?: (sample: RawOrientationEvent | null) => void
 } = {}) {
@@ -124,7 +125,7 @@ export function useDeviceOrientation({ autoStart = false, requireAbsolute = fals
       const valid = (absolute || onSample)
         ? [event.alpha, event.beta, event.gamma].every(Number.isFinite)
         : [event.alpha, event.beta, event.gamma].some(Number.isFinite)
-      const accepted = valid && (!requireAbsolute || absolute)
+      const accepted = valid && (!requireAbsolute || absolute) && (!requireRelative || !absolute)
         && !(receivedAbsolute && !event.absolute) && document.visibilityState !== 'hidden'
       if (!onSample) setDiagnostics((previous) => ({
         lastReceived: rawEvent,
@@ -167,7 +168,7 @@ export function useDeviceOrientation({ autoStart = false, requireAbsolute = fals
       window.removeEventListener('pagehide', onPageHide)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [enabled, connectionAttempt, requireAbsolute, onSample])
+  }, [enabled, connectionAttempt, requireAbsolute, requireRelative, onSample])
 
   function stop() {
     requestId.current += 1

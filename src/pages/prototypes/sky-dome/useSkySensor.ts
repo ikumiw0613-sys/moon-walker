@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { useDeviceOrientation } from '../../../features/device-orientation/useDeviceOrientation'
 import type { RawOrientationEvent } from '../../../features/device-orientation/useDeviceOrientation'
@@ -7,24 +7,35 @@ import { useNorthCalibration } from '../../../features/north-calibration/useNort
 import type { createSkyDome } from './createSkyDome'
 import { DEFAULT_SENSOR_SMOOTHING } from './skySensor'
 
-export function useSkySensor(view: RefObject<ReturnType<typeof createSkyDome>>) {
-  const [requested, setRequested] = useState(false)
+export function useSkySensor(view: RefObject<ReturnType<typeof createSkyDome>>, production = false) {
+  const [requested, setRequested] = useState(production)
   const [smoothingMs, setSmoothingMs] = useState(DEFAULT_SENSOR_SMOOTHING)
   const calibration = useNorthCalibration()
-  const onSample = useCallback((sample: RawOrientationEvent | null) => view.current?.setSensorSample(sample), [view])
+  const latestSample = useRef<RawOrientationEvent | null>(null)
+  const onSample = useCallback((sample: RawOrientationEvent | null) => {
+    if (production) latestSample.current = sample
+    view.current?.setSensorSample(sample)
+  }, [production, view])
   const { state, requestPermission, retryConnection, stop } = useDeviceOrientation({
+    autoStart: production,
     requireAbsolute: calibration.absoluteOrientation,
+    requireRelative: production && !calibration.absoluteOrientation,
     onSample,
   })
-  const enabled = requested && !['unsupported', 'denied', 'error'].includes(state.status)
-  const screenAngle = useScreenOrientationAngle({ legacyFallback: true, enabled }) ?? 0
   const correction = calibration.calibrated && !calibration.needsRecalibration ? calibration.northCorrection : null
+  const enabled = requested && (production
+    ? state.status === 'active' && correction !== null && Number.isFinite(correction)
+    : !['unsupported', 'denied', 'error'].includes(state.status))
+  const screenAngle = useScreenOrientationAngle({ legacyFallback: true, enabled }) ?? 0
 
   useEffect(() => {
     view.current?.setSensorSettings({
       enabled, screenAngle, smoothingMs, northCorrection: correction, absoluteCalibration: calibration.absoluteOrientation,
     })
-  }, [view, enabled, screenAngle, smoothingMs, correction, calibration.absoluteOrientation])
+    // Absolute events can stop while the device is still. Forward the first
+    // fresh event again once the renderer has switched from waiting to Sensor Mode.
+    if (production && enabled) view.current?.setSensorSample(latestSample.current)
+  }, [view, production, enabled, screenAngle, smoothingMs, correction, calibration.absoluteOrientation])
 
   return {
     enabled, smoothingMs, setSmoothingMs, correction, calibration, status: state.status, message: state.message, retryConnection,
@@ -34,6 +45,7 @@ export function useSkySensor(view: RefObject<ReturnType<typeof createSkyDome>>) 
     },
     drag() {
       setRequested(false)
+      latestSample.current = null
       stop()
     },
   }

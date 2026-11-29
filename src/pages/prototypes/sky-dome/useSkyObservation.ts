@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { GeolocationAccess, LocationState } from '../../../features/geolocation/types'
+import { isObservationLocation } from '../../../features/geolocation/geolocation'
 import { DEFAULT_MOON_SITE, observeMoon, parseManualObservation } from './moonObservation'
 import type { ObservationConditions } from './moonObservation'
 
@@ -25,16 +26,13 @@ export function subscribeVisibleTicks(interval: number, tick: () => void) {
   }
 }
 
-export function useSkyObservation({ state, diagnostics, requestLocation }: GeolocationAccess) {
-  const [mode, setMode] = useState<ObservationMode>('manual')
+export function useSkyObservation({ state, diagnostics, requestLocation }: GeolocationAccess, initialMode: ObservationMode = 'manual') {
+  const [mode, setMode] = useState<ObservationMode>(initialMode)
   const [manualSite, setManualSite] = useState(DEFAULT_MOON_SITE)
   const location = mode === 'live' && state.status === 'success' ? state.location : null
   const source = useMemo(() => {
     if (mode === 'manual') return parseManualObservation(manualSite)
-    if (!location || !Number.isFinite(location.latitude) || Math.abs(location.latitude) > 90
-      || !Number.isFinite(location.longitude) || Math.abs(location.longitude) > 180
-      || (location.altitude != null && !Number.isFinite(location.altitude))) return null
-    return location
+    return location && isObservationLocation(location) ? location : null
   }, [mode, location, manualSite])
   const [sample, setSample] = useState<{
     source: typeof source; conditions: ObservationConditions; computedAt: Date;

@@ -2,6 +2,12 @@ import type { UserLocation } from './types'
 
 export const GEOLOCATION_OPTIONS = { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 } as const
 
+export function isObservationLocation(location: UserLocation) {
+  return Number.isFinite(location.latitude) && Math.abs(location.latitude) <= 90
+    && Number.isFinite(location.longitude) && Math.abs(location.longitude) <= 180
+    && (location.altitude == null || Number.isFinite(location.altitude))
+}
+
 export class GeolocationRequestError extends Error {
   readonly code: number | null
 

@@ -55,7 +55,7 @@ it('hides a deferred update without requesting activation', async () => {
   expect(updates.apply).not.toHaveBeenCalled()
 })
 
-it.each(['/ar', '/calibration', '/debug'])('defers presentation on %s and shows it on a suitable screen', async path => {
+it.each(['/ar', '/observe', '/calibration', '/debug'])('defers presentation on %s and shows it on a suitable screen', async path => {
   await show(path)
   expect(container.textContent).toBe('')
   expect(updates.apply).not.toHaveBeenCalled()

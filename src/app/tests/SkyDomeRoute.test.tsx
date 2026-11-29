@@ -11,6 +11,7 @@ import { DEFAULT_MOON_LIGHTING, MOON_LIGHTING_PRESETS } from '../../pages/protot
 import { INITIAL_MOON_DISCOVERY, updateMoonDiscovery } from '../../pages/prototypes/sky-dome/moonDiscovery'
 import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS } from '../../pages/prototypes/sky-dome/moonPresentation'
 import { COLLECTION_KEY, earnedPoints, readCollection } from '../../pages/prototypes/sky-dome/lunarCollectionStore'
+import { getMagneticDeclination } from '../../shared/geo/magneticDeclination'
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(), dispose: vi.fn(), setFov: vi.fn(), reset: vi.fn(), geolocation: vi.fn(), setAppearance: vi.fn(),
@@ -75,6 +76,56 @@ async function selectObservationMode(mode: 'live' | 'manual') {
     select.dispatchEvent(new Event('change', { bubbles: true }))
   })
 }
+
+it('hands a completed production calibration to the shared sky and waits for a new matching pose', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-11-29T14:40:00Z'))
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  vi.stubGlobal('isSecureContext', true)
+  vi.stubGlobal('DeviceOrientationEvent', class extends Event {})
+  const addListener = vi.spyOn(window, 'addEventListener')
+  const removeListener = vi.spyOn(window, 'removeEventListener')
+  const location = { latitude: 35.68, longitude: 139.76, accuracy: 5, timestamp: Date.now() }
+  const requestLocation = vi.fn()
+  mocks.geolocation.mockReturnValue({ state: { status: 'success', location }, requestLocation })
+  mocks.setSensorSettings.mockClear()
+  mocks.setSensorSample.mockClear()
+  window.history.replaceState(null, '', '/calibration')
+  await showPrototype()
+
+  const initialListener = addListener.mock.calls.find(([type]) => type === 'deviceorientationabsolute')![1]
+  const declination = getMagneticDeclination(location, new Date()).magneticDeclination!
+  const sendOrientation = (absolute: boolean) => window.dispatchEvent(Object.assign(new Event(
+    absolute ? 'deviceorientationabsolute' : 'deviceorientation',
+  ), { alpha: 270, beta: 90, gamma: 0, absolute }))
+
+  await act(async () => sendOrientation(true))
+  await act(async () => vi.advanceTimersByTime(600))
+  await act(async () => vi.dynamicImportSettled())
+  expect(window.location.pathname).toBe('/observe')
+  expect(mocks.create).toHaveBeenCalledTimes(1)
+  expect(removeListener).toHaveBeenCalledWith('deviceorientationabsolute', initialListener)
+  expect(requestLocation).not.toHaveBeenCalled()
+  expect(container.querySelector('#sky-dome-preview-viewing')).toBeNull()
+  expect(mocks.setMoon).toHaveBeenLastCalledWith(expect.objectContaining({ altitude: expect.any(Number) }),
+    expect.objectContaining({ size: 'actual' }))
+  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), false, false)
+  expect(container.querySelector('#lunar-hud')?.hasAttribute('hidden')).toBe(true)
+
+  await act(async () => sendOrientation(false))
+  expect(mocks.setSensorSample).not.toHaveBeenCalled()
+  await act(async () => sendOrientation(true))
+  expect(mocks.setSensorSettings).toHaveBeenLastCalledWith(expect.objectContaining({
+    enabled: true, northCorrection: -declination, absoluteCalibration: true,
+  }))
+  expect(mocks.setSensorSample).toHaveBeenLastCalledWith(expect.objectContaining({ absolute: true }))
+  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), true, false)
+  expect(container.querySelector('#lunar-hud')?.hasAttribute('hidden')).toBe(false)
+
+  await act(async () => window.dispatchEvent(new Event('pagehide')))
+  expect(mocks.dispose).toHaveBeenCalledOnce()
+  expect(container.textContent).toContain('スマホの向きを合わせ直す')
+})
 
 it('keeps auto capture active when hiding the HUD and keeps preview out of the event count', async () => {
   await showPrototype()

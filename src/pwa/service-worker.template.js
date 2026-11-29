@@ -4,7 +4,7 @@ const CACHE_PREFIX = 'moon-walker-static-v1-'
 const CACHE_NAME = /* __MOON_WALKER_CACHE_NAME__ */ ''
 const CACHED_PATHS = new Set(PRECACHE.files.map(file => new URL(file.url, self.location.origin).pathname))
 const APP_ROUTES = new Set([
-  '/', '/index.html', '/ar', '/ar/', '/calibration', '/calibration/',
+  '/', '/index.html', '/ar', '/ar/', '/observe', '/observe/', '/calibration', '/calibration/',
   '/moon-info', '/moon-info/', '/debug', '/debug/',
 ])
 

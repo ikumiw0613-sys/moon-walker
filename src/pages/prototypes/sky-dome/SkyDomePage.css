@@ -103,6 +103,15 @@
 }
 
 .sky-dome-hud-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.sky-dome-sensor-status {
+  flex: 0 0 100%;
+  padding: 7px 10px;
+  border: 1px solid #b4cfe35c;
+  border-radius: 4px;
+  background: #080d16da;
+  pointer-events: auto;
+}
+.sky-dome-sensor-status p { margin: 2px 0 5px; color: #c0cadc; font-size: 13px; }
 .sky-dome-viewing-controls {
   flex: 0 0 100%;
   display: grid;
@@ -130,6 +139,7 @@
 .sky-dome-controls { margin-inline-start: auto; }
 
 .sky-dome-hud-actions button,
+.sky-dome-sensor-status button,
 .sky-dome-controls > summary {
   min-height: 44px;
   padding: 0 10px;

@@ -9,6 +9,8 @@
   "rewrites": [
     { "source": "/ar", "destination": "/index.html" },
     { "source": "/ar/", "destination": "/index.html" },
+    { "source": "/observe", "destination": "/index.html" },
+    { "source": "/observe/", "destination": "/index.html" },
     { "source": "/calibration", "destination": "/index.html" },
     { "source": "/calibration/", "destination": "/index.html" },
     { "source": "/moon-info", "destination": "/index.html" },
@@ -16,6 +18,8 @@
     { "source": "/debug", "destination": "/index.html" },
     { "source": "/debug/", "destination": "/index.html" },
     { "source": "/prototypes/sky-dome", "destination": "/index.html" },
-    { "source": "/prototypes/sky-dome/", "destination": "/index.html" }
+    { "source": "/prototypes/sky-dome/", "destination": "/index.html" },
+    { "source": "/prototypes/sky-dome/calibration", "destination": "/index.html" },
+    { "source": "/prototypes/sky-dome/calibration/", "destination": "/index.html" }
   ]
 }

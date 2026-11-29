@@ -68,6 +68,18 @@ it('keeps the explicit diagnosis query through calibration and returning to AR w
   expect(document.querySelector('.ar-projection-diagnostic')).not.toBeNull()
 })
 
+it('returns to legacy AR after calibrating from its fallback screen', async () => {
+  window.history.replaceState(null, '', '/ar')
+  await act(async () => root.render(<App />))
+  const prepare = container.querySelector<HTMLAnchorElement>('a[href="/calibration"]')!
+  await act(async () => prepare.click())
+  expect(window.location.pathname).toBe('/calibration')
+  expect(window.location.search).toBe('?from=ar')
+  await act(async () => container.querySelector<HTMLButtonElement>('button')!.click())
+  expect(window.location.pathname).toBe('/ar')
+  expect(window.location.search).toBe('')
+})
+
 it('only forwards known diagnostic parameters between AR and calibration', () => {
   expect(projectionDiagnosticDestination('/ar', '?arDebug=projection&arProjection=full-screen&extra=x', '/calibration'))
     .toBe('/calibration?arDebug=projection&arProjection=full-screen')

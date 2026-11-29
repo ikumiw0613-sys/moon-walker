@@ -11,8 +11,11 @@ import './CalibrationPage.css'
 
 export const CALIBRATION_COMPLETE_DISPLAY_MS = 600
 
-export function CalibrationPage({ navigate, fromSkyDome = false }: { navigate: Navigate; fromSkyDome?: boolean }) {
-  const { state, requestPermission, retryConnection, diagnostics } = useDeviceOrientation()
+export function CalibrationPage({ navigate, completionPath = '/ar' }: {
+  navigate: Navigate; completionPath?: '/ar' | '/observe' | '/prototypes/sky-dome'
+}) {
+  const production = completionPath === '/observe'
+  const { state, requestPermission, retryConnection, diagnostics } = useDeviceOrientation({ autoStart: production })
   const { saveNorthCalibration } = useNorthCalibration()
   const { now: currentTime } = useCurrentObservationTime(true, 1000)
   const { measurement, isCurrentCompletion } = useNorthCalibrationSampling(
@@ -28,10 +31,13 @@ export function CalibrationPage({ navigate, fromSkyDome = false }: { navigate: N
   useEffect(() => {
     if (!complete) return
     const timer = window.setTimeout(() => {
-      if (isCurrentCompletion() && document.visibilityState !== 'hidden') navigate('/ar')
+      if (isCurrentCompletion() && document.visibilityState !== 'hidden') {
+        if (completionPath === '/ar') navigate('/ar')
+        else navigate(completionPath, { replace: true })
+      }
     }, CALIBRATION_COMPLETE_DISPLAY_MS)
     return () => window.clearTimeout(timer)
-  }, [complete, navigate, isCurrentCompletion])
+  }, [complete, navigate, isCurrentCompletion, completionPath])
 
   return <main className={`mw-screen mw-calibration${complete ? ' is-complete' : ''}`}>
     <section className="mw-calibration-content" aria-labelledby="calibration-title">
@@ -46,7 +52,8 @@ export function CalibrationPage({ navigate, fromSkyDome = false }: { navigate: N
         {!complete && ['idle', 'denied', 'error'].includes(state.status) && <button type="button" className="mw-primary" onClick={() => void requestPermission()}>向きセンサーを許可する</button>}
         <p role="status"><span className="mw-calibration-status-dot" aria-hidden="true" />{state.status === 'active' ? measurement.message : state.message || '向きセンサーを取得中です'}</p>
         {state.status === 'active' && <progress className="mw-calibration-progress" aria-label="向きの測定" max={1} value={measurement.progress} />}
-        {fromSkyDome && <AppLink to="/prototypes/sky-dome" navigate={navigate} className="mw-secondary">3D天球に戻る</AppLink>}
+        {completionPath === '/prototypes/sky-dome' && <AppLink to="/prototypes/sky-dome" navigate={navigate} className="mw-secondary">3D天球に戻る</AppLink>}
+        {production && <AppLink to="/" navigate={navigate} className="mw-secondary">ホームへ</AppLink>}
       </div>
     </section>
   </main>

@@ -89,7 +89,9 @@ function angleText(value: number | null) {
   return value == null ? '—' : `${value.toFixed(1)}°`
 }
 
-export default function SkyDomePage({ navigate, location }: { navigate: Navigate; location: GeolocationAccess }) {
+export default function SkyDomePage({ navigate, location, production = false }: {
+  navigate: Navigate; location: GeolocationAccess; production?: boolean
+}) {
   const surface = useRef<HTMLDivElement>(null)
   const settingsPanel = useRef<HTMLDetailsElement>(null)
   const view = useRef<ReturnType<typeof createSkyDome>>(null)
@@ -132,8 +134,9 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   const [landscape, setLandscape] = useState(DEFAULT_LANDSCAPE)
   const [panoramaStatus, setPanoramaStatus] = useState<PanoramaStatus>('hidden')
   const [maxTextureSize, setMaxTextureSize] = useState<number | null>(null)
-  const observationState = useSkyObservation(location)
-  const [moonAppearance, setMoonAppearance] = useState(DEFAULT_MOON_APPEARANCE)
+  const observationState = useSkyObservation(location, production ? 'live' : 'manual')
+  const [moonAppearance, setMoonAppearance] = useState(() => production
+    ? { ...DEFAULT_MOON_APPEARANCE, size: 'actual' as const } : DEFAULT_MOON_APPEARANCE)
   const [moonStatus, setMoonStatus] = useState<MoonTextureStatus>('hidden')
   const [collection, setCollection] = useState(readCollection)
   const landscapeId = collection.collection?.landscapes.selected ?? DEFAULT_LANDSCAPE_ID
@@ -157,7 +160,7 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
     preset.style.magnitude === magnitude && Object.entries(preset.appearance)
       .every(([key, value]) => starAppearance[key as keyof StarAppearance] === value))?.[0] ?? ''
   const enhancedAppearance = distribution < DEFAULT_STAR_APPEARANCE.distribution || minimumSize > 0
-  const sensor = useSkySensor(view)
+  const sensor = useSkySensor(view, production)
   const { mode, manualSite, location: observerLocation } = observationState
   // The live celestial clock changes every ten seconds. Only the selected site
   // (or an explicit manual date) identifies a new observation.
@@ -165,11 +168,12 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
     ? [mode, manualSite.latitude, manualSite.longitude, manualSite.utc]
     : [mode, observerLocation?.latitude, observerLocation?.longitude, observerLocation?.altitude ?? 0])
   const automatic = preview === 'auto'
-  const captureScope = mode === 'live' && sensor.enabled && automatic && !error && moonAppearance.visible
+  const discoveryEnabled = automatic && (!production || sensor.enabled)
+  const captureScope = mode === 'live' && sensor.enabled && discoveryEnabled && !error && moonAppearance.visible
     && !moonAppearance.debug && moonObservation && moonObservation.altitude >= 0
     ? JSON.stringify([discoveryContext, sensor.correction, sensor.calibration.absoluteOrientation]) : null
   const startCapturePresentation = useEffectEvent((sensorCapture?: { context: string; moon: MoonObservation }) => {
-    if (!hudVisible || error || !automatic || document.hidden) return
+    if (!hudVisible || error || !discoveryEnabled || document.hidden) return
     if (presentation.phase === 'IDLE') {
       const now = new Date()
       const date = localDate(now)
@@ -182,6 +186,9 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
         : null)
     }
     dispatchPresentation({ type: 'capture' })
+  })
+  const stopProductionSensor = useEffectEvent(() => {
+    if (production) sensor.drag()
   })
   useEffect(() => {
     if (!surface.current) return
@@ -203,7 +210,10 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
       const fov = String(readout.fov)
       if (fovInput.current && fovInput.current.value !== fov) fovInput.current.value = fov
       if (fovLabel.current && fovLabel.current.value !== degrees(readout.fov)) fovLabel.current.value = degrees(readout.fov)
-    }, lost => setError(lost ? 'lost' : null), setPanoramaStatus, setMoonStatus, (next, sensorCapture) => {
+    }, lost => {
+      setError(lost ? 'lost' : null)
+      if (lost) stopProductionSensor()
+    }, setPanoramaStatus, setMoonStatus, (next, sensorCapture) => {
       const previous = discoveryState.current
       discoveryState.current = next
       if (previous.phase !== next.phase) {
@@ -221,7 +231,10 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
       writeText(discoveryCount.current, String(next.finds))
     })
     if (view.current) setMaxTextureSize(view.current.maxTextureSize)
-    else setError('unsupported')
+    else {
+      setError('unsupported')
+      stopProductionSensor()
+    }
     return () => {
       view.current?.dispose()
       view.current = null
@@ -249,8 +262,8 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   }
 
   useEffect(() => {
-    view.current?.setDiscoveryContext(discoveryContext, automatic, viewing)
-  }, [discoveryContext, automatic, viewing])
+    view.current?.setDiscoveryContext(discoveryContext, discoveryEnabled, viewing)
+  }, [discoveryContext, discoveryEnabled, viewing])
 
   useEffect(() => {
     dispatchPresentation({ type: 'cancel' })
@@ -327,8 +340,9 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   }, [animating, viewing, viewingMagnification])
 
   const showsPanorama = comparison !== 'B' && panorama.visible
-  const hudEnabled = hudVisible && !error
-  const showHud = viewing ? presentation.showHud && !error : hudEnabled
+  const hudAvailable = !error && (!production || sensor.enabled)
+  const hudEnabled = hudVisible && hudAvailable
+  const showHud = viewing ? presentation.showHud && hudAvailable : hudEnabled
   const hudPhase = preview === 'auto' ? phase : preview
   useEffect(() => {
     view.current?.setHudGuidance(showHud && !viewing && hudPhase === 'SEARCHING')
@@ -366,7 +380,9 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
       {comparison === 'A' && <p>比較モード A の恒星と天の川には固定の配置を使用します。</p>}
       {landscape.terrain && <p>表示中の風景は演出用です。実際の観測地点の地形は反映していません。</p>}
       {atmosphere.enabled && <p>大気は観賞用の表現です。実際の天候や昼夜は反映していません。</p>}
-      {!error && <p className="sky-dome-instruction">{sensor.enabled ? '端末を向けて星空を見渡す' : 'ドラッグして星空を見渡す'}</p>}
+      {!error && (sensor.enabled || !production) && <p className="sky-dome-instruction">
+        {sensor.enabled ? '端末を向けて星空を見渡す' : 'ドラッグして星空を見渡す'}
+      </p>}
       {!error && panoramaStatus === 'ready' && (
         <p className="sky-dome-credit">
           <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noreferrer">ESO/S. Brunier</a>
@@ -395,7 +411,7 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   )
 
   return (
-    <main className="sky-dome-page" data-presentation={presentation.phase}>
+    <main className="sky-dome-page" data-presentation={presentation.phase} aria-label={production ? '3D天体観測' : undefined}>
       <div ref={surface} className="sky-dome-surface" aria-hidden="true" />
       <LunarHud visible={showHud} phase={hudPhase} preview={!automatic} progressArc={progressArc}
         animating={animating} viewing={viewing}
@@ -404,8 +420,8 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
       {!hudEnabled && !viewing && (
         <header className="sky-dome-header">
           <div>
-            <h1>3D天球</h1>
-            {skyDescription}
+            <h1>{production ? '3D天体観測' : '3D天球'}</h1>
+            {!production && skyDescription}
           </div>
           <AppLink to="/" navigate={navigate} className="sky-dome-home">ホームへ</AppLink>
         </header>
@@ -416,9 +432,18 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
           <p>{error === 'unsupported'
             ? 'WebGL 2に対応したブラウザで開き、グラフィックアクセラレーションの設定を確認してください。'
             : '描画が中断されました。復帰しない場合は、ページを開き直してください。'}</p>
+          {production && <AppLink to="/ar" navigate={navigate} className="sky-dome-home">従来の月の案内を開く</AppLink>}
         </section>
       ) : (
         <div className="sky-dome-dock">
+          {production && !sensor.enabled && (
+            <section className="sky-dome-sensor-status" aria-label="向きセンサー">
+              <p role="status">{sensor.message}</p>
+              {sensor.status === 'unavailable' && <button type="button" onClick={sensor.retryConnection}>向きセンサーに再接続</button>}
+              {['idle', 'denied', 'error'].includes(sensor.status) &&
+                <button type="button" onClick={sensor.start}>向きセンサーを許可する</button>}
+            </section>
+          )}
           {viewing && (
             <section className="sky-dome-viewing-controls" aria-label="月の観賞">
               <label htmlFor="sky-dome-viewing-scale">{presentation.source === 'preview' ? '観賞プレビューの月倍率' : '観賞用の月倍率'}</label>
@@ -453,7 +478,19 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
               setCollectionOpen(true)
             }}>観測記録</button>
           </div>
-          <details className="sky-dome-controls" ref={settingsPanel}>
+          {production ? (
+            <details className="sky-dome-controls" ref={settingsPanel}>
+              <summary>メニュー</summary>
+              <div className="sky-dome-settings">
+                <nav className="sky-dome-hud-actions" aria-label="観測メニュー">
+                  <AppLink to="/calibration" navigate={navigate} className="sky-dome-home">向きを調整</AppLink>
+                  <AppLink to="/moon-info" navigate={navigate} className="sky-dome-home">月の情報</AppLink>
+                  <AppLink to="/" navigate={navigate} className="sky-dome-home">ホームへ</AppLink>
+                </nav>
+                <div className="sky-dome-settings-about">{skyDescription}</div>
+              </div>
+            </details>
+          ) : <details className="sky-dome-controls" ref={settingsPanel}>
             <summary>視点・描画設定</summary>
             <div className="sky-dome-settings">
               <dl className="sky-dome-readout">
@@ -710,7 +747,7 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
                 </div>
               )}
             </div>
-          </details>
+          </details>}
         </div>
       )}
       {error && <button className="sky-dome-home lunar-error-collection" type="button" aria-haspopup="dialog"
