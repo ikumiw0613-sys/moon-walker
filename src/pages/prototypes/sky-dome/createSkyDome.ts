@@ -7,8 +7,10 @@ import { createAtmosphereUniforms, updateAtmosphereUniforms } from './skyAtmosph
 import type { SkyAtmosphereSettings } from './skyAtmosphere'
 import { createSkyPanorama } from './skyPanorama'
 import type { PanoramaStatus } from './skyPanorama'
-import { createSkyLandscape, DEFAULT_LANDSCAPE } from './skyLandscape'
+import { createOceanLandscape, createSkyLandscape, DEFAULT_LANDSCAPE } from './skyLandscape'
+import { createSkyClouds } from './skyClouds'
 import type { LandscapeSettings } from './skyLandscape'
+import type { LandscapeId } from './landscapeDefinitions'
 import { loadStarCatalog } from './starCatalog'
 import type { CatalogStatus, MagnitudeLimit } from './starCatalog'
 import { DEMO_HORIZON_FROM_EQUATORIAL } from './starCoordinates'
@@ -64,7 +66,8 @@ export type SkyDomeReadout = {
 
 export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDomeReadout) => void,
   onContextChange: (lost: boolean) => void, onPanoramaStatus: (status: PanoramaStatus) => void,
-  onMoonStatus: (status: MoonTextureStatus) => void, onDiscovery: (state: MoonDiscovery) => void) {
+  onMoonStatus: (status: MoonTextureStatus) => void,
+  onDiscovery: (state: MoonDiscovery, capture?: { context: string; moon: MoonObservation }) => void) {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', { alpha: false, antialias: false })
   if (!context) return null
@@ -90,6 +93,8 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   const { maxTextureSize } = renderer.capabilities
   const panorama = createSkyPanorama(points, renderer.capabilities, onPanoramaStatus, requestRender, atmosphere)
   const landscape = createSkyLandscape(atmosphere)
+  let ocean: ReturnType<typeof createOceanLandscape> | null = null
+  let clouds: ReturnType<typeof createSkyClouds> | null = null
   landscape.update(DEFAULT_LANDSCAPE)
   panorama.setLandscapeVisible(DEFAULT_LANDSCAPE.terrain)
   const moon = createSkyMoon(maxTextureSize, onMoonStatus, requestRender)
@@ -190,7 +195,8 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   function publishDiscovery(next: MoonDiscovery) {
     if (next === discovery) return
     discovery = next
-    onDiscovery(next)
+    onDiscovery(next, next.phase === 'FOUND' && sensor.enabled && moonObservation
+      ? { context: discoveryContext, moon: moonObservation } : undefined)
   }
 
   function advanceDiscovery(at: number) {
@@ -249,7 +255,8 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
     const sensorRunning = sensor.advance(at, camera.quaternion)
     // The opaque panorama covers the viewport when visible.
     renderer.autoClearColor = !panorama.mesh.visible
-    renderer.autoClearDepth = points.visible || landscape.group.visible || moon.mesh.visible
+    renderer.autoClearDepth = points.visible || landscape.group.visible || ocean?.mesh.visible === true
+      || moon.mesh.visible || clouds?.mesh.visible === true
     renderer.render(scene, camera)
     if (drag || sensorRunning) {
       if (sampleStart === null || lastMeasuredFrame === null || (!sensorRunning && at - lastMeasuredFrame > 250)) {
@@ -442,6 +449,8 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
         && Number.isFinite(observation.azimuth) && Number.isFinite(observation.altitude)
         && Number.isFinite(observation.angularRadius) && observation.angularRadius > 0
       moonEnabled = appearance.visible
+      ocean?.setMoon(validMoon && moonEnabled ? observation : null)
+      clouds?.setMoon(validMoon && moonEnabled ? observation : null)
       explorationMagnification = moonSizeFactor(appearance)
       skyRotation = observation?.skyRotation ?? DEMO_HORIZON_FROM_EQUATORIAL
       if (catalog && points.geometry === catalog.geometry) points.quaternion.copy(skyRotation)
@@ -492,9 +501,27 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
     },
     retryMoon: moon.retry,
     retryPanorama: panorama.retry,
-    setLandscape(settings: LandscapeSettings) {
-      landscape.update(settings)
+    setLandscape(settings: LandscapeSettings, id: LandscapeId) {
+      if (id === 'ocean') {
+        landscape.group.visible = false
+        if (!ocean && settings.terrain) {
+          ocean = createOceanLandscape(atmosphere)
+          ocean.setMoon(validMoon && moonEnabled ? moonObservation : null)
+          scene.add(ocean.mesh)
+        }
+        ocean?.update(settings)
+      } else {
+        if (ocean) ocean.mesh.visible = false
+        landscape.update(settings)
+      }
       panorama.setLandscapeVisible(settings.terrain)
+      const opacity = settings.clouds ? settings.cloudDensity * (id === 'ocean' ? 0.35 : 0.24) : 0
+      if (opacity > 0 && !clouds) {
+        clouds = createSkyClouds()
+        clouds.setMoon(validMoon && moonEnabled ? moonObservation : null)
+        scene.add(clouds.mesh)
+      }
+      clouds?.setOpacity(opacity)
       requestRender()
     },
     setAtmosphere(settings: SkyAtmosphereSettings) {
@@ -525,6 +552,8 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       suspendInput()
       panorama.dispose()
       landscape.dispose()
+      ocean?.dispose()
+      clouds?.dispose()
       moon.dispose()
       geometry.dispose()
       catalog?.geometry.dispose()

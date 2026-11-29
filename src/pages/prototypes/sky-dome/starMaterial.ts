@@ -27,18 +27,32 @@ export const DEFAULT_STAR_APPEARANCE: StarAppearance = {
   colorEnabled: true,
 }
 
+export const ENHANCED_STAR_APPEARANCE: StarAppearance = {
+  brightness: 2.5,
+  maxSize: 6,
+  minimumSize: 1.8,
+  glow: 1.3,
+  distribution: 0.30,
+  colorStrength: 0.69,
+  haloStrength: 0.30,
+  haloWidth: 0.85,
+  colorEnabled: true,
+}
+
 export type CatalogSkyStyle = Pick<StarAppearance, 'distribution' | 'minimumSize'> & { magnitude: MagnitudeLimit }
 
 export const CATALOG_SKY_PRESETS = {
   natural: {
     name: 'Natural Sky',
+    appearance: DEFAULT_STAR_APPEARANCE,
     style: { distribution: DEFAULT_STAR_APPEARANCE.distribution, minimumSize: DEFAULT_STAR_APPEARANCE.minimumSize, magnitude: 6 },
   },
   enhanced: {
     name: 'Enhanced Sky',
-    style: { distribution: 0.32, minimumSize: 1.85, magnitude: 8 },
+    appearance: ENHANCED_STAR_APPEARANCE,
+    style: { distribution: ENHANCED_STAR_APPEARANCE.distribution, minimumSize: ENHANCED_STAR_APPEARANCE.minimumSize, magnitude: 8 },
   },
-} as const satisfies Record<string, { name: string; style: CatalogSkyStyle }>
+} as const satisfies Record<string, { name: string; appearance: StarAppearance; style: CatalogSkyStyle }>
 
 const vertexShader = /* glsl */ `
   attribute float aBrightness;

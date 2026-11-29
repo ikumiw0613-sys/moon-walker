@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { MoonPhase } from 'astronomy-engine'
 import { AppLink } from '../../../app/navigation/AppNavigation'
 import type { Navigate } from '../../../app/navigation/AppNavigation'
 import type { GeolocationAccess } from '../../../features/geolocation/types'
@@ -11,12 +12,12 @@ import { SkyAtmosphereControls } from './SkyAtmosphereControls'
 import { DEFAULT_PANORAMA_SETTINGS } from './skyPanorama'
 import type { PanoramaResolution, PanoramaStatus } from './skyPanorama'
 import type { CatalogStatus, MagnitudeLimit } from './starCatalog'
-import { CATALOG_SKY_PRESETS, DEFAULT_STAR_APPEARANCE } from './starMaterial'
-import type { CatalogSkyStyle } from './starMaterial'
+import { CATALOG_SKY_PRESETS, DEFAULT_STAR_APPEARANCE, ENHANCED_STAR_APPEARANCE } from './starMaterial'
+import type { CatalogSkyStyle, StarAppearance } from './starMaterial'
 import { SkyMoonControls } from './SkyMoonControls'
 import { DEFAULT_MOON_APPEARANCE } from './moonObservation'
 import { SkyObservationControls } from './SkyObservationControls'
-import { useSkyObservation } from './useSkyObservation'
+import { subscribeVisibleTicks, useSkyObservation } from './useSkyObservation'
 import { useSkySensor } from './useSkySensor'
 import type { MoonTextureStatus } from './skyMoon'
 import { moonSizeFactor } from './skyMoon'
@@ -25,6 +26,11 @@ import { discoveryReasons, INITIAL_MOON_DISCOVERY, moonDiscoveryProgress } from 
 import type { DiscoveryPhase, MoonDiscovery } from './moonDiscovery'
 import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS, INITIAL_MOON_PRESENTATION,
   updateMoonPresentation, viewingMoonMagnification } from './moonPresentation'
+import { LunarCollectionDialog, ObservationStampControl } from './LunarCollection'
+import { addObservation, localDate, localObservationTime, OBSERVATION_POINTS, readCollection, subscribeCollection } from './lunarCollectionStore'
+import type { LunarRecord } from './lunarCollectionStore'
+import { DEFAULT_LANDSCAPE_ID } from './landscapeDefinitions'
+import type { MoonObservation } from './moonObservation'
 import './SkyDomePage.css'
 
 const appearanceControls = [
@@ -65,6 +71,11 @@ const comparisons = {
 type Comparison = keyof typeof comparisons
 const INITIAL_COMPARISON: Comparison = 'D'
 const INITIAL_CATALOG_STYLE = CATALOG_SKY_PRESETS.enhanced.style
+const INITIAL_STAR_APPEARANCE: StarAppearance = {
+  ...ENHANCED_STAR_APPEARANCE,
+  distribution: DEFAULT_STAR_APPEARANCE.distribution,
+  minimumSize: DEFAULT_STAR_APPEARANCE.minimumSize,
+}
 
 function writeText(element: HTMLElement | null, value: string) {
   if (element && element.textContent !== value) element.textContent = value
@@ -112,7 +123,7 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   const [phase, setPhase] = useState<DiscoveryPhase>('SEARCHING')
   const [preview, setPreview] = useState<'auto' | 'SEARCHING' | 'FOUND'>('auto')
   const [presentation, dispatchPresentation] = useReducer(updateMoonPresentation, INITIAL_MOON_PRESENTATION)
-  const [appearance, setAppearance] = useState(DEFAULT_STAR_APPEARANCE)
+  const [appearance, setAppearance] = useState(INITIAL_STAR_APPEARANCE)
   const [panorama, setPanorama] = useState(DEFAULT_PANORAMA_SETTINGS)
   const [comparison, setComparison] = useState<Comparison>(INITIAL_COMPARISON)
   const [catalogStyle, setCatalogStyle] = useState<CatalogSkyStyle>(INITIAL_CATALOG_STYLE)
@@ -124,6 +135,13 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   const observationState = useSkyObservation(location)
   const [moonAppearance, setMoonAppearance] = useState(DEFAULT_MOON_APPEARANCE)
   const [moonStatus, setMoonStatus] = useState<MoonTextureStatus>('hidden')
+  const [collection, setCollection] = useState(readCollection)
+  const landscapeId = collection.collection?.landscapes.selected ?? DEFAULT_LANDSCAPE_ID
+  const [collectionOpen, setCollectionOpen] = useState(false)
+  const [today, setToday] = useState(() => localDate(new Date()))
+  const [capture, setCapture] = useState<{ scope: string; record: LunarRecord } | null>(null)
+  const activeRecord = useRef<LunarRecord | null>(null)
+  const refreshCollection = useCallback(() => setCollection(readCollection()), [])
   const moonObservation = observationState.sample?.observation ?? null
   const viewing = presentation.phase === 'VIEWING'
   const animating = presentation.phase === 'DISCOVERY_ANIMATION'
@@ -131,13 +149,40 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   const viewingMagnification = presentation.magnification ?? viewingTarget
   const usesCatalog = comparison === 'B' || comparison === 'D'
   const { magnitude, distribution, minimumSize } = catalogStyle
-  const selectedPreset = Object.entries(CATALOG_SKY_PRESETS).find(([, { style }]) =>
-    style.magnitude === magnitude && style.distribution === distribution && style.minimumSize === minimumSize)?.[0] ?? ''
+  const starAppearance = useMemo(
+    () => usesCatalog ? { ...appearance, distribution, minimumSize } : appearance,
+    [appearance, usesCatalog, distribution, minimumSize],
+  )
+  const selectedPreset = Object.entries(CATALOG_SKY_PRESETS).find(([, preset]) =>
+    preset.style.magnitude === magnitude && Object.entries(preset.appearance)
+      .every(([key, value]) => starAppearance[key as keyof StarAppearance] === value))?.[0] ?? ''
   const enhancedAppearance = distribution < DEFAULT_STAR_APPEARANCE.distribution || minimumSize > 0
-  const startCapturePresentation = useEffectEvent(() => {
-    if (hudVisible && !error && preview === 'auto' && !document.hidden) dispatchPresentation({ type: 'capture' })
+  const sensor = useSkySensor(view)
+  const { mode, manualSite, location: observerLocation } = observationState
+  // The live celestial clock changes every ten seconds. Only the selected site
+  // (or an explicit manual date) identifies a new observation.
+  const discoveryContext = JSON.stringify(mode === 'manual'
+    ? [mode, manualSite.latitude, manualSite.longitude, manualSite.utc]
+    : [mode, observerLocation?.latitude, observerLocation?.longitude, observerLocation?.altitude ?? 0])
+  const automatic = preview === 'auto'
+  const captureScope = mode === 'live' && sensor.enabled && automatic && !error && moonAppearance.visible
+    && !moonAppearance.debug && moonObservation && moonObservation.altitude >= 0
+    ? JSON.stringify([discoveryContext, sensor.correction, sensor.calibration.absoluteOrientation]) : null
+  const startCapturePresentation = useEffectEvent((sensorCapture?: { context: string; moon: MoonObservation }) => {
+    if (!hudVisible || error || !automatic || document.hidden) return
+    if (presentation.phase === 'IDLE') {
+      const now = new Date()
+      const date = localDate(now)
+      const sample = observationState.sample
+      setToday(date)
+      setCapture(captureScope && sample && localDate(sample.computedAt) === date
+        && sensorCapture?.context === discoveryContext && sensorCapture.moon === sample.observation
+        ? { scope: captureScope, record: { date, observedAt: localObservationTime(now),
+          fraction: sample.observation.fraction, phaseDegrees: MoonPhase(sample.conditions.date), points: OBSERVATION_POINTS } }
+        : null)
+    }
+    dispatchPresentation({ type: 'capture' })
   })
-
   useEffect(() => {
     if (!surface.current) return
     view.current = createSkyDome(surface.current, readout => {
@@ -158,12 +203,12 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
       const fov = String(readout.fov)
       if (fovInput.current && fovInput.current.value !== fov) fovInput.current.value = fov
       if (fovLabel.current && fovLabel.current.value !== degrees(readout.fov)) fovLabel.current.value = degrees(readout.fov)
-    }, lost => setError(lost ? 'lost' : null), setPanoramaStatus, setMoonStatus, next => {
+    }, lost => setError(lost ? 'lost' : null), setPanoramaStatus, setMoonStatus, (next, sensorCapture) => {
       const previous = discoveryState.current
       discoveryState.current = next
       if (previous.phase !== next.phase) {
         setPhase(next.phase)
-        if (previous.phase === 'ACQUIRING' && next.phase === 'FOUND' && next.finds > previous.finds) startCapturePresentation()
+        if (previous.phase === 'ACQUIRING' && next.phase === 'FOUND' && next.finds > previous.finds) startCapturePresentation(sensorCapture)
         if (previous.phase === 'FOUND') dispatchPresentation({ type: 'release' })
       }
       const percent = moonDiscoveryProgress(next)
@@ -182,14 +227,27 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
       view.current = null
     }
   }, [])
-  const sensor = useSkySensor(view)
-  const { mode, manualSite, location: observerLocation } = observationState
-  // The live celestial clock changes every ten seconds. Only the selected site
-  // (or an explicit manual date) identifies a new observation.
-  const discoveryContext = JSON.stringify(mode === 'manual'
-    ? [mode, manualSite.latitude, manualSite.longitude, manualSite.utc]
-    : [mode, observerLocation?.latitude, observerLocation?.longitude, observerLocation?.altitude ?? 0])
-  const automatic = preview === 'auto'
+  const record = viewing && presentation.source === 'capture' && capture?.scope === captureScope
+    && capture.record.date === today ? capture.record : null
+
+  useLayoutEffect(() => {
+    activeRecord.current = record
+    return () => { activeRecord.current = null }
+  }, [record])
+  if (capture && (capture.scope !== captureScope || capture.record.date !== today || presentation.phase === 'IDLE')) {
+    setCapture(null)
+  }
+  useEffect(() => subscribeVisibleTicks(1000, () => setToday(localDate(new Date()))), [])
+  useEffect(() => subscribeCollection(refreshCollection), [refreshCollection])
+
+  async function registerObservation(record: LunarRecord) {
+    try {
+      return await addObservation(record, () => activeRecord.current === record)
+    } finally {
+      refreshCollection()
+    }
+  }
+
   useEffect(() => {
     view.current?.setDiscoveryContext(discoveryContext, automatic, viewing)
   }, [discoveryContext, automatic, viewing])
@@ -239,8 +297,8 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   }, [animating, presentation.animationCount, viewingTarget])
 
   useEffect(() => {
-    view.current?.setAppearance(usesCatalog ? { ...appearance, distribution, minimumSize } : appearance)
-  }, [appearance, usesCatalog, distribution, minimumSize])
+    view.current?.setAppearance(starAppearance)
+  }, [starAppearance])
 
   useEffect(() => {
     view.current?.setPanorama(comparison === 'A' ? panorama : {
@@ -257,8 +315,8 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   }, [atmosphere])
 
   useEffect(() => {
-    view.current?.setLandscape(landscape)
-  }, [landscape])
+    view.current?.setLandscape(landscape, landscapeId)
+  }, [landscape, landscapeId])
 
   useEffect(() => {
     view.current?.setMoon(moonObservation, moonAppearance)
@@ -283,6 +341,22 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
     if (settingsPanel.current) settingsPanel.current.open = false
   }
 
+  function exportDrawingSettings() {
+    const json = JSON.stringify({
+      comparison, starAppearance, catalogStyle, panorama, atmosphere,
+      landscape: { id: landscapeId, ...landscape },
+      moonAppearance, viewingMagnification,
+    }, null, 2)
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'moon-walker-drawing-settings.json'
+    document.body.append(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  }
+
   const skyDescription = (
     <div>
       {observationState.mode === 'live'
@@ -290,7 +364,7 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
           : '現在地の取得まで、参照用の固定天球を表示します。'}</p>
         : <p>手動で指定した日時・地点の検証用の空です。</p>}
       {comparison === 'A' && <p>比較モード A の恒星と天の川には固定の配置を使用します。</p>}
-      {landscape.terrain && <p>山と街明かりは演出用の仮想風景です。現在地の地形は反映していません。</p>}
+      {landscape.terrain && <p>表示中の風景は演出用です。実際の観測地点の地形は反映していません。</p>}
       {atmosphere.enabled && <p>大気は観賞用の表現です。実際の天候や昼夜は反映していません。</p>}
       {!error && <p className="sky-dome-instruction">{sensor.enabled ? '端末を向けて星空を見渡す' : 'ドラッグして星空を見渡す'}</p>}
       {!error && panoramaStatus === 'ready' && (
@@ -352,6 +426,9 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
               <input id="sky-dome-viewing-scale" type="range" min={1} max={viewingTarget} step={0.1}
                 value={viewingMagnification} aria-valuetext={`実寸の${viewingMagnification.toFixed(1)}倍`}
                 onInput={event => dispatchPresentation({ type: 'magnify', value: event.currentTarget.valueAsNumber })} />
+              <ObservationStampControl key={record?.observedAt ?? today} record={record} register={registerObservation}
+                recorded={collection.collection?.observations.some(item => item.date === today) ?? false}
+                storageError={collection.error} />
             </section>
           )}
           <div className="sky-dome-hud-actions">
@@ -370,6 +447,11 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
                 dispatchPresentation({ type: 'cancel' })
               }}>探索に戻る</button>
             )}
+            <button type="button" aria-haspopup="dialog" onClick={() => {
+              if (settingsPanel.current) settingsPanel.current.open = false
+              refreshCollection()
+              setCollectionOpen(true)
+            }}>観測記録</button>
           </div>
           <details className="sky-dome-controls" ref={settingsPanel}>
             <summary>視点・描画設定</summary>
@@ -472,7 +554,12 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
                     <select id="sky-dome-star-preset" value={selectedPreset} aria-describedby="sky-dome-star-preset-help"
                       onChange={event => {
                         const preset = CATALOG_SKY_PRESETS[event.currentTarget.value as keyof typeof CATALOG_SKY_PRESETS]
-                        if (preset) setCatalogStyle(preset.style)
+                        if (preset) {
+                          setAppearance(current => ({
+                            ...preset.appearance, distribution: current.distribution, minimumSize: current.minimumSize,
+                          }))
+                          setCatalogStyle(preset.style)
+                        }
                       }}>
                       <option value="" disabled>カスタム</option>
                       {Object.entries(CATALOG_SKY_PRESETS).map(([key, preset]) => <option key={key} value={key}>{preset.name}</option>)}
@@ -520,7 +607,7 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
                 view.current?.reset()
                 setMoonAppearance(current => current.roll === 0 ? current : { ...current, roll: 0 })
               }}>視点をリセット</button>
-              <SkyLandscapeControls settings={landscape} onChange={setLandscape} />
+              <SkyLandscapeControls settings={landscape} id={landscapeId} onChange={setLandscape} />
               <details className="sky-dome-appearance">
                 <summary>天の川の見え方を調整</summary>
                 <label className="sky-dome-color-toggle">
@@ -604,9 +691,10 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
                   </div>
                 )}
               </details>
+              <button type="button" onClick={exportDrawingSettings}>描画設定のJSONを保存</button>
               <button type="button" onClick={() => {
                 setPanorama(DEFAULT_PANORAMA_SETTINGS)
-                setAppearance(DEFAULT_STAR_APPEARANCE)
+                setAppearance(INITIAL_STAR_APPEARANCE)
                 setAtmosphere(DEFAULT_ATMOSPHERE_SETTINGS)
                 setLandscape(DEFAULT_LANDSCAPE)
                 setComparison(INITIAL_COMPARISON)
@@ -625,6 +713,10 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
           </details>
         </div>
       )}
+      {error && <button className="sky-dome-home lunar-error-collection" type="button" aria-haspopup="dialog"
+        onClick={() => { refreshCollection(); setCollectionOpen(true) }}>観測記録</button>}
+      {collectionOpen && <LunarCollectionDialog today={today} snapshot={collection} refresh={refreshCollection}
+        close={() => setCollectionOpen(false)} />}
     </main>
   )
 }

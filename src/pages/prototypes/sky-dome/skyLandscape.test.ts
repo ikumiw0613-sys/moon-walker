@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { Points, Raycaster, Vector3 } from 'three'
 import { createAtmosphereUniforms } from './skyAtmosphere'
-import { createRidge, createSkyLandscape, DEFAULT_LANDSCAPE } from './skyLandscape'
+import { createOceanLandscape, createRidge, createSkyLandscape, DEFAULT_LANDSCAPE } from './skyLandscape'
 
 it('generates repeatable, smooth, bounded ridgelines through the 360-degree seam', () => {
   const sample = createRidge(123, 6.4)
@@ -43,4 +43,49 @@ it('blocks rays below the horizon at every azimuth, including the nadir', () => 
   expect(visible).toBeGreaterThan(0)
   expect(hidden).toBeGreaterThan(0)
   landscape.dispose()
+})
+
+it('places the ocean surface below the horizon at every azimuth and disposes its resources', () => {
+  const ocean = createOceanLandscape(createAtmosphereUniforms())
+  const origin = new Vector3()
+  for (let degrees = 0; degrees < 360; degrees += 15) {
+    const theta = degrees * Math.PI / 180
+    for (const altitude of [-0.01, -0.5, -5, 0.01, 0.5]) {
+      const direction = new Vector3(Math.sin(theta), altitude, -Math.cos(theta)).normalize()
+      const hits = new Raycaster(origin, direction).intersectObject(ocean.mesh)
+      expect(hits.length > 0).toBe(altitude < 0)
+    }
+  }
+  expect(new Raycaster(origin, new Vector3(0, -1, 0)).intersectObject(ocean.mesh)).not.toHaveLength(0)
+  ocean.update({ ...DEFAULT_LANDSCAPE, terrain: false })
+  expect(ocean.mesh.visible).toBe(false)
+  const disposed: string[] = []
+  ocean.mesh.geometry.addEventListener('dispose', () => disposed.push('geometry'))
+  ocean.mesh.material.addEventListener('dispose', () => disposed.push('material'))
+  ocean.dispose()
+  expect(disposed).toEqual(['geometry', 'material'])
+})
+
+it('uses the lunar bearing and altitude for moonlight and scales it with illumination', () => {
+  const ocean = createOceanLandscape(createAtmosphereUniforms())
+  const light = ocean.mesh.material.uniforms.uMoonlight.value
+  const moon = { azimuth: 90, altitude: 30, fraction: 1 }
+  ocean.setMoon(moon)
+  expect(light.x).toBeCloseTo(-1)
+  expect(light.y).toBeCloseTo(0)
+  expect(light.z).toBeCloseTo(0.5)
+  const full = light.w
+  ocean.setMoon({ ...moon, azimuth: 270, altitude: 60, fraction: 0.5 })
+  expect(light.x).toBeCloseTo(1)
+  expect(light.z).toBeCloseTo(Math.sqrt(3) / 2)
+  const quarter = light.w
+  ocean.setMoon({ ...moon, fraction: 0.1 })
+  expect(light.w).toBeGreaterThan(0)
+  expect(light.w).toBeLessThan(quarter)
+  expect(quarter).toBeLessThan(full)
+  for (const invisible of [null, { ...moon, altitude: -0.01 }, { ...moon, altitude: 0 }, { ...moon, fraction: 0 }]) {
+    ocean.setMoon(invisible)
+    expect(light.w).toBe(0)
+  }
+  ocean.dispose()
 })

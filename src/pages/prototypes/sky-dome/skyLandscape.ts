@@ -1,10 +1,12 @@
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, Points, ShaderMaterial } from 'three'
+import { BackSide, BufferAttribute, BufferGeometry, Color, Group, MathUtils, Mesh, Points, ShaderMaterial, SphereGeometry, Vector4 } from 'three'
+import type { MoonObservation } from './moonObservation'
 import type { AtmosphereUniforms } from './skyAtmosphere'
 import { createSeededRandom } from './starPositions'
 
 export const DEFAULT_LANDSCAPE = {
   terrain: true, height: 1, brightness: 1, haze: 0.6,
   lights: true, density: 0.7, lightBrightness: 0.75,
+  clouds: true, cloudDensity: 0.68,
 }
 
 export type LandscapeSettings = typeof DEFAULT_LANDSCAPE
@@ -13,9 +15,9 @@ const TAU = 2 * Math.PI
 const SEGMENTS = 768
 const RIDGE_WEIGHTS = [0.43, 0.30, 0.19, 0.08] as const
 const PROFILES = [
-  { radius: 26, max: 3.3, seed: 0x76ec8a91, color: 0x080c13, mist: 0.012 },
-  { radius: 43, max: 4.8, seed: 0x9c3820a1, color: 0x111925, mist: 0.09 },
-  { radius: 68, max: 6.4, seed: 0x9b702afd, color: 0x1b2534, mist: 0.22 },
+  { radius: 26, max: 3.3, seed: 0x76ec8a91, color: 0x0a1322, mist: 0.012 },
+  { radius: 43, max: 4.8, seed: 0x9c3820a1, color: 0x152139, mist: 0.09 },
+  { radius: 68, max: 6.4, seed: 0x9b702afd, color: 0x223047, mist: 0.22 },
 ] as const
 
 export function createRidge(seed: number, maximum: number) {
@@ -173,6 +175,101 @@ export function createSkyLandscape(atmosphere: AtmosphereUniforms) {
         object.geometry.dispose()
         object.material.dispose()
       }
+    },
+  }
+}
+
+export function createOceanLandscape(atmosphere: AtmosphereUniforms) {
+  // The camera rotates at the origin. An inward-facing lower hemisphere covers
+  // every downward ray while keeping the waterline at zero altitude.
+  const geometry = new SphereGeometry(24, 64, 8, 0, TAU, Math.PI / 2, Math.PI / 2)
+  // West/north unit vector, sine of lunar altitude, and reflection intensity.
+  const moonlight = new Vector4(0, 0, 0, 0)
+  const material = new ShaderMaterial({
+    side: BackSide,
+    toneMapped: false,
+    uniforms: {
+      uDeep: { value: new Color(0x091625) }, uFarWater: { value: new Color(0x16374e) },
+      uMoonlight: { value: moonlight },
+      uBrightness: { value: 1 }, uHaze: { value: 0.6 },
+      uHorizonLight: atmosphere.uHorizonLight, uWarmLight: atmosphere.uWarmLight,
+      uAtmosphereEnabled: atmosphere.uAtmosphereEnabled,
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vPosition;
+      void main() {
+        vPosition = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vPosition;
+      uniform vec3 uDeep, uFarWater, uHorizonLight, uWarmLight;
+      uniform vec4 uMoonlight;
+      uniform float uBrightness, uHaze;
+      uniform bool uAtmosphereEnabled;
+      void main() {
+        vec3 direction = normalize(vPosition);
+        float depth = max(0.0, -direction.y);
+        // Perspective compresses the crests toward the horizon. Two crossed
+        // swells warp the spacing and break each crest into shorter packets.
+        float band = 30.0 * log2(1.0 + 24.0 * depth);
+        float swell = sin(band * 0.27 + dot(direction.xz, vec2(36.0, 23.0)));
+        float cross = sin(band * 0.19 + dot(direction.xz, vec2(-52.0, 39.0)));
+        float phase = band + 2.8 * swell + 1.6 * cross;
+        float finePhase = band * 2.16 + dot(direction.xz, vec2(122.0, -105.0)) + 2.0 * swell - 1.65 * cross;
+        float broad = sin(phase) * (1.0 - smoothstep(0.7, 2.1, fwidth(phase)));
+        float fine = sin(finePhase) * (1.0 - smoothstep(0.65, 1.85, fwidth(finePhase)));
+        float waves = broad * (0.37 + 0.15 * cross) + fine * (0.41 + 0.14 * swell);
+        float distanceShade = 1.0 - smoothstep(0.0, 0.47, depth);
+        vec3 water = mix(uDeep, uFarWater, distanceShade) * (1.0 + waves * 0.23);
+
+        float haze = 1.0 - smoothstep(0.0, 0.07, depth);
+        vec3 horizon = uAtmosphereEnabled ? uHorizonLight + uWarmLight : uDeep;
+        water = mix(water * uBrightness, horizon, haze * (0.43 + uHaze * 0.29));
+
+        if (uMoonlight.w > 0.0) {
+          float across = abs(dot(direction.xz, vec2(uMoonlight.y, -uMoonlight.x)));
+          float toward = step(0.0, dot(direction.xz, uMoonlight.xy));
+          float highMoon = smoothstep(0.07, 0.84, uMoonlight.z);
+          float width = (0.026 + 0.32 * depth) * mix(1.10, 0.42, highMoon);
+          float acrossFade = 1.0 - smoothstep(width * 0.21, width, across);
+          float reach = mix(0.46, 0.13, highMoon);
+          float start = mix(0.001, 0.018, highMoon);
+          float alongFade = smoothstep(start, start + 0.043, depth) * (1.0 - smoothstep(reach * 0.42, reach, depth));
+          float crests = smoothstep(-0.17, 0.73, waves);
+          float flecks = mix(0.14, 1.0, smoothstep(-0.36, 0.66, fine));
+          float trail = toward * acrossFade * alongFade * crests * flecks * (1.0 - haze * 0.52);
+          water += vec3(0.78, 0.88, 1.0) * (uMoonlight.w * trail);
+        }
+        gl_FragColor = vec4(water, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+  const mesh = new Mesh(geometry, material)
+  mesh.renderOrder = -4
+  return {
+    mesh,
+    setMoon(observation: Pick<MoonObservation, 'azimuth' | 'altitude' | 'fraction'> | null) {
+      if (!observation) { moonlight.w = 0; return }
+      const { azimuth, altitude, fraction } = observation
+      if (!Number.isFinite(azimuth) || !(altitude > 0 && altitude <= 90) || !Number.isFinite(fraction)) {
+        moonlight.w = 0
+        return
+      }
+      const bearing = MathUtils.degToRad(azimuth)
+      const intensity = 0.091 * MathUtils.clamp(fraction, 0, 1) ** 0.55 * MathUtils.smoothstep(altitude, 0, 2)
+      moonlight.set(-Math.sin(bearing), Math.cos(bearing), Math.sin(MathUtils.degToRad(altitude)), intensity)
+    },
+    update(settings: LandscapeSettings) {
+      mesh.visible = settings.terrain
+      material.uniforms.uBrightness.value = settings.brightness
+      material.uniforms.uHaze.value = settings.haze
+    },
+    dispose() {
+      geometry.dispose()
+      material.dispose()
     },
   }
 }

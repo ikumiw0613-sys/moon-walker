@@ -10,6 +10,7 @@ import { DEFAULT_MOON_APPEARANCE } from '../../pages/prototypes/sky-dome/moonObs
 import { DEFAULT_MOON_LIGHTING, MOON_LIGHTING_PRESETS } from '../../pages/prototypes/sky-dome/moonLighting'
 import { INITIAL_MOON_DISCOVERY, updateMoonDiscovery } from '../../pages/prototypes/sky-dome/moonDiscovery'
 import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS } from '../../pages/prototypes/sky-dome/moonPresentation'
+import { COLLECTION_KEY, earnedPoints, readCollection } from '../../pages/prototypes/sky-dome/lunarCollectionStore'
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(), dispose: vi.fn(), setFov: vi.fn(), reset: vi.fn(), geolocation: vi.fn(), setAppearance: vi.fn(),
@@ -186,6 +187,78 @@ it('enlarges the moon for persistent viewing, toggles the HUD, and restores the 
   expect(page.dataset.presentation).toBe('IDLE')
   expect(hud.dataset.phase).toBe('SEARCHING')
   expect(mocks.create).toHaveBeenCalledTimes(1)
+})
+
+it('records only confirmed live sensor captures and expires the capture at local midnight', async () => {
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  vi.stubGlobal('DeviceOrientationEvent', class extends Event {})
+  vi.stubGlobal('isSecureContext', true)
+  localStorage.removeItem(COLLECTION_KEY)
+  mocks.geolocation.mockReturnValue({
+    state: { status: 'success', location: { latitude: 35.68, longitude: 139.76, altitude: 0, accuracy: 5 } },
+    requestLocation: vi.fn(),
+  })
+  await showPrototype()
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-11-24T14:53:00Z'))
+  await act(async () => window.dispatchEvent(new Event('pageshow')))
+  const publish = mocks.create.mock.calls[0][5]
+  const button = (selector: string) => container.querySelector<HTMLButtonElement>(selector)!
+  const register = () => button('.lunar-registration > button')
+  const search = () => button('#sky-dome-return-search').click()
+  async function found(serial: number, sensor: boolean) {
+    const capture = sensor ? { moon: mocks.setMoon.mock.lastCall![0], context: mocks.setDiscoveryContext.mock.lastCall![0] } : undefined
+    await act(async () => {
+      publish({ ...INITIAL_MOON_DISCOVERY, phase: 'ACQUIRING', finds: serial - 1 })
+      publish({ ...INITIAL_MOON_DISCOVERY, phase: 'FOUND', finds: serial }, capture)
+    })
+  }
+  await act(async () => container.querySelector<HTMLInputElement>('#sky-dome-discovery-animation')!.click())
+  await found(1, true)
+  expect(register().disabled).toBe(true)
+  await act(async () => search())
+  await selectObservationMode('live')
+  await found(2, false)
+  expect(register().disabled).toBe(true)
+  await act(async () => search())
+  await act(async () => button('#sky-dome-preview-viewing').click())
+  expect(register().disabled).toBe(true)
+  await act(async () => search())
+
+  await act(async () => button('#sky-dome-sensor-mode').click())
+  await found(3, true)
+  expect(register().disabled).toBe(false)
+  expect(readCollection().collection!.observations).toHaveLength(0)
+  await act(async () => {
+    register().click()
+    publish({ ...INITIAL_MOON_DISCOVERY, finds: 3, reason: 'offscreen' })
+  })
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new DOMException('', 'QuotaExceededError') })
+  await act(async () => button('.lunar-registration .lunar-buttons button').click())
+  expect(container.querySelector('.lunar-registration [role="alert"]')?.textContent).toContain('保存できません')
+  expect(container.querySelector('.lunar-recorded')).toBeNull()
+  write.mockRestore()
+
+  const now = new Date()
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  vi.setSystemTime(midnight)
+  await act(async () => vi.advanceTimersByTime(1000))
+  expect(register().disabled).toBe(true)
+  expect(readCollection().collection!.observations).toHaveLength(0)
+
+  // Return to the original above-horizon time and acquire a fresh capture.
+  vi.setSystemTime(now)
+  await act(async () => {
+    search()
+    window.dispatchEvent(new Event('pageshow'))
+  })
+  await found(4, true)
+  await act(async () => register().click())
+  await act(async () => button('.lunar-registration .lunar-buttons button').click())
+  expect(container.querySelector('.lunar-recorded')?.textContent).toContain('+10 LP')
+  expect(earnedPoints(readCollection().collection!)).toBe(10)
+  expect(mocks.create).toHaveBeenCalledTimes(1)
+  localStorage.removeItem(COLLECTION_KEY)
 })
 
 it('cancels preview on page hide without affecting the automatic find count', async () => {
@@ -405,13 +478,26 @@ it('updates the virtual landscape and restores it with the appearance reset', as
   await showPrototype()
   const terrain = container.querySelector<HTMLInputElement>('#sky-dome-terrain')!
   const lights = container.querySelector<HTMLInputElement>('#sky-dome-city-lights')!
+  const clouds = container.querySelector<HTMLInputElement>('#sky-dome-clouds-visible')!
+  const density = container.querySelector<HTMLInputElement>('#sky-dome-clouds-density')!
   await act(async () => terrain.click())
   expect(lights.disabled).toBe(true)
-  expect(mocks.setLandscape).toHaveBeenLastCalledWith({ ...DEFAULT_LANDSCAPE, terrain: false })
+  expect(mocks.setLandscape).toHaveBeenLastCalledWith({ ...DEFAULT_LANDSCAPE, terrain: false }, 'mountain')
+  await act(async () => {
+    density.value = '0.35'
+    density.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  expect(mocks.setLandscape).toHaveBeenLastCalledWith({ ...DEFAULT_LANDSCAPE, terrain: false, cloudDensity: 0.35 }, 'mountain')
+  await act(async () => clouds.click())
+  expect(density.disabled).toBe(true)
+  expect(mocks.setLandscape).toHaveBeenLastCalledWith({
+    ...DEFAULT_LANDSCAPE, terrain: false, clouds: false, cloudDensity: 0.35,
+  }, 'mountain')
   const reset = [...container.querySelectorAll('button')].find(button => button.textContent === '描画設定をリセット')!
   await act(async () => reset.click())
   expect(lights.disabled).toBe(false)
-  expect(mocks.setLandscape).toHaveBeenLastCalledWith(DEFAULT_LANDSCAPE)
+  expect(clouds.checked).toBe(true)
+  expect(mocks.setLandscape).toHaveBeenLastCalledWith(DEFAULT_LANDSCAPE, 'mountain')
 })
 
 it.each([false, true])('opens the isolated route and disposes on navigation (desktop: %s)', async desktop => {
@@ -444,6 +530,11 @@ it('offers a WebGL 2 error and a way back when no renderer is available', async 
 
 it('applies all star controls and resets their defaults independently of the view', async () => {
   await showPrototype()
+  const enhanced = {
+    brightness: 2.5, maxSize: 6, minimumSize: 1.80, glow: 1.3, distribution: 0.30,
+    colorStrength: 0.69, haloStrength: 0.30, haloWidth: 0.85, colorEnabled: true,
+  }
+  expect(mocks.setAppearance).toHaveBeenLastCalledWith(enhanced)
   const settings = { brightness: 1.8, maxSize: 5.5, glow: 1.2, distribution: 0.7, colorStrength: 0.8, haloStrength: 0.95, haloWidth: 1.25 }
   for (const [key, value] of Object.entries(settings)) {
     const input = container.querySelector<HTMLInputElement>(`#sky-dome-${key}`)!
@@ -455,15 +546,12 @@ it('applies all star controls and resets their defaults independently of the vie
   const color = container.querySelector<HTMLInputElement>('#sky-dome-colorEnabled')!
   expect(color.checked).toBe(true)
   await act(async () => color.click())
-  expect(mocks.setAppearance).toHaveBeenLastCalledWith({ ...settings, minimumSize: 1.85, colorEnabled: false })
+  expect(mocks.setAppearance).toHaveBeenLastCalledWith({ ...settings, minimumSize: 1.8, colorEnabled: false })
 
   const reset = [...container.querySelectorAll('button')].find(button => button.textContent === '描画設定をリセット')!
   await act(async () => reset.click())
-  expect(mocks.setAppearance).toHaveBeenLastCalledWith({
-    brightness: 1.2, maxSize: 4.4, minimumSize: 1.85, glow: 0.7, distribution: 0.32,
-    colorStrength: 0.65, haloStrength: 0.45, haloWidth: 0.85, colorEnabled: true,
-  })
-  expect(container.querySelector<HTMLInputElement>('#sky-dome-maxSize')?.valueAsNumber).toBe(4.4)
+  expect(mocks.setAppearance).toHaveBeenLastCalledWith(enhanced)
+  expect(container.querySelector<HTMLInputElement>('#sky-dome-maxSize')?.valueAsNumber).toBe(6)
   expect(color.checked).toBe(true)
   expect(mocks.reset).not.toHaveBeenCalled()
 })
@@ -512,7 +600,7 @@ it('keeps real-star presets and their custom adjustments separate from the legac
   const limit = container.querySelector<HTMLSelectElement>('#sky-dome-magnitude')!
   const minimum = container.querySelector<HTMLInputElement>('#sky-dome-minimumSize')!
   const mode = container.querySelector<HTMLSelectElement>('#sky-dome-comparison')!
-  expect([preset.value, limit.value, minimum.valueAsNumber]).toEqual(['enhanced', '8', 1.85])
+  expect([preset.value, limit.value, minimum.valueAsNumber]).toEqual(['enhanced', '8', 1.8])
   expect(container.textContent).toContain('肉眼で見える星空より微光星を強調')
 
   async function select(input: HTMLSelectElement, value: string) {
@@ -523,7 +611,10 @@ it('keeps real-star presets and their custom adjustments separate from the legac
   }
   await select(preset, 'natural')
   expect(limit.value).toBe('6')
-  expect(mocks.setAppearance).toHaveBeenLastCalledWith(expect.objectContaining({ distribution: 0.39, minimumSize: 0 }))
+  expect(mocks.setAppearance).toHaveBeenLastCalledWith({
+    brightness: 1.2, maxSize: 4.4, minimumSize: 0, glow: 0.7, distribution: 0.39,
+    colorStrength: 0.65, haloStrength: 0.45, haloWidth: 0.85, colorEnabled: true,
+  })
   expect(mocks.setCatalog).toHaveBeenLastCalledWith(6, expect.any(Function))
 
   const catalogCalls = mocks.setCatalog.mock.calls.length
