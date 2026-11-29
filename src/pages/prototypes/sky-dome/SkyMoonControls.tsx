@@ -124,16 +124,26 @@ export function SkyMoonControls({ site, setSite, appearance, setAppearance, obse
         <MoonRange id="sky-dome-moon-exposure" label="月面の露出"
           text={`${lighting.exposure.toFixed(1)} EV`} min={-1} max={2} step={0.1} value={lighting.exposure}
           onChange={value => setLighting('exposure', value)} />
+        <MoonRange id="sky-dome-moon-brightness" label="月本体の輝度"
+          text={`${lighting.brightness.toFixed(2)} 倍`} min={0.5} max={2} step={0.05} value={lighting.brightness}
+          onChange={value => setLighting('brightness', value)} />
+        <MoonRange id="sky-dome-moon-emissive" label="月の発光強度（0で無効）"
+          text={lighting.emissiveStrength.toFixed(2)} min={0} max={1} step={0.05} value={lighting.emissiveStrength}
+          onChange={value => setLighting('emissiveStrength', value)} />
         <MoonRange id="sky-dome-moon-earthshine" label="地球照風の明るさ（演出、0で無効）"
           text={lighting.earthshine.toFixed(3)} min={0} max={0.12} step={0.001} value={lighting.earthshine}
           onChange={value => setLighting('earthshine', value)} />
-        <MoonRange id="sky-dome-moon-glow" label="光の広がりの強さ（0で無効）"
-          text={lighting.glowStrength.toFixed(2)} min={0} max={0.24} step={0.01} value={lighting.glowStrength}
+        <MoonRange id="sky-dome-moon-glow" label="ハローの強度（0で無効）"
+          text={lighting.glowStrength.toFixed(2)} min={0} max={1} step={0.01} value={lighting.glowStrength}
           onChange={value => setLighting('glowStrength', value)} />
-        <MoonRange id="sky-dome-moon-glow-width" label="光が広がる幅"
-          text={`半径の ${Math.round(lighting.glowWidth * 100)}%`} min={0.08} max={0.55} step={0.01}
+        <MoonRange id="sky-dome-moon-glow-width" label="ハローの範囲"
+          text={`半径の ${(1 + lighting.glowWidth).toFixed(2)} 倍`} min={0.08} max={3.5} step={0.05}
           value={lighting.glowWidth} disabled={lighting.glowStrength === 0}
           onChange={value => setLighting('glowWidth', value)} />
+        <MoonRange id="sky-dome-moon-capture-glow" label="捕捉時の発光倍率"
+          text={`${lighting.captureGlowMultiplier.toFixed(2)} 倍`} min={1} max={2.5} step={0.05}
+          value={lighting.captureGlowMultiplier}
+          onChange={value => setLighting('captureGlowMultiplier', value)} />
         <button type="button" onClick={() => set('lighting', DEFAULT_MOON_LIGHTING)}>月面の照明設定をリセット</button>
         <MoonRange id="sky-dome-moon-roll" label="カメラのロール" text={`${appearance.roll}°`}
           min={-180} max={180} step={1} value={appearance.roll} disabled={sensorMode} onChange={value => set('roll', value)} />

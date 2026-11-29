@@ -7,7 +7,7 @@ import { DEFAULT_PANORAMA_SETTINGS } from '../../pages/prototypes/sky-dome/skyPa
 import { ATMOSPHERE_PRESETS, DEFAULT_ATMOSPHERE_SETTINGS } from '../../pages/prototypes/sky-dome/skyAtmosphere'
 import { DEFAULT_LANDSCAPE } from '../../pages/prototypes/sky-dome/skyLandscape'
 import { DEFAULT_MOON_APPEARANCE } from '../../pages/prototypes/sky-dome/moonObservation'
-import { DEFAULT_MOON_LIGHTING, MOON_LIGHTING_PRESETS } from '../../pages/prototypes/sky-dome/moonLighting'
+import { DEFAULT_MOON_LIGHTING, ENHANCED_MOON_LIGHTING, MOON_LIGHTING_PRESETS } from '../../pages/prototypes/sky-dome/moonLighting'
 import { INITIAL_MOON_DISCOVERY, updateMoonDiscovery } from '../../pages/prototypes/sky-dome/moonDiscovery'
 import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS } from '../../pages/prototypes/sky-dome/moonPresentation'
 import { COLLECTION_KEY, earnedPoints, readCollection } from '../../pages/prototypes/sky-dome/lunarCollectionStore'
@@ -110,7 +110,7 @@ it('hands a completed production calibration to the shared sky and waits for a n
   expect(requestLocation).not.toHaveBeenCalled()
   expect(container.querySelector('#sky-dome-preview-viewing')).toBeNull()
   expect(mocks.setMoon).toHaveBeenLastCalledWith(expect.objectContaining({ altitude: expect.any(Number) }),
-    expect.objectContaining({ size: 'actual' }))
+    expect.objectContaining({ size: 'actual', lighting: ENHANCED_MOON_LIGHTING }))
   expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), false, false)
   expect(container.querySelector('#lunar-hud')?.hasAttribute('hidden')).toBe(true)
 
@@ -143,6 +143,8 @@ it('hands a completed production calibration to the shared sky and waits for a n
     settings.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[2].click()
   })
   expect(mocks.setAppearance).toHaveBeenLastCalledWith(expect.objectContaining({ distribution: 0.39, minimumSize: 0 }))
+  expect(mocks.setMoon).toHaveBeenLastCalledWith(expect.objectContaining({ altitude: expect.any(Number) }),
+    expect.objectContaining({ size: 'actual', lighting: DEFAULT_MOON_LIGHTING }))
   expect(mocks.setSensorSettings).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }))
   await act(async () => settings.querySelector('summary')!.click())
   expect(settings.open).toBe(false)

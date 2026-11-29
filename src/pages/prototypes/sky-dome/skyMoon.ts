@@ -29,19 +29,34 @@ export function createSkyMoon(maxTextureSize: number, statusChanged: (status: Mo
     uEarthshine: { value: 0 },
     uLommelSeeliger: { value: false },
     uExposure: { value: 0 },
+    uBrightness: { value: 1 },
+    uEmissiveStrength: { value: 0 },
     uSoftLimb: { value: false },
     uGlowStrength: { value: 0 },
     uGlowWidth: { value: 0 },
+    uCaptureStrength: { value: 1 },
+    uCaptureWidth: { value: 1 },
+    uEdgeExtent: { value: 1.05 },
   }
-  const geometry = new PlaneGeometry(3.4, 3.4)
+  const diskGeometry = new PlaneGeometry(2.04, 2.04)
+  const edgeGeometry = new PlaneGeometry(2.0, 2.0)
   const diskMaterial = new ShaderMaterial({
     uniforms,
     toneMapped: false,
     vertexShader: /* glsl */ `
+      #ifdef MOON_EDGE
+        uniform float uEdgeExtent;
+      #endif
       varying vec2 vDisk;
       void main() {
-        vDisk = position.xy;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        #ifdef MOON_EDGE
+          vec3 scaled = vec3(position.xy * uEdgeExtent, position.z);
+          vDisk = scaled.xy;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(scaled, 1.0);
+        #else
+          vDisk = position.xy;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        #endif
       }
     `,
     fragmentShader: /* glsl */ `
@@ -53,9 +68,13 @@ export function createSkyMoon(maxTextureSize: number, statusChanged: (status: Mo
       uniform float uEarthshine;
       uniform bool uLommelSeeliger;
       uniform float uExposure;
+      uniform float uBrightness;
+      uniform float uEmissiveStrength;
       uniform bool uSoftLimb;
       uniform float uGlowStrength;
       uniform float uGlowWidth;
+      uniform float uCaptureStrength;
+      uniform float uCaptureWidth;
       varying vec2 vDisk;
       const float PI = 3.141592653589793;
 
@@ -72,8 +91,9 @@ export function createSkyMoon(maxTextureSize: number, statusChanged: (status: Mo
           diffuse = 2.0 * mu0 / max(mu0 + normal.z, 0.015) * smoothstep(0.0, 0.03, mu0);
         }
         float earthshine = uEarthshine * (0.50 + 0.50 * normal.z);
-        vec3 color = albedo * (diffuse * 1.22 * exp2(uExposure) + earthshine * (1.0 - min(diffuse, 1.0)));
-        if (uExposure > 0.0) {
+        float litGain = 1.22 * exp2(uExposure) * uBrightness * (1.0 + uEmissiveStrength * uCaptureStrength * 0.45);
+        vec3 color = albedo * (diffuse * litGain + earthshine * (1.0 - min(diffuse, 1.0)));
+        if (uExposure > 0.0 || uBrightness > 1.0 || uEmissiveStrength > 0.0) {
           float peak = max(color.r, max(color.g, color.b));
           if (peak > 0.62) {
             float shoulder = 0.62 + 0.37 * (1.0 - exp(-(peak - 0.62) / 0.37));
@@ -94,18 +114,26 @@ export function createSkyMoon(maxTextureSize: number, statusChanged: (status: Mo
           // Fractional edge coverage blends over stars; the interior writes opaque depth.
           if (coverage >= 1.0) discard;
           float halo = 0.0;
-          float offset = radius - 1.0;
-          if (uGlowStrength > 0.0 && offset > 0.0 && offset < uGlowWidth) {
+          float offset = max(0.0, radius - 1.0);
+          float effectiveGlowStrength = uGlowStrength * uCaptureStrength;
+          float effectiveGlowWidth = uGlowWidth * uCaptureWidth;
+          if (effectiveGlowStrength > 0.0 && effectiveGlowWidth > 0.0 && offset < effectiveGlowWidth) {
             float fraction = 0.5 + 0.5 * uLight.z;
-            float phaseWeight = fraction * smoothstep(0.015, 0.6, fraction);
-            float sunward = clamp(max(0.0, uLight.z) + dot(vDisk / radius, uLight.xy), 0.0, 1.0);
-            float falloff = 1.0 - offset / uGlowWidth;
-            halo = uGlowStrength * phaseWeight * sunward * falloff * falloff
-              * smoothstep(0.0, 0.015, offset) * (1.0 - coverage);
+            float phaseWeight = smoothstep(0.015, 0.25, fraction) * mix(0.28, 1.0, fraction);
+            vec2 radialDir = vDisk / max(radius, 0.0001);
+            float sunAlign = clamp(max(0.0, uLight.z) + dot(radialDir, uLight.xy), 0.0, 1.0);
+            float directional = mix(pow(sunAlign, 1.15), 1.0, smoothstep(0.65, 0.95, fraction));
+            float t = offset / effectiveGlowWidth;
+            float inner = exp(-t * 5.2);
+            float outer = exp(-t * 2.1);
+            float edgeWindow = 1.0 - smoothstep(0.55, 1.0, t);
+            float profile = (0.62 * inner + 0.38 * outer) * edgeWindow * edgeWindow;
+            halo = effectiveGlowStrength * phaseWeight * directional * profile * (1.0 - coverage);
           }
-          float alpha = coverage + halo;
+          float haloAlpha = clamp(halo, 0.0, 0.92);
+          float alpha = min(1.0, coverage + haloAlpha);
           if (alpha <= 0.0) discard;
-          vec3 color = vec3(0.62, 0.66, 0.72) * halo;
+          vec3 color = vec3(0.95, 0.96, 1.0) * halo;
           if (coverage > 0.0) color += shadeDisk(radius) * coverage;
           gl_FragColor = vec4(color / alpha, alpha);
         #else
@@ -125,10 +153,11 @@ export function createSkyMoon(maxTextureSize: number, statusChanged: (status: Mo
     depthWrite: false,
     toneMapped: false,
   })
-  const edge = new Mesh(geometry, edgeMaterial)
+  const edge = new Mesh(edgeGeometry, edgeMaterial)
   edge.renderOrder = 1
+  edge.frustumCulled = false
   const mesh = new Group()
-  mesh.add(new Mesh(geometry, diskMaterial), edge)
+  mesh.add(new Mesh(diskGeometry, diskMaterial), edge)
   mesh.visible = false
   let status: MoonTextureStatus = 'hidden'
   let disposed = false
@@ -174,9 +203,19 @@ export function createSkyMoon(maxTextureSize: number, statusChanged: (status: Mo
     return tangent
   }
 
+  function updateEdgeExtent() {
+    const effectiveWidth = uniforms.uGlowStrength.value > 0 ? uniforms.uGlowWidth.value * uniforms.uCaptureWidth.value : 0
+    uniforms.uEdgeExtent.value = Math.max(1.05, 1 + effectiveWidth * 1.05)
+  }
+
   return {
     mesh,
     setMagnification,
+    setCaptureGlow(strengthScale: number, widthScale: number) {
+      uniforms.uCaptureStrength.value = strengthScale
+      uniforms.uCaptureWidth.value = widthScale
+      updateEdgeExtent()
+    },
     update(next: MoonObservation | null, appearance: MoonAppearance, magnification: number) {
       observation = next
       enabled = appearance.visible
@@ -184,9 +223,12 @@ export function createSkyMoon(maxTextureSize: number, statusChanged: (status: Mo
       uniforms.uLommelSeeliger.value = lighting.reflection === 'lommel-seeliger'
       uniforms.uExposure.value = lighting.exposure
       uniforms.uEarthshine.value = lighting.earthshine
+      uniforms.uBrightness.value = lighting.brightness
+      uniforms.uEmissiveStrength.value = lighting.emissiveStrength
       uniforms.uSoftLimb.value = lighting.softLimb
       uniforms.uGlowStrength.value = lighting.glowStrength
       uniforms.uGlowWidth.value = lighting.glowWidth
+      updateEdgeExtent()
       edge.visible = lighting.softLimb || lighting.glowStrength > 0
       if (next) {
         mesh.position.copy(next.direction).multiplyScalar(MOON_DOME_RADIUS)
@@ -219,7 +261,8 @@ export function createSkyMoon(maxTextureSize: number, statusChanged: (status: Mo
     dispose() {
       disposed = true
       uniforms.uAlbedo.value?.dispose()
-      geometry.dispose()
+      diskGeometry.dispose()
+      edgeGeometry.dispose()
       diskMaterial.dispose()
       edgeMaterial.dispose()
     },

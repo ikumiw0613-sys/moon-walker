@@ -24,6 +24,7 @@ import { readMoonGuide } from './lunarHudGuidance'
 import type { MoonGuide } from './lunarHudGuidance'
 import { INITIAL_MOON_DISCOVERY, MOON_MAX_FRAME_GAP_MS, MOON_RELEASE_DEGREES, moonProjectionReason, moonSensorReason, resetMoonDiscovery, updateMoonDiscovery } from './moonDiscovery'
 import type { DiscoveryReason, MoonDiscovery } from './moonDiscovery'
+import { advanceMoonCaptureGlow, INITIAL_CAPTURE_GLOW_STATE } from './moonGlowEffect'
 import { interpolateMoonMagnification } from './moonPresentation'
 
 export const INITIAL_FOV = 60
@@ -122,6 +123,8 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   let discovery = INITIAL_MOON_DISCOVERY
   let discoveryReason: DiscoveryReason | null = 'observation'
   let angleToMoon: number | null = null
+  let captureGlowMultiplier = 1
+  let captureGlow = INITIAL_CAPTURE_GLOW_STATE
   let sensorSampleAt: number | null = null
   let sensorSampleWallAt = 0
   let holdWallTime: number | null = null
@@ -238,11 +241,22 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
     return moonProjectionReason(moonInView.x, moonInView.y, moonInView.z, projection[0], projection[5])
   }
 
+  function updateCaptureGlow(at: number) {
+    const next = advanceMoonCaptureGlow(
+      captureGlow, at, angleToMoon, discovery, viewing, validMoon && moon.mesh.visible, captureGlowMultiplier,
+    )
+    const changed = next.state.intensity !== captureGlow.intensity || next.state.spread !== captureGlow.spread
+    captureGlow = next.state
+    moon.setCaptureGlow(next.strengthScale, next.widthScale)
+    return next.active || changed
+  }
+
   function render(at: number) {
     frame = null
     if (!drawPending) {
       // A stationary Drag Mode view only needs the hold clock and HUD progress.
       advanceDiscovery(at)
+      if (updateCaptureGlow(at)) requestRender()
       return
     }
     drawPending = false
@@ -253,6 +267,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       if (progress >= 1) approach = null
     }
     const sensorRunning = sensor.advance(at, camera.quaternion)
+    const glowActive = updateCaptureGlow(at)
     // The opaque panorama covers the viewport when visible.
     renderer.autoClearColor = !panorama.mesh.visible
     renderer.autoClearDepth = points.visible || landscape.group.visible || ocean?.mesh.visible === true
@@ -302,7 +317,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       moonGuide,
       northCorrection: sensor.northCorrection, compassAccuracy: sensor.compassAccuracy,
     })
-    if (sensorRunning || approach) requestRender()
+    if (sensorRunning || approach || glowActive) requestRender()
   }
 
   function scheduleFrame() {
@@ -384,6 +399,8 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
     suspendInput()
     approach = null
     sensorSampleAt = null
+    captureGlow = INITIAL_CAPTURE_GLOW_STATE
+    moon.setCaptureGlow(1, 1)
     publishDiscovery(resetMoonDiscovery(discovery, automaticDiscovery ? 'suspended' : viewing ? 'viewing' : 'preview'))
   }
 
@@ -449,6 +466,11 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
         && Number.isFinite(observation.azimuth) && Number.isFinite(observation.altitude)
         && Number.isFinite(observation.angularRadius) && observation.angularRadius > 0
       moonEnabled = appearance.visible
+      captureGlowMultiplier = appearance.lighting.captureGlowMultiplier
+      if (captureGlowMultiplier <= 1) {
+        captureGlow = INITIAL_CAPTURE_GLOW_STATE
+        moon.setCaptureGlow(1, 1)
+      }
       ocean?.setMoon(validMoon && moonEnabled ? observation : null)
       clouds?.setMoon(validMoon && moonEnabled ? observation : null)
       explorationMagnification = moonSizeFactor(appearance)

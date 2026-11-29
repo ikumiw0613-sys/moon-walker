@@ -15,6 +15,7 @@ import type { CatalogStatus, MagnitudeLimit } from './starCatalog'
 import { CATALOG_SKY_PRESETS, DEFAULT_STAR_APPEARANCE, ENHANCED_STAR_APPEARANCE } from './starMaterial'
 import type { CatalogSkyStyle, StarAppearance } from './starMaterial'
 import { SkyMoonControls } from './SkyMoonControls'
+import { DEFAULT_MOON_LIGHTING, ENHANCED_MOON_LIGHTING } from './moonLighting'
 import { DEFAULT_MOON_APPEARANCE } from './moonObservation'
 import { SkyObservationControls } from './SkyObservationControls'
 import { subscribeVisibleTicks, useSkyObservation } from './useSkyObservation'
@@ -137,7 +138,8 @@ export default function SkyDomePage({ navigate, location, production = false }: 
   const [maxTextureSize, setMaxTextureSize] = useState<number | null>(null)
   const observationState = useSkyObservation(location, production ? 'live' : 'manual')
   const [moonAppearance, setMoonAppearance] = useState(() => production
-    ? { ...DEFAULT_MOON_APPEARANCE, size: 'actual' as const } : DEFAULT_MOON_APPEARANCE)
+    ? { ...DEFAULT_MOON_APPEARANCE, size: 'actual' as const, lighting: ENHANCED_MOON_LIGHTING }
+    : DEFAULT_MOON_APPEARANCE)
   const [moonStatus, setMoonStatus] = useState<MoonTextureStatus>('hidden')
   const [collection, setCollection] = useState(readCollection)
   const landscapeId = collection.collection?.landscapes.selected ?? DEFAULT_LANDSCAPE_ID
@@ -364,6 +366,12 @@ export default function SkyDomePage({ navigate, location, production = false }: 
       ...preset.appearance, distribution: current.distribution, minimumSize: current.minimumSize,
     }))
     setCatalogStyle(preset.style)
+    if (production) {
+      setMoonAppearance(current => ({
+        ...current,
+        lighting: key === 'enhanced' ? ENHANCED_MOON_LIGHTING : DEFAULT_MOON_LIGHTING,
+      }))
+    }
   }
 
   function toggleHud() {
