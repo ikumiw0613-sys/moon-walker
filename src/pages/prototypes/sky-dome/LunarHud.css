@@ -175,7 +175,22 @@
 .lunar-hud-lock { font: 12px/1.4 var(--hud-mono); letter-spacing: .16em; }
 .lunar-hud-lock:not([hidden]) { display: grid; gap: 4px; }
 .lunar-hud-lock small { color: var(--hud-ice); font-size: 10px; letter-spacing: .06em; }
+.lunar-hud-confirm { font: 13px/1.4 system-ui, sans-serif; letter-spacing: .035em; }
 .lunar-hud[data-found="true"] .lunar-hud-aim-copy { top: 84%; }
+.lunar-hud[data-animating="true"] .lunar-hud-aim-copy { top: 100%; }
+.lunar-hud[data-animating="true"] [data-copy-side="below"] .lunar-hud-aim-copy {
+  top: calc(50% + var(--discovery-copy-gap));
+}
+.lunar-hud[data-animating="true"] [data-copy-side="above"] .lunar-hud-aim-copy {
+  top: auto;
+  bottom: calc(50% + var(--discovery-copy-gap));
+}
+.lunar-hud[data-animating="true"] .lunar-hud-reticle {
+  mask-image: radial-gradient(circle, transparent var(--lunar-disk-clearance, 0px),
+    #000 calc(var(--lunar-disk-clearance, 0px) + 1px));
+}
+
+.lunar-hud-completion, .lunar-hud-ripple { display: none; }
 
 .lunar-hud-side {
   position: absolute;
@@ -185,7 +200,7 @@
   opacity: .5;
 }
 
-.lunar-hud[data-found="true"] .lunar-hud-side { display: none; }
+.lunar-hud[data-found="true"]:not([data-animating="true"]) .lunar-hud-side { display: none; }
 
 .lunar-hud-telemetry {
   position: absolute;
@@ -226,6 +241,7 @@
   .lunar-hud-compass { max-width: 270px; margin-top: 2px; }
   .lunar-hud-aim-copy { top: 55%; left: calc(100% + 8px); transform: none; text-align: left; }
   .lunar-hud-instruction { justify-self: start; max-width: calc(50vw - 58px - var(--sky-right)); }
+  .lunar-hud[data-animating="true"] .lunar-hud-aim-copy { top: 50%; }
 }
 
 @media (min-width: 540px) and (max-height: 440px) {
@@ -243,6 +259,43 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lunar-hud-lock-ring, .lunar-hud-lock:not([hidden]) { animation: lunar-hud-enter 180ms ease-out; }
+  .lunar-hud:not([hidden]) { animation: lunar-hud-enter 200ms ease-out; }
+  .lunar-hud[data-animating="true"] {
+    animation: lunar-hud-depart var(--discovery-fade) ease-in-out
+      calc(var(--discovery-lock) + var(--discovery-confirm)) both;
+  }
+
+  .lunar-hud[data-animating="true"] .lunar-hud-lock,
+  .lunar-hud[data-animating="true"] .lunar-hud-lock-ring {
+    animation: lunar-hud-confirm var(--discovery-confirm) ease-out var(--discovery-lock) both;
+  }
+
+  .lunar-hud-completion, .lunar-hud-ripple {
+    display: block;
+    transform-origin: center;
+    transform-box: view-box;
+    stroke: var(--hud-white);
+  }
+
+  .lunar-hud-completion {
+    stroke-width: 1.65;
+    animation: lunar-hud-complete var(--discovery-lock) ease-out both;
+  }
+
+  .lunar-hud-ripple {
+    opacity: 0;
+    animation: lunar-hud-ripple var(--discovery-confirm) ease-out var(--discovery-lock) forwards;
+  }
+
   @keyframes lunar-hud-enter { from { opacity: 0; } }
+  @keyframes lunar-hud-depart { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes lunar-hud-confirm { 0% { opacity: 0; } 16%, 100% { opacity: 1; } }
+  @keyframes lunar-hud-complete {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0; transform: scale(.67); }
+  }
+  @keyframes lunar-hud-ripple {
+    from { opacity: .56; transform: scale(1.06); }
+    to { opacity: 0; transform: scale(1.4); }
+  }
 }

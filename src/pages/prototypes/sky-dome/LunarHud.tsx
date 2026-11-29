@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { RefObject } from 'react'
+import type { CSSProperties, RefObject } from 'react'
 import type { MoonObservation } from './moonObservation'
 import { subscribeVisibleTicks } from './useSkyObservation'
 import type { useSkyObservation } from './useSkyObservation'
@@ -8,6 +8,7 @@ import type { SkyDomeReadout } from './createSkyDome'
 import { compassHeading, compassUnavailable, directionSector, guidanceText, guideOpacity, placeMoonGuide } from './lunarHudGuidance'
 import { MOON_ACQUIRE_DEGREES } from './moonDiscovery'
 import type { DiscoveryPhase } from './moonDiscovery'
+import { DISCOVERY_CONFIRM_MS, DISCOVERY_FADE_MS, DISCOVERY_LOCK_MS } from './moonPresentation'
 import './LunarHud.css'
 
 const clockFormat = new Intl.DateTimeFormat('en-GB', {
@@ -35,6 +36,11 @@ const locationLabels = {
 
 const compassLabels = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 const COMPASS_SCALE = 2
+const discoveryTiming = {
+  '--discovery-lock': `${DISCOVERY_LOCK_MS}ms`,
+  '--discovery-confirm': `${DISCOVERY_CONFIRM_MS}ms`,
+  '--discovery-fade': `${DISCOVERY_FADE_MS}ms`,
+} as CSSProperties
 const compassTicks = Array.from({ length: 37 }, (_, index) => {
   const angle = (index - 6) * 15
   return `M${angle * COMPASS_SCALE} 30v-${angle % 45 === 0 ? 9 : 4}`
@@ -56,18 +62,23 @@ type Props = {
   visible: boolean
   phase: DiscoveryPhase
   preview: boolean
+  animating: boolean
   progressArc: RefObject<SVGCircleElement | null>
   moon: MoonObservation | null
+  moonSize: number
   moonVisible: boolean
   observation: Pick<ReturnType<typeof useSkyObservation>, 'mode' | 'status'>
   sensor: Pick<ReturnType<typeof useSkySensor>, 'enabled' | 'status' | 'calibration'>
   subscribeFrame: (listener: (readout: SkyDomeReadout) => void) => () => void
 }
 
-export function LunarHud({ visible, phase, preview, progressArc, moon, moonVisible, observation, sensor, subscribeFrame }: Props) {
+export function LunarHud({ visible, phase, preview, animating, progressArc, moon, moonSize, moonVisible,
+  observation, sensor, subscribeFrame }: Props) {
+  const hud = useRef<HTMLElement>(null)
   const offset = useRef<HTMLElement>(null)
   const correction = useRef<HTMLElement>(null)
   const instruction = useRef<HTMLSpanElement>(null)
+  const aim = useRef<HTMLDivElement>(null)
   const reticle = useRef<SVGSVGElement>(null)
   const arrow = useRef<SVGGElement>(null)
   const tape = useRef<SVGSVGElement>(null)
@@ -82,6 +93,7 @@ export function LunarHud({ visible, phase, preview, progressArc, moon, moonVisib
   const found = phase === 'FOUND'
   const acquiring = phase === 'ACQUIRING'
   const hasMoon = moon !== null
+  const drawnMoonRadius = animating ? (moon?.angularRadius ?? 0) * moonSize : 0
   const belowHorizon = moon !== null && moon.altitude < 0
   const drag = !sensor.enabled
   const sensorWaiting = !drag && sensor.status !== 'active'
@@ -91,12 +103,16 @@ export function LunarHud({ visible, phase, preview, progressArc, moon, moonVisib
   useLayoutEffect(() => {
     if (!visible) return
     const svg = reticle.current
+    const overlay = hud.current
+    const aimFrame = aim.current
     let scale = (svg?.clientWidth ?? 0) / 160
+    let viewportHeight = overlay?.clientHeight ?? 0
     let unavailable = false
     let slight = false
     let behind = false
     let antipodal = false
     let bearing = 90
+    let copySide: 'above' | 'below' | null = null
     let sector: number | null = null
     let frame: SkyDomeReadout | null = null
 
@@ -118,6 +134,36 @@ export function LunarHud({ visible, phase, preview, progressArc, moon, moonVisib
       const quality = drag ? '仮想方位' : northCorrection == null ? '方位未補正' : approximate ? '方位は目安' : '北補正済み'
       writeHudText(headingStatus.current, sensorWaiting ? 'センサー待機中'
         : unavailable ? (altitude != null && altitude < 0 ? '足元付近 · 方位不定' : '天頂付近 · 方位不定') : quality)
+      if (animating && svg) {
+        // Exclude the disk and its offset from the center of the reticle. This
+        // keeps the decoration off the lunar face even with the existing zoom.
+        const separation = (angle ?? 0) * Math.PI / 180
+        const extent = angle != null && angle < 90 && moonVisible && !belowHorizon
+          ? Math.min(Math.PI / 2 - 0.01, separation + drawnMoonRadius) : 0
+        const focalLength = viewportHeight / (2 * Math.tan(readout.fov * Math.PI / 360))
+        const edge = focalLength * Math.tan(extent)
+        const clearance = `${Math.ceil(edge) + 3}px`
+        if (svg.style.getPropertyValue('--lunar-disk-clearance') !== clearance) {
+          svg.style.setProperty('--lunar-disk-clearance', clearance)
+        }
+        let side = 'normal'
+        if (aimFrame && extent > 0 && edge + 8 > scale * 80 && readout.moonVerticalNdc != null) {
+          const y = -readout.moonVerticalNdc * viewportHeight / 2
+          const depth = Math.cos(separation)
+          const tangent = Math.tan(drawnMoonRadius)
+          const radius = focalLength * tangent / (depth * (depth - Math.sin(separation) * tangent))
+          // Keep the chosen side through small sensor movements. Move to the
+          // other side only when the message would be pushed toward the edge.
+          const clearSide = y > 1 ? 'above' : 'below'
+          if (!copySide || radius + (copySide === 'above' ? -y : y) > viewportHeight * .28) copySide = clearSide
+          side = copySide
+          const gap = `${Math.ceil(Math.max(scale * 80, radius + (copySide === 'above' ? -y : y) + 8))}px`
+          if (aimFrame.style.getPropertyValue('--discovery-copy-gap') !== gap) {
+            aimFrame.style.setProperty('--discovery-copy-gap', gap)
+          }
+        }
+        if (aimFrame && aimFrame.dataset.copySide !== side) aimFrame.dataset.copySide = side
+      }
       if (found) return
 
       writeHudText(offset.current, angle == null ? '—' : `${angle.toFixed(1)}°`)
@@ -159,19 +205,24 @@ export function LunarHud({ visible, phase, preview, progressArc, moon, moonVisib
     const unsubscribe = subscribeFrame(updateFrame)
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
       const resizedScale = (svg?.clientWidth ?? 0) / 160
-      if (resizedScale === scale) return
+      const resizedHeight = overlay?.clientHeight ?? 0
+      if (resizedScale === scale && resizedHeight === viewportHeight) return
       scale = resizedScale
+      viewportHeight = resizedHeight
       if (frame) updateFrame(frame)
     })
     if (svg) observer?.observe(svg)
+    if (animating && overlay) observer?.observe(overlay)
     return () => {
       unsubscribe()
       observer?.disconnect()
     }
-  }, [visible, found, acquiring, hasMoon, moonVisible, belowHorizon, drag, sensorWaiting, northUncertain, subscribeFrame])
+  }, [visible, found, acquiring, animating, drawnMoonRadius, hasMoon, moonVisible, belowHorizon, drag, sensorWaiting,
+    northUncertain, subscribeFrame])
 
   return (
-    <section id="lunar-hud" className="lunar-hud" hidden={!visible} data-found={found} data-phase={phase} aria-label="月の観測HUD">
+    <section ref={hud} id="lunar-hud" className="lunar-hud" hidden={!visible} data-found={found} data-phase={phase}
+      data-animating={animating} style={animating ? discoveryTiming : undefined} aria-label="月の観測HUD">
       <header className="lunar-hud-header">
         <div className="lunar-hud-heading">
           <div>
@@ -203,7 +254,7 @@ export function LunarHud({ visible, phase, preview, progressArc, moon, moonVisib
         </div>
       </header>
 
-      <div className="lunar-hud-aim">
+      <div className="lunar-hud-aim" ref={aim}>
         <svg ref={reticle} viewBox="0 0 160 160" aria-hidden="true" className="lunar-hud-reticle" fill="none">
           {found ? (
             <path className="lunar-hud-lock-ring" d="M55 55 A35 35 0 0 1 105 55 M105 105 A35 35 0 0 1 55 105" />
@@ -215,6 +266,12 @@ export function LunarHud({ visible, phase, preview, progressArc, moon, moonVisib
           )}
           <circle className="lunar-hud-progress" ref={progressArc} cx="80" cy="80" r="55" pathLength="100"
             strokeDasharray="0 100" transform="rotate(-90 80 80)" />
+          {animating && (
+            <>
+              <circle className="lunar-hud-completion" cx="80" cy="80" r="55" />
+              <circle className="lunar-hud-ripple" cx="80" cy="80" r="55" />
+            </>
+          )}
           <g className="lunar-hud-guide" data-suppressed={phase !== 'SEARCHING' || !moonVisible || belowHorizon}>
             <g ref={arrow} opacity="0">
               <path className="lunar-hud-guide-outline" d="M-8-1 0-8 8-1M-8 7 0 0 8 7" />
@@ -225,6 +282,7 @@ export function LunarHud({ visible, phase, preview, progressArc, moon, moonVisib
         <div className="lunar-hud-aim-copy">
           <div className="lunar-hud-lock" role="status" hidden={!found}>
             <span>MOON FOUND</span>
+            {animating && <span className="lunar-hud-confirm">月を捕捉しました</span>}
             <small>{preview ? 'PREVIEW' : manual || drag ? 'SIMULATION · 描画上の月を捕捉' : '描画上の月を捕捉'}</small>
           </div>
           <div className="lunar-hud-offset" hidden={found}>
@@ -239,7 +297,7 @@ export function LunarHud({ visible, phase, preview, progressArc, moon, moonVisib
         <path d="M14 1H8v126h6M8 16h6M8 32h6M8 48h6M0 64h14M8 80h6M8 96h6M8 112h6" />
       </svg>
 
-      <footer className="lunar-hud-telemetry" hidden={found}>
+      <footer className="lunar-hud-telemetry" hidden={found && !animating}>
         <dl className="lunar-hud-measures">
           <div><dt>AZIMUTH</dt><dd>{moon ? `${moon.azimuth.toFixed(1)}°` : '—'}</dd></div>
           <div><dt>ALTITUDE</dt><dd>{moon ? `${moon.altitude.toFixed(1)}°` : '—'}</dd></div>

@@ -1,0 +1,51 @@
+{
+  "browser": "Chrome/158.0.8127.37",
+  "renderer": "SwiftShader",
+  "viewport": [
+    390,
+    844
+  ],
+  "landscapeViewport": [
+    844,
+    390
+  ],
+  "dpr": 3,
+  "sampleDurationMs": 4000,
+  "zoomClearance": 122,
+  "zoomCopyGap": 127,
+  "staticWebGlClearsAfterLock": 0,
+  "recordedFrames": 63,
+  "automaticFinds": 7,
+  "animationRunsIncludingPreview": 7,
+  "measures": [
+    {
+      "label": "L4-03a",
+      "frames": 38,
+      "fps": 9.5,
+      "p95Ms": 133.6,
+      "medianCallbackMs": 1.2
+    },
+    {
+      "label": "L4-03b",
+      "frames": 35,
+      "fps": 8.7,
+      "p95Ms": 150.3,
+      "medianCallbackMs": 0.9
+    },
+    {
+      "label": "L4-03b",
+      "frames": 39,
+      "fps": 9.7,
+      "p95Ms": 133.6,
+      "medianCallbackMs": 1
+    },
+    {
+      "label": "L4-03a",
+      "frames": 38,
+      "fps": 9.5,
+      "p95Ms": 133.6,
+      "medianCallbackMs": 1
+    }
+  ],
+  "errors": []
+}

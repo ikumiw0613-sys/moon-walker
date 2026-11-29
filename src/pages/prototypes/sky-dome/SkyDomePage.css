@@ -102,7 +102,8 @@
   pointer-events: none;
 }
 
-.sky-dome-hud-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sky-dome-hud-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.sky-dome-viewing { color: #b4cfe3; font-size: 11px; text-shadow: 0 1px 4px #080d16; }
 .sky-dome-hud-actions button, .sky-dome-controls summary { pointer-events: auto; }
 .sky-dome-controls { margin-inline-start: auto; }
 

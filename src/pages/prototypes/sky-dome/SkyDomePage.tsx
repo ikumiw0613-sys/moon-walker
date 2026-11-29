@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
 import { AppLink } from '../../../app/navigation/AppNavigation'
 import type { Navigate } from '../../../app/navigation/AppNavigation'
 import type { GeolocationAccess } from '../../../features/geolocation/types'
@@ -19,9 +19,11 @@ import { SkyObservationControls } from './SkyObservationControls'
 import { useSkyObservation } from './useSkyObservation'
 import { useSkySensor } from './useSkySensor'
 import type { MoonTextureStatus } from './skyMoon'
+import { moonSizeFactor } from './skyMoon'
 import { LunarHud } from './LunarHud'
 import { discoveryReasons, INITIAL_MOON_DISCOVERY, moonDiscoveryProgress } from './moonDiscovery'
 import type { DiscoveryPhase, MoonDiscovery } from './moonDiscovery'
+import { DISCOVERY_TOTAL_MS, INITIAL_MOON_PRESENTATION, updateMoonPresentation } from './moonPresentation'
 import './SkyDomePage.css'
 
 const appearanceControls = [
@@ -77,6 +79,7 @@ function angleText(value: number | null) {
 
 export default function SkyDomePage({ navigate, location }: { navigate: Navigate; location: GeolocationAccess }) {
   const surface = useRef<HTMLDivElement>(null)
+  const settingsPanel = useRef<HTMLDetailsElement>(null)
   const view = useRef<ReturnType<typeof createSkyDome>>(null)
   const fps = useRef<HTMLElement>(null)
   const p95 = useRef<HTMLElement>(null)
@@ -107,6 +110,7 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   const [hudVisible, setHudVisible] = useState(true)
   const [phase, setPhase] = useState<DiscoveryPhase>('SEARCHING')
   const [preview, setPreview] = useState<'auto' | 'SEARCHING' | 'FOUND'>('auto')
+  const [presentation, dispatchPresentation] = useReducer(updateMoonPresentation, INITIAL_MOON_PRESENTATION)
   const [appearance, setAppearance] = useState(DEFAULT_STAR_APPEARANCE)
   const [panorama, setPanorama] = useState(DEFAULT_PANORAMA_SETTINGS)
   const [comparison, setComparison] = useState<Comparison>(INITIAL_COMPARISON)
@@ -125,6 +129,9 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   const selectedPreset = Object.entries(CATALOG_SKY_PRESETS).find(([, { style }]) =>
     style.magnitude === magnitude && style.distribution === distribution && style.minimumSize === minimumSize)?.[0] ?? ''
   const enhancedAppearance = distribution < DEFAULT_STAR_APPEARANCE.distribution || minimumSize > 0
+  const startCapturePresentation = useEffectEvent(() => {
+    if (hudVisible && !error && preview === 'auto' && !document.hidden) dispatchPresentation({ type: 'capture' })
+  })
 
   useEffect(() => {
     if (!surface.current) return
@@ -147,8 +154,13 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
       if (fovInput.current && fovInput.current.value !== fov) fovInput.current.value = fov
       if (fovLabel.current && fovLabel.current.value !== degrees(readout.fov)) fovLabel.current.value = degrees(readout.fov)
     }, lost => setError(lost ? 'lost' : null), setPanoramaStatus, setMoonStatus, next => {
-      if (discoveryState.current.phase !== next.phase) setPhase(next.phase)
+      const previous = discoveryState.current
       discoveryState.current = next
+      if (previous.phase !== next.phase) {
+        setPhase(next.phase)
+        if (previous.phase === 'ACQUIRING' && next.phase === 'FOUND' && next.finds > previous.finds) startCapturePresentation()
+        if (previous.phase === 'FOUND') dispatchPresentation({ type: 'release' })
+      }
       const percent = moonDiscoveryProgress(next)
       const dash = `${percent} 100`
       const arc = progressArc.current
@@ -178,6 +190,28 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   }, [discoveryContext, automatic])
 
   useEffect(() => {
+    dispatchPresentation({ type: 'cancel' })
+  }, [discoveryContext, sensor.enabled, error, moonAppearance.visible])
+
+  useEffect(() => {
+    function cancel() { dispatchPresentation({ type: 'cancel' }) }
+    function onVisibilityChange() { if (document.hidden) cancel() }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('pagehide', cancel)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pagehide', cancel)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (presentation.phase !== 'DISCOVERY_ANIMATION') return
+    const animationCount = presentation.animationCount
+    const timer = window.setTimeout(() => dispatchPresentation({ type: 'finish', animationCount }), DISCOVERY_TOTAL_MS)
+    return () => window.clearTimeout(timer)
+  }, [presentation.phase, presentation.animationCount])
+
+  useEffect(() => {
     view.current?.setAppearance(usesCatalog ? { ...appearance, distribution, minimumSize } : appearance)
   }, [appearance, usesCatalog, distribution, minimumSize])
 
@@ -204,11 +238,20 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   }, [moonObservation, moonAppearance])
 
   const showsPanorama = comparison !== 'B' && panorama.visible
-  const showHud = hudVisible && !error
+  const viewing = presentation.phase === 'VIEWING'
+  const hudEnabled = hudVisible && !error
+  const showHud = hudEnabled && !viewing
   const hudPhase = preview === 'auto' ? phase : preview
   useEffect(() => {
     view.current?.setHudGuidance(showHud && hudPhase === 'SEARCHING')
   }, [showHud, hudPhase])
+
+  function previewPresentation(phase: 'DISCOVERY_ANIMATION' | 'VIEWING') {
+    setPreview('FOUND')
+    setHudVisible(true)
+    dispatchPresentation({ type: 'preview', phase })
+    if (settingsPanel.current) settingsPanel.current.open = false
+  }
 
   const skyDescription = (
     <div>
@@ -248,12 +291,13 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   )
 
   return (
-    <main className="sky-dome-page">
+    <main className="sky-dome-page" data-presentation={presentation.phase}>
       <div ref={surface} className="sky-dome-surface" aria-hidden="true" />
       <LunarHud visible={showHud} phase={hudPhase} preview={!automatic} progressArc={progressArc}
+        animating={presentation.phase === 'DISCOVERY_ANIMATION'} moonSize={moonSizeFactor(moonAppearance)}
         moon={moonObservation} moonVisible={moonAppearance.visible}
         observation={observationState} sensor={sensor} subscribeFrame={subscribeHud} />
-      {!showHud && (
+      {!hudEnabled && (
         <header className="sky-dome-header">
           <div>
             <h1>3D天球</h1>
@@ -272,10 +316,16 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
       ) : (
         <div className="sky-dome-dock">
           <div className="sky-dome-hud-actions">
-            <button type="button" aria-label="観測HUD" aria-controls="lunar-hud" aria-pressed={hudVisible}
-              onClick={() => setHudVisible(visible => !visible)}>HUD {hudVisible ? 'ON' : 'OFF'}</button>
+            <button type="button" aria-label={viewing ? '観測HUDを表示' : '観測HUD'} aria-controls="lunar-hud" aria-pressed={showHud}
+              onClick={() => {
+                if (viewing || hudVisible) dispatchPresentation({ type: 'cancel' })
+                if (!viewing) setHudVisible(visible => !visible)
+              }}>{viewing ? 'HUDを表示' : hudVisible ? 'HUD ON' : 'HUD OFF'}</button>
+            {viewing && <span className="sky-dome-viewing" role="status">
+              {presentation.source === 'preview' ? '観賞プレビュー' : '観賞中'}
+            </span>}
           </div>
-          <details className="sky-dome-controls">
+          <details className="sky-dome-controls" ref={settingsPanel}>
             <summary>視点・描画設定</summary>
             <div className="sky-dome-settings">
               <dl className="sky-dome-readout">
@@ -289,6 +339,7 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
                   判定モード
                   <select id="sky-dome-discovery-mode" value={preview} onChange={event => {
                     const value = event.currentTarget.value
+                    dispatchPresentation({ type: 'cancel' })
                     setPreview(value === 'SEARCHING' || value === 'FOUND' ? value : 'auto')
                   }}>
                     <option value="auto">自動判定</option>
@@ -305,6 +356,21 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
                   <div><dt>自動発見回数</dt><dd ref={discoveryCount}>0</dd></div>
                 </dl>
                 <p>描画上の月を判定します。Manual ObservationまたはDrag Modeでの捕捉はシミュレーションです。</p>
+                <label className="sky-dome-color-toggle">
+                  <input id="sky-dome-discovery-animation" type="checkbox" checked={presentation.enabled}
+                    onChange={event => dispatchPresentation({ type: 'enable', enabled: event.currentTarget.checked })} />
+                  自動捕捉時の発見演出
+                </label>
+                <div className="sky-dome-location-actions">
+                  <button id="sky-dome-preview-animation" type="button" disabled={presentation.phase === 'DISCOVERY_ANIMATION'}
+                    onClick={() => previewPresentation('DISCOVERY_ANIMATION')}>発見演出をプレビュー</button>
+                  <button id="sky-dome-preview-viewing" type="button"
+                    onClick={() => previewPresentation('VIEWING')}>観賞モードをプレビュー</button>
+                </div>
+                <dl className="sky-dome-observation-times">
+                  <div><dt>現在の演出状態</dt><dd>{presentation.phase}</dd></div>
+                  <div><dt>演出回数（プレビューを含む）</dt><dd>{presentation.animationCount}</dd></div>
+                </dl>
               </details>
               <section className="sky-dome-sensor" aria-label="視点操作モード">
                 <div className="sky-dome-location-actions">

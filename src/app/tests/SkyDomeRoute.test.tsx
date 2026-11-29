@@ -9,6 +9,7 @@ import { DEFAULT_LANDSCAPE } from '../../pages/prototypes/sky-dome/skyLandscape'
 import { DEFAULT_MOON_APPEARANCE } from '../../pages/prototypes/sky-dome/moonObservation'
 import { DEFAULT_MOON_LIGHTING, MOON_LIGHTING_PRESETS } from '../../pages/prototypes/sky-dome/moonLighting'
 import { INITIAL_MOON_DISCOVERY, updateMoonDiscovery } from '../../pages/prototypes/sky-dome/moonDiscovery'
+import { DISCOVERY_TOTAL_MS } from '../../pages/prototypes/sky-dome/moonPresentation'
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(), dispose: vi.fn(), setFov: vi.fn(), reset: vi.fn(), geolocation: vi.fn(), setAppearance: vi.fn(),
@@ -118,6 +119,71 @@ it('keeps auto capture active when hiding the HUD and keeps preview out of the e
     preview.dispatchEvent(new Event('change', { bubbles: true }))
   })
   expect(mocks.setHudGuidance).toHaveBeenLastCalledWith(true)
+})
+
+it('shows automatic viewing once, restores the HUD, and cancels when the capture is released', async () => {
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  await showPrototype()
+  vi.useFakeTimers()
+  const publish = mocks.create.mock.calls[0][5]
+  const page = container.querySelector<HTMLElement>('.sky-dome-page')!
+  const hud = container.querySelector<HTMLElement>('#lunar-hud')!
+  const acquiring = { ...INITIAL_MOON_DISCOVERY, phase: 'ACQUIRING' as const, reason: null }
+  const found = { ...acquiring, phase: 'FOUND' as const, finds: 1, elapsedMs: 1_000 }
+  await act(async () => {
+    publish(acquiring)
+    publish(found)
+    publish(found)
+  })
+  expect(page.dataset.presentation).toBe('DISCOVERY_ANIMATION')
+  expect(hud.querySelector('.lunar-hud-confirm')?.textContent).toBe('月を捕捉しました')
+  await act(async () => vi.advanceTimersByTime(DISCOVERY_TOTAL_MS - 1))
+  expect(page.dataset.presentation).toBe('DISCOVERY_ANIMATION')
+  await act(async () => vi.advanceTimersByTime(1))
+  expect(page.dataset.presentation).toBe('VIEWING')
+  expect(hud.hidden).toBe(true)
+  expect(container.querySelector('.sky-dome-header')).toBeNull()
+
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-controls="lunar-hud"]')!.click())
+  expect(hud.hidden).toBe(false)
+  expect(hud.dataset.phase).toBe('FOUND')
+  await act(async () => publish(found))
+  expect(page.dataset.presentation).toBe('IDLE')
+
+  await act(async () => {
+    publish({ ...INITIAL_MOON_DISCOVERY, finds: 1 })
+    publish({ ...acquiring, finds: 1 })
+    publish({ ...found, finds: 2 })
+  })
+  expect(page.dataset.presentation).toBe('DISCOVERY_ANIMATION')
+  await act(async () => publish({ ...INITIAL_MOON_DISCOVERY, finds: 2 }))
+  await act(async () => vi.advanceTimersByTime(DISCOVERY_TOTAL_MS))
+  expect(page.dataset.presentation).toBe('IDLE')
+  expect(hud.dataset.phase).toBe('SEARCHING')
+  expect(mocks.create).toHaveBeenCalledTimes(1)
+})
+
+it('cancels preview on page hide without affecting the automatic find count', async () => {
+  await showPrototype()
+  vi.useFakeTimers()
+  const page = container.querySelector<HTMLElement>('.sky-dome-page')!
+  const debug = container.querySelector('#sky-dome-discovery-debug')!
+  await act(async () => debug.querySelector<HTMLButtonElement>('#sky-dome-preview-animation')!.click())
+  expect(page.dataset.presentation).toBe('DISCOVERY_ANIMATION')
+  expect(debug.querySelectorAll('dd')[5].textContent).toBe('0')
+  expect(debug.querySelectorAll('dd')[7].textContent).toBe('1')
+  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), false)
+  await act(async () => window.dispatchEvent(new Event('pagehide')))
+  await act(async () => {
+    window.dispatchEvent(new Event('pageshow'))
+    vi.advanceTimersByTime(DISCOVERY_TOTAL_MS)
+  })
+  expect(page.dataset.presentation).toBe('IDLE')
+  expect(debug.querySelectorAll('dd')[5].textContent).toBe('0')
+  await act(async () => debug.querySelector<HTMLButtonElement>('#sky-dome-preview-viewing')!.click())
+  expect(page.dataset.presentation).toBe('VIEWING')
+  await selectObservationMode('live')
+  expect(page.dataset.presentation).toBe('IDLE')
 })
 
 it('samples the live sky every ten seconds, updates the clock separately, and resyncs on return', async () => {

@@ -20,7 +20,7 @@ import type { SkySensorSettings } from './skySensor'
 import type { RawOrientationEvent } from '../../../features/device-orientation/useDeviceOrientation'
 import { readMoonGuide } from './lunarHudGuidance'
 import type { MoonGuide } from './lunarHudGuidance'
-import { INITIAL_MOON_DISCOVERY, MOON_MAX_FRAME_GAP_MS, moonProjectionReason, moonSensorReason, resetMoonDiscovery, updateMoonDiscovery } from './moonDiscovery'
+import { INITIAL_MOON_DISCOVERY, MOON_MAX_FRAME_GAP_MS, MOON_RELEASE_DEGREES, moonProjectionReason, moonSensorReason, resetMoonDiscovery, updateMoonDiscovery } from './moonDiscovery'
 import type { DiscoveryReason, MoonDiscovery } from './moonDiscovery'
 
 export const INITIAL_FOV = 60
@@ -53,6 +53,7 @@ export type SkyDomeReadout = {
   altitude: number
   roll: number | null
   angleToMoon: number | null
+  moonVerticalNdc: number | null
   moonGuide: MoonGuide | null
   northCorrection: number | null
   compassAccuracy: number | undefined
@@ -247,8 +248,9 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
     angleToMoon = moonObservation ? MathUtils.radToDeg(forward.angleTo(moonObservation.direction)) : null
     const guideAvailable = moonObservation && moonEnabled && moonObservation.altitude >= 0
     const projectMoon = automaticDiscovery && validMoon && moon.mesh.visible
+    const nearLock = validMoon && moon.mesh.visible && angleToMoon != null && angleToMoon <= MOON_RELEASE_DEGREES
     // Reuse the rendered camera basis, including its screen roll and projection.
-    if (moonObservation && (projectMoon || (hudGuidance && guideAvailable))) {
+    if (moonObservation && (projectMoon || nearLock || (hudGuidance && guideAvailable))) {
       moonInView.copy(moonObservation.direction).transformDirection(camera.matrixWorldInverse)
     }
     const projection = camera.projectionMatrix.elements
@@ -264,6 +266,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       moonLimbAngle: moon.angle(camera),
       ...orientation,
       angleToMoon,
+      moonVerticalNdc: nearLock ? moonInView.y * projection[5] / -moonInView.z : null,
       moonGuide,
       northCorrection: sensor.northCorrection, compassAccuracy: sensor.compassAccuracy,
     })
