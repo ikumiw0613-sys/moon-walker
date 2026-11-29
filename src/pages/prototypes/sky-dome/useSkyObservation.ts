@@ -29,8 +29,13 @@ export function useSkyObservation({ state, diagnostics, requestLocation }: Geolo
   const [mode, setMode] = useState<ObservationMode>('manual')
   const [manualSite, setManualSite] = useState(DEFAULT_MOON_SITE)
   const location = mode === 'live' && state.status === 'success' ? state.location : null
-  const source = useMemo(() => mode === 'live' ? location : parseManualObservation(manualSite),
-    [mode, location, manualSite])
+  const source = useMemo(() => {
+    if (mode === 'manual') return parseManualObservation(manualSite)
+    if (!location || !Number.isFinite(location.latitude) || Math.abs(location.latitude) > 90
+      || !Number.isFinite(location.longitude) || Math.abs(location.longitude) > 180
+      || (location.altitude != null && !Number.isFinite(location.altitude))) return null
+    return location
+  }, [mode, location, manualSite])
   const [sample, setSample] = useState<{
     source: typeof source; conditions: ObservationConditions; computedAt: Date;
     observation: ReturnType<typeof observeMoon>;

@@ -1,0 +1,248 @@
+.lunar-hud {
+  --hud-ice: #b4cfe3;
+  --hud-white: #edf4fa;
+  --hud-rule: #b4cfe34f;
+  --hud-mono: ui-monospace, Menlo, Consolas, monospace;
+  position: absolute;
+  inset: 0;
+  color: var(--hud-white);
+  pointer-events: none;
+  text-shadow: 0 1px 5px #080d16, 0 0 10px #080d16;
+}
+
+.lunar-hud-header {
+  position: absolute;
+  inset: var(--sky-top) var(--sky-right) auto var(--sky-left);
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.lunar-hud-heading,
+.lunar-hud-status {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lunar-hud-heading {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hud-rule);
+}
+
+.lunar-hud-label {
+  margin: 0;
+  color: var(--hud-ice);
+  font: 11px/1.4 var(--hud-mono);
+  letter-spacing: .09em;
+}
+
+.lunar-hud h1 {
+  margin: 3px 0 0;
+  font-size: clamp(19px, 5.5vw, 30px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: .11em;
+}
+
+.lunar-hud-clock { display: grid; gap: 3px; text-align: right; }
+.lunar-hud-clock time { font: 14px/1.2 var(--hud-mono); }
+
+.lunar-hud-status {
+  padding-top: 8px;
+  min-height: 24px;
+  color: var(--hud-ice);
+  font: 11px/1.4 var(--hud-mono);
+  letter-spacing: .055em;
+}
+
+.lunar-hud-status b { color: var(--hud-white); font-weight: 500; }
+
+.lunar-hud-compass {
+  position: relative;
+  max-width: 350px;
+  margin: 10px auto 0;
+}
+
+.lunar-hud-compass-window {
+  position: relative;
+  aspect-ratio: 300 / 31;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 16% 84%, transparent);
+}
+
+.lunar-hud-compass-tape {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  width: 360%;
+  color: var(--hud-ice);
+  will-change: transform;
+}
+
+.lunar-hud-compass path { stroke: currentColor; opacity: .65; }
+.lunar-hud-compass text {
+  fill: currentColor;
+  stroke: #080d16;
+  stroke-width: 2;
+  paint-order: stroke;
+  text-anchor: middle;
+  font: 11px var(--hud-mono);
+}
+
+.lunar-hud-compass::before {
+  position: absolute;
+  inset: auto auto 18px 50%;
+  width: 2px;
+  height: 10px;
+  background: var(--hud-white);
+  box-shadow: 0 0 4px #080d16;
+  transform: translateX(-50%);
+  content: '';
+}
+
+.lunar-hud-compass-readout {
+  display: grid;
+  grid-template-columns: 1fr 48px 1fr;
+  align-items: baseline;
+  gap: 5px;
+  min-height: 17px;
+}
+
+.lunar-hud-compass-readout strong {
+  grid-column: 2;
+  text-align: center;
+  font: 14px/1.2 var(--hud-mono);
+}
+
+.lunar-hud-compass-readout span {
+  color: var(--hud-ice);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.lunar-hud-aim {
+  --reticle-size: clamp(108px, 34vw, 160px);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--reticle-size);
+  height: var(--reticle-size);
+  transform: translate(-50%, -50%);
+}
+
+.lunar-hud-reticle,
+.lunar-hud-side {
+  display: block;
+  stroke: var(--hud-ice);
+  stroke-width: 1;
+}
+
+.lunar-hud-reticle {
+  width: 100%;
+  overflow: visible;
+  opacity: .78;
+  filter: drop-shadow(0 1px 2px #080d16);
+}
+
+.lunar-hud-guide { stroke: var(--hud-white); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.lunar-hud-guide-outline { stroke: #080d16; stroke-width: 4; }
+.lunar-hud-guide[data-suppressed="true"] { display: none; }
+.lunar-hud-lock-ring { opacity: .6; }
+.lunar-hud-progress { display: none; stroke: var(--hud-white); stroke-width: 1.65; }
+.lunar-hud[data-phase="ACQUIRING"] .lunar-hud-progress { display: block; }
+
+.lunar-hud-aim-copy {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  width: max-content;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.lunar-hud-offset:not([hidden]) { display: grid; gap: 3px; }
+.lunar-hud-offset strong { font: 22px/1 var(--hud-mono); }
+.lunar-hud-instruction {
+  justify-self: center;
+  max-width: min(265px, calc(100vw - var(--sky-left) - var(--sky-right)));
+  padding: 2px 7px;
+  border-radius: 2px;
+  background: #080d16b3;
+  color: var(--hud-white);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.lunar-hud-lock { font: 12px/1.4 var(--hud-mono); letter-spacing: .16em; }
+.lunar-hud-lock:not([hidden]) { display: grid; gap: 4px; }
+.lunar-hud-lock small { color: var(--hud-ice); font-size: 10px; letter-spacing: .06em; }
+.lunar-hud[data-found="true"] .lunar-hud-aim-copy { top: 84%; }
+
+.lunar-hud-side {
+  position: absolute;
+  top: 50%;
+  right: var(--sky-right);
+  transform: translateY(-50%);
+  opacity: .5;
+}
+
+.lunar-hud[data-found="true"] .lunar-hud-side { display: none; }
+
+.lunar-hud-telemetry {
+  position: absolute;
+  inset: auto var(--sky-right) calc(var(--sky-bottom) + 56px) var(--sky-left);
+  max-width: 480px;
+  margin-inline: auto;
+  border-block: 1px solid var(--hud-rule);
+  background: linear-gradient(90deg, #080d16cc, #18283b9c, #080d16cc);
+}
+
+.lunar-hud-telemetry dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 8px 0;
+  text-align: center;
+}
+
+.lunar-hud-telemetry dt {
+  color: var(--hud-ice);
+  font: 10px/1.4 var(--hud-mono);
+  letter-spacing: .06em;
+}
+
+.lunar-hud-telemetry dd { margin: 3px 0 0; }
+.lunar-hud-measures dd { font: clamp(16px, 5vw, 22px)/1.2 var(--hud-mono); }
+.lunar-hud-telemetry dl + dl { border-top: 1px solid var(--hud-rule); }
+.lunar-hud-source dd { font: 11px/1.35 var(--hud-mono); }
+
+@media (max-height: 620px) {
+  .lunar-hud-aim { --reticle-size: 92px; }
+  .lunar-hud-aim-copy { top: 84%; }
+  .lunar-hud-side { display: none; }
+  .lunar-hud-telemetry dl { padding-block: 4px; }
+}
+
+@media (max-height: 440px) {
+  .lunar-hud-compass { max-width: 270px; margin-top: 2px; }
+  .lunar-hud-aim-copy { top: 55%; left: calc(100% + 8px); transform: none; text-align: left; }
+  .lunar-hud-instruction { justify-self: start; max-width: calc(50vw - 58px - var(--sky-right)); }
+}
+
+@media (min-width: 540px) and (max-height: 440px) {
+  .lunar-hud-telemetry { right: auto; width: min(36vw, calc(50vw - var(--sky-left) - 52px), 360px); }
+  .lunar-hud-telemetry dt { font-size: 9px; letter-spacing: 0; }
+  .lunar-hud-source dd { font-size: 10px; }
+}
+
+@media (min-width: 540px) and (max-height: 350px) {
+  .lunar-hud-aim { --reticle-size: 72px; }
+  .lunar-hud-heading { padding-bottom: 5px; }
+  .lunar-hud h1 { font-size: 20px; }
+  .lunar-hud-status { min-height: 18px; padding-top: 3px; }
+  .lunar-hud-compass { max-width: 220px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lunar-hud-lock-ring, .lunar-hud-lock:not([hidden]) { animation: lunar-hud-enter 180ms ease-out; }
+  @keyframes lunar-hud-enter { from { opacity: 0; } }
+}

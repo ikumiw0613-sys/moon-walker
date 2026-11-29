@@ -8,11 +8,12 @@ import { ATMOSPHERE_PRESETS, DEFAULT_ATMOSPHERE_SETTINGS } from '../../pages/pro
 import { DEFAULT_LANDSCAPE } from '../../pages/prototypes/sky-dome/skyLandscape'
 import { DEFAULT_MOON_APPEARANCE } from '../../pages/prototypes/sky-dome/moonObservation'
 import { DEFAULT_MOON_LIGHTING, MOON_LIGHTING_PRESETS } from '../../pages/prototypes/sky-dome/moonLighting'
+import { INITIAL_MOON_DISCOVERY, updateMoonDiscovery } from '../../pages/prototypes/sky-dome/moonDiscovery'
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(), dispose: vi.fn(), setFov: vi.fn(), reset: vi.fn(), geolocation: vi.fn(), setAppearance: vi.fn(),
   setPanorama: vi.fn(), retryPanorama: vi.fn(), setAtmosphere: vi.fn(), setLandscape: vi.fn(), setCatalog: vi.fn(),
-  setMoon: vi.fn(), aimMoon: vi.fn(), retryMoon: vi.fn(),
+  setMoon: vi.fn(), setHudGuidance: vi.fn(), setDiscoveryContext: vi.fn(), aimMoon: vi.fn(), retryMoon: vi.fn(),
   setSensorSettings: vi.fn(), setSensorSample: vi.fn(),
 }))
 vi.mock('../../pages/prototypes/sky-dome/createSkyDome', () => ({
@@ -35,12 +36,14 @@ beforeEach(() => {
     setAtmosphere: mocks.setAtmosphere,
     setLandscape: mocks.setLandscape,
     setCatalog: mocks.setCatalog,
-    setMoon: mocks.setMoon, aimMoon: mocks.aimMoon, retryMoon: mocks.retryMoon,
+    setMoon: mocks.setMoon, setHudGuidance: mocks.setHudGuidance, aimMoon: mocks.aimMoon, retryMoon: mocks.retryMoon,
+    setDiscoveryContext: mocks.setDiscoveryContext,
     setSensorSettings: mocks.setSensorSettings, setSensorSample: mocks.setSensorSample,
   })
   mocks.geolocation.mockClear().mockReturnValue({ state: { status: 'idle' }, requestLocation: vi.fn() })
   mocks.dispose.mockClear()
   mocks.setMoon.mockClear()
+  mocks.setDiscoveryContext.mockClear()
   mocks.setAppearance.mockClear()
   mocks.reset.mockClear()
   container = document.createElement('div')
@@ -67,6 +70,55 @@ async function selectObservationMode(mode: 'live' | 'manual') {
     select.dispatchEvent(new Event('change', { bubbles: true }))
   })
 }
+
+it('keeps auto capture active when hiding the HUD and keeps preview out of the event count', async () => {
+  await showPrototype()
+  const hud = container.querySelector<HTMLElement>('#lunar-hud')!
+  const settings = container.querySelector<HTMLDetailsElement>('.sky-dome-controls')!
+  const visibility = container.querySelector<HTMLButtonElement>('[aria-controls="lunar-hud"]')!
+  const preview = container.querySelector<HTMLSelectElement>('#sky-dome-discovery-mode')!
+  const telemetry = hud.querySelector<HTMLElement>('.lunar-hud-telemetry')!
+  const created = mocks.create.mock.calls.length
+  expect(hud.hidden).toBe(false)
+  expect(settings.open).toBe(false)
+  expect(telemetry.hidden).toBe(false)
+  expect(telemetry.textContent).toContain('MANUAL')
+  expect(mocks.setHudGuidance).toHaveBeenLastCalledWith(true)
+  expect(preview.value).toBe('auto')
+  const publish = mocks.create.mock.calls[0][5]
+  let discovery = updateMoonDiscovery(INITIAL_MOON_DISCOVERY, 0, 3, null)
+  await act(async () => publish(discovery))
+  expect(hud.dataset.phase).toBe('ACQUIRING')
+  const contextCalls = mocks.setDiscoveryContext.mock.calls.length
+  await act(async () => visibility.click())
+  expect(hud.hidden).toBe(true)
+  expect(mocks.setDiscoveryContext).toHaveBeenCalledTimes(contextCalls)
+  for (const at of [250, 500, 750, 1_000]) discovery = updateMoonDiscovery(discovery, at, 3, null)
+  await act(async () => publish(discovery))
+  await act(async () => visibility.click())
+  expect(hud.hidden).toBe(false)
+  expect(hud.querySelector<HTMLElement>('.lunar-hud-lock')?.hidden).toBe(false)
+  expect(telemetry.hidden).toBe(true)
+  expect(mocks.setHudGuidance).toHaveBeenLastCalledWith(false)
+  expect(container.querySelector('.sky-dome-controls')).toBe(settings)
+  expect(mocks.create).toHaveBeenCalledTimes(created)
+  expect(hud.querySelector('.lunar-hud-lock')?.textContent).toContain('SIMULATION')
+  const debugValues = container.querySelectorAll('#sky-dome-discovery-debug dd')
+  expect(debugValues[5].textContent).toBe('1')
+  await act(async () => {
+    preview.value = 'FOUND'
+    preview.dispatchEvent(new Event('change', { bubbles: true }))
+    publish({ ...INITIAL_MOON_DISCOVERY, reason: 'preview', finds: 1 })
+  })
+  expect(hud.querySelector('.lunar-hud-lock')?.textContent).toContain('PREVIEW')
+  expect(debugValues[5].textContent).toBe('1')
+  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), false)
+  await act(async () => {
+    preview.value = 'auto'
+    preview.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(mocks.setHudGuidance).toHaveBeenLastCalledWith(true)
+})
 
 it('samples the live sky every ten seconds, updates the clock separately, and resyncs on return', async () => {
   await showPrototype()
@@ -97,6 +149,7 @@ it('samples the live sky every ten seconds, updates the clock separately, and re
   expect(container.textContent).toContain('標高未取得のため近似')
   expect(mocks.setMoon.mock.lastCall![0]).toEqual(manual)
   const count = mocks.setMoon.mock.calls.length
+  const contextChanges = mocks.setDiscoveryContext.mock.calls.length
   await act(async () => vi.advanceTimersByTime(1000))
   expect(utc()).toBe('2026-11-24 14:53:01 UTC')
   expect(computedAt()).toBe('2026-11-24 14:53:00 UTC')
@@ -104,6 +157,7 @@ it('samples the live sky every ten seconds, updates the clock separately, and re
   await act(async () => vi.advanceTimersByTime(9000))
   expect(computedAt()).toBe('2026-11-24 14:53:10 UTC')
   expect(mocks.setMoon.mock.calls.length).toBe(count + 1)
+  expect(mocks.setDiscoveryContext).toHaveBeenCalledTimes(contextChanges)
   expect(mocks.setMoon.mock.lastCall![0].direction.distanceTo(manual.direction)).toBeGreaterThan(0)
 
   hidden.mockReturnValue(true)
@@ -170,6 +224,7 @@ it('keeps the observation fixed when applying debug light or changing the displa
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(utc, '2026-11-24T02:53')
     utc.dispatchEvent(new Event('input', { bubbles: true }))
   })
+  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.stringContaining('2026-11-24T02:53'), true)
   expect(scope.textContent).toContain('月は地平線より下にあります')
   expect(aim.disabled).toBe(true)
 })
@@ -275,7 +330,7 @@ it.each([false, true])('opens the isolated route and disposes on navigation (des
     removeEventListener() {},
   }))
   await showPrototype()
-  expect(container.querySelector('h1')?.textContent).toBe('3D天球')
+  expect(container.querySelector('h1')?.textContent).toBe('MOON WALKER')
   expect(container.textContent).toContain('手動で指定した日時・地点の検証用の空です')
   expect(mocks.create).toHaveBeenCalledTimes(1)
   expect(mocks.geolocation.mock.results[0].value.requestLocation).not.toHaveBeenCalled()

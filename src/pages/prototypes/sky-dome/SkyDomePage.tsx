@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppLink } from '../../../app/navigation/AppNavigation'
 import type { Navigate } from '../../../app/navigation/AppNavigation'
 import type { GeolocationAccess } from '../../../features/geolocation/types'
 import { createSkyDome, INITIAL_FOV, INITIAL_PITCH, MAX_FOV, MIN_FOV, MIN_MOON_FOV } from './createSkyDome'
+import type { SkyDomeReadout } from './createSkyDome'
 import { DEFAULT_LANDSCAPE } from './skyLandscape'
 import { SkyLandscapeControls } from './SkyLandscapeControls'
 import { DEFAULT_ATMOSPHERE_SETTINGS } from './skyAtmosphere'
@@ -18,6 +19,9 @@ import { SkyObservationControls } from './SkyObservationControls'
 import { useSkyObservation } from './useSkyObservation'
 import { useSkySensor } from './useSkySensor'
 import type { MoonTextureStatus } from './skyMoon'
+import { LunarHud } from './LunarHud'
+import { discoveryReasons, INITIAL_MOON_DISCOVERY, moonDiscoveryProgress } from './moonDiscovery'
+import type { DiscoveryPhase, MoonDiscovery } from './moonDiscovery'
 import './SkyDomePage.css'
 
 const appearanceControls = [
@@ -82,10 +86,27 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   const appliedNorth = useRef<HTMLElement>(null)
   const sensorAccuracy = useRef<HTMLElement>(null)
   const moonOffset = useRef<HTMLElement>(null)
+  const discoveryOffset = useRef<HTMLElement>(null)
+  const discoveryElapsed = useRef<HTMLElement>(null)
+  const discoveryPercent = useRef<HTMLElement>(null)
+  const discoveryEligibility = useRef<HTMLElement>(null)
+  const discoveryCount = useRef<HTMLElement>(null)
+  const progressArc = useRef<SVGCircleElement>(null)
+  const discoveryState = useRef<MoonDiscovery>(INITIAL_MOON_DISCOVERY)
   const limbAngle = useRef<HTMLElement>(null)
+  const hudFrame = useRef<SkyDomeReadout | null>(null)
+  const updateHud = useRef<((readout: SkyDomeReadout) => void) | null>(null)
+  const subscribeHud = useCallback((listener: (readout: SkyDomeReadout) => void) => {
+    updateHud.current = listener
+    if (hudFrame.current) listener(hudFrame.current)
+    return () => { updateHud.current = null }
+  }, [])
   const fovLabel = useRef<HTMLOutputElement>(null)
   const fovInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<'unsupported' | 'lost' | null>(null)
+  const [hudVisible, setHudVisible] = useState(true)
+  const [phase, setPhase] = useState<DiscoveryPhase>('SEARCHING')
+  const [preview, setPreview] = useState<'auto' | 'SEARCHING' | 'FOUND'>('auto')
   const [appearance, setAppearance] = useState(DEFAULT_STAR_APPEARANCE)
   const [panorama, setPanorama] = useState(DEFAULT_PANORAMA_SETTINGS)
   const [comparison, setComparison] = useState<Comparison>(INITIAL_COMPARISON)
@@ -118,11 +139,25 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
       writeText(sensorAccuracy.current, accuracy == null || !Number.isFinite(accuracy) ? '端末報告なし'
         : accuracy < 0 ? '測定不可' : `±${accuracy.toFixed(0)}°${accuracy >= 20 ? '（精度低下）' : ''}`)
       writeText(moonOffset.current, angleText(readout.angleToMoon))
+      writeText(discoveryOffset.current, angleText(readout.angleToMoon))
+      hudFrame.current = readout
+      updateHud.current?.(readout)
       writeText(limbAngle.current, readout.moonLimbAngle == null ? '—' : degrees(Math.round(readout.moonLimbAngle) % 360))
       const fov = String(readout.fov)
       if (fovInput.current && fovInput.current.value !== fov) fovInput.current.value = fov
       if (fovLabel.current && fovLabel.current.value !== degrees(readout.fov)) fovLabel.current.value = degrees(readout.fov)
-    }, lost => setError(lost ? 'lost' : null), setPanoramaStatus, setMoonStatus)
+    }, lost => setError(lost ? 'lost' : null), setPanoramaStatus, setMoonStatus, next => {
+      if (discoveryState.current.phase !== next.phase) setPhase(next.phase)
+      discoveryState.current = next
+      const percent = moonDiscoveryProgress(next)
+      const dash = `${percent} 100`
+      const arc = progressArc.current
+      if (arc && arc.getAttribute('stroke-dasharray') !== dash) arc.setAttribute('stroke-dasharray', dash)
+      writeText(discoveryElapsed.current, `${(next.elapsedMs / 1000).toFixed(2)} s`)
+      writeText(discoveryPercent.current, `${percent}%`)
+      writeText(discoveryEligibility.current, next.reason ? `無効 · ${discoveryReasons[next.reason]}` : '有効')
+      writeText(discoveryCount.current, String(next.finds))
+    })
     if (view.current) setMaxTextureSize(view.current.maxTextureSize)
     else setError('unsupported')
     return () => {
@@ -131,6 +166,16 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
     }
   }, [])
   const sensor = useSkySensor(view)
+  const { mode, manualSite, location: observerLocation } = observationState
+  // The live celestial clock changes every ten seconds. Only the selected site
+  // (or an explicit manual date) identifies a new observation.
+  const discoveryContext = JSON.stringify(mode === 'manual'
+    ? [mode, manualSite.latitude, manualSite.longitude, manualSite.utc]
+    : [mode, observerLocation?.latitude, observerLocation?.longitude, observerLocation?.altitude ?? 0])
+  const automatic = preview === 'auto'
+  useEffect(() => {
+    view.current?.setDiscoveryContext(discoveryContext, automatic)
+  }, [discoveryContext, automatic])
 
   useEffect(() => {
     view.current?.setAppearance(usesCatalog ? { ...appearance, distribution, minimumSize } : appearance)
@@ -159,49 +204,64 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   }, [moonObservation, moonAppearance])
 
   const showsPanorama = comparison !== 'B' && panorama.visible
+  const showHud = hudVisible && !error
+  const hudPhase = preview === 'auto' ? phase : preview
+  useEffect(() => {
+    view.current?.setHudGuidance(showHud && hudPhase === 'SEARCHING')
+  }, [showHud, hudPhase])
+
+  const skyDescription = (
+    <div>
+      {observationState.mode === 'live'
+        ? <p>{moonObservation ? '現在地と端末時刻に基づく天体配置です。'
+          : '現在地の取得まで、参照用の固定天球を表示します。'}</p>
+        : <p>手動で指定した日時・地点の検証用の空です。</p>}
+      {comparison === 'A' && <p>比較モード A の恒星と天の川には固定の配置を使用します。</p>}
+      {landscape.terrain && <p>山と街明かりは演出用の仮想風景です。現在地の地形は反映していません。</p>}
+      {atmosphere.enabled && <p>大気は観賞用の表現です。実際の天候や昼夜は反映していません。</p>}
+      {!error && <p className="sky-dome-instruction">{sensor.enabled ? '端末を向けて星空を見渡す' : 'ドラッグして星空を見渡す'}</p>}
+      {!error && panoramaStatus === 'ready' && (
+        <p className="sky-dome-credit">
+          <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noreferrer">ESO/S. Brunier</a>
+          {' · '}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+          {comparison === 'A' ? ' · 色・サイズ調整済み' : ' · 赤道座標へ再投影、写真の恒星を抑制'}
+        </p>
+      )}
+      {usesCatalog && (
+        <p className="sky-dome-credit">
+          <a href="https://github.com/astronexus/HYG-Database/tree/c7f7f883fe67/hyg/CURRENT" target="_blank" rel="noreferrer">HYG v4.1（David Nash / Astronexus）</a>
+          {' · '}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>
+          {' · 等級で抽出、配信用に変換'}
+        </p>
+      )}
+      {!error && moonStatus === 'ready' && moonAppearance.visible && (
+        <p className="sky-dome-credit">
+          <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">月面 · Solar System Scope（NASAデータ）</a>
+          {' · '}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+          {' · WebP変換'}
+        </p>
+      )}
+    </div>
+  )
 
   return (
     <main className="sky-dome-page">
       <div ref={surface} className="sky-dome-surface" aria-hidden="true" />
-      <header className="sky-dome-header">
-        <div>
-          <h1>3D天球</h1>
-          {observationState.mode === 'live'
-            ? <p>{moonObservation ? '現在地と端末時刻に基づく天体配置です。'
-              : '現在地の取得まで、参照用の固定天球を表示します。'}</p>
-            : <p>手動で指定した日時・地点の検証用の空です。</p>}
-          {comparison === 'A' && <p>比較モード A の恒星と天の川には固定の配置を使用します。</p>}
-          {landscape.terrain && <p>山と街明かりは演出用の仮想風景です。現在地の地形は反映していません。</p>}
-          {atmosphere.enabled && <p>大気は観賞用の表現です。実際の天候や昼夜は反映していません。</p>}
-          {!error && <p className="sky-dome-instruction">{sensor.enabled ? '端末を向けて星空を見渡す' : 'ドラッグして星空を見渡す'}</p>}
-          {!error && panoramaStatus === 'ready' && (
-            <p className="sky-dome-credit">
-              <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noreferrer">ESO/S. Brunier</a>
-              {' · '}
-              <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
-              {comparison === 'A' ? ' · 色・サイズ調整済み' : ' · 赤道座標へ再投影、写真の恒星を抑制'}
-            </p>
-          )}
-          {usesCatalog && (
-            <p className="sky-dome-credit">
-              <a href="https://github.com/astronexus/HYG-Database/tree/c7f7f883fe67/hyg/CURRENT" target="_blank" rel="noreferrer">HYG v4.1（David Nash / Astronexus）</a>
-              {' · '}
-              <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>
-              {' · 等級で抽出、配信用に変換'}
-            </p>
-          )}
-          {!error && moonStatus === 'ready' && moonAppearance.visible && (
-            <p className="sky-dome-credit">
-              <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">月面 · Solar System Scope（NASAデータ）</a>
-              {' · '}
-              <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
-              {' · WebP変換'}
-            </p>
-          )}
-        </div>
-        <AppLink to="/" navigate={navigate} className="sky-dome-home">ホームへ</AppLink>
-      </header>
-
+      <LunarHud visible={showHud} phase={hudPhase} preview={!automatic} progressArc={progressArc}
+        moon={moonObservation} moonVisible={moonAppearance.visible}
+        observation={observationState} sensor={sensor} subscribeFrame={subscribeHud} />
+      {!showHud && (
+        <header className="sky-dome-header">
+          <div>
+            <h1>3D天球</h1>
+            {skyDescription}
+          </div>
+          <AppLink to="/" navigate={navigate} className="sky-dome-home">ホームへ</AppLink>
+        </header>
+      )}
       {error ? (
         <section className="sky-dome-error" role="alert">
           <h2>3D天球を表示できません</h2>
@@ -210,208 +270,245 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
             : '描画が中断されました。復帰しない場合は、ページを開き直してください。'}</p>
         </section>
       ) : (
-        <details className="sky-dome-controls" open>
-          <summary>描画情報と視点設定</summary>
-          <dl className="sky-dome-readout">
-            <div><dt title="直近の操作中の計測値">FPS</dt><dd ref={fps}>—</dd></div>
-            <div><dt>星の描画数</dt><dd ref={points}>—</dd></div>
-            <div><dt>左右角 / 上下角</dt><dd ref={rotation}>0° / {degrees(INITIAL_PITCH)}</dd></div>
-          </dl>
-          <section className="sky-dome-sensor" aria-label="視点操作モード">
-            <div className="sky-dome-location-actions">
-              <button type="button" aria-pressed={!sensor.enabled} id="sky-dome-drag-mode" onClick={sensor.drag}>Drag Mode</button>
-              <button type="button" aria-pressed={sensor.enabled} id="sky-dome-sensor-mode"
-                disabled={sensor.enabled} onClick={sensor.start}>Sensor Mode</button>
-            </div>
-            <p role="status">{sensor.status === 'unavailable' ? '向きセンサーの値を待っています。受信まで視点を保持します。'
-              : sensor.status === 'idle' ? 'ドラッグで視点を操作できます。' : sensor.message}</p>
-            {sensor.enabled && sensor.status === 'unavailable' &&
-              <button type="button" onClick={sensor.retryConnection}>向きセンサーに再接続</button>}
-            {sensor.enabled && (
-              <>
-                <p>{sensor.correction === null ? '真北未補正のため、方位にずれが出る場合があります。'
-                  : sensor.calibration.absoluteOrientation && !sensor.calibration.absoluteDeclinationApplied
-                    ? '現在地の磁気偏角を適用できていないため、方位は目安です。'
-                    : sensor.calibration.recalibrationRecommended ? '方位補正の再確認が推奨されています。'
-                      : '補正値は測定方式が一致するセンサーに適用されます。'}</p>
-                <div className="sky-dome-appearance-control">
-                  <label htmlFor="sky-dome-smoothing">平滑化の時定数</label>
-                  <output htmlFor="sky-dome-smoothing">{sensor.smoothingMs} ms</output>
-                  <input id="sky-dome-smoothing" type="range" min={0} max={150} step={5} value={sensor.smoothingMs}
-                    onInput={event => sensor.setSmoothingMs(event.currentTarget.valueAsNumber)} />
-                </div>
-              </>
-            )}
-            <dl className="sky-dome-observation-times">
-              <div><dt>方位角 / 高度 / ロール</dt><dd ref={sensorAngles}>—</dd></div>
-              <div><dt>真北補正（保存値 / 適用中）</dt><dd>{angleText(sensor.correction)} / <span ref={appliedNorth}>—</span></dd></div>
-              <div><dt>コンパス精度</dt><dd ref={sensorAccuracy}>端末報告なし</dd></div>
-              <div><dt>月までの角度差</dt><dd ref={moonOffset}>—</dd></div>
-              <div><dt>描画間隔 p95</dt><dd ref={p95}>—</dd></div>
-            </dl>
-            <AppLink to="/prototypes/sky-dome/calibration" navigate={navigate}>方位をキャリブレーション</AppLink>
-          </section>
-          <SkyObservationControls {...observationState} />
-          <SkyMoonControls site={observationState.mode === 'manual' ? observationState.manualSite : null}
-            setSite={observationState.setManualSite} appearance={moonAppearance}
-            setAppearance={setMoonAppearance} observation={moonObservation} limbAngle={limbAngle} status={moonStatus} sensorMode={sensor.enabled}
-            aim={() => view.current?.aimMoon()} retry={() => view.current?.retryMoon()} />
-          <label className="sky-dome-select">
-            比較モード
-            <select id="sky-dome-comparison" value={comparison}
-              onChange={event => setComparison(event.currentTarget.value as Comparison)}>
-              {Object.entries(comparisons).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-          {usesCatalog && (
-            <>
-              <label className="sky-dome-select">
-                星空プリセット
-                <select id="sky-dome-star-preset" value={selectedPreset} aria-describedby="sky-dome-star-preset-help"
-                  onChange={event => {
-                    const preset = CATALOG_SKY_PRESETS[event.currentTarget.value as keyof typeof CATALOG_SKY_PRESETS]
-                    if (preset) setCatalogStyle(preset.style)
+        <div className="sky-dome-dock">
+          <div className="sky-dome-hud-actions">
+            <button type="button" aria-label="観測HUD" aria-controls="lunar-hud" aria-pressed={hudVisible}
+              onClick={() => setHudVisible(visible => !visible)}>HUD {hudVisible ? 'ON' : 'OFF'}</button>
+          </div>
+          <details className="sky-dome-controls">
+            <summary>視点・描画設定</summary>
+            <div className="sky-dome-settings">
+              <dl className="sky-dome-readout">
+                <div><dt title="直近の操作中の計測値">FPS</dt><dd ref={fps}>—</dd></div>
+                <div><dt>星の描画数</dt><dd ref={points}>—</dd></div>
+                <div><dt>左右角 / 上下角</dt><dd ref={rotation}>0° / {degrees(INITIAL_PITCH)}</dd></div>
+              </dl>
+              <details className="sky-dome-appearance" id="sky-dome-discovery-debug">
+                <summary>月の自動発見とプレビュー</summary>
+                <label className="sky-dome-select">
+                  判定モード
+                  <select id="sky-dome-discovery-mode" value={preview} onChange={event => {
+                    const value = event.currentTarget.value
+                    setPreview(value === 'SEARCHING' || value === 'FOUND' ? value : 'auto')
                   }}>
-                  <option value="" disabled>カスタム</option>
-                  {Object.entries(CATALOG_SKY_PRESETS).map(([key, preset]) => <option key={key} value={key}>{preset.name}</option>)}
+                    <option value="auto">自動判定</option>
+                    <option value="SEARCHING">SEARCHING プレビュー</option>
+                    <option value="FOUND">FOUND プレビュー</option>
+                  </select>
+                </label>
+                <dl className="sky-dome-observation-times">
+                  <div><dt>現在の表示状態</dt><dd id="sky-dome-discovery-phase">{hudPhase}{!automatic && ' · プレビュー'}</dd></div>
+                  <div><dt>発見判定</dt><dd ref={discoveryEligibility}>無効 · {discoveryReasons.observation}</dd></div>
+                  <div><dt>月までの角度差</dt><dd ref={discoveryOffset}>—</dd></div>
+                  <div><dt>連続捕捉時間</dt><dd ref={discoveryElapsed}>0.00 s</dd></div>
+                  <div><dt>捕捉進捗</dt><dd ref={discoveryPercent}>0%</dd></div>
+                  <div><dt>自動発見回数</dt><dd ref={discoveryCount}>0</dd></div>
+                </dl>
+                <p>描画上の月を判定します。Manual ObservationまたはDrag Modeでの捕捉はシミュレーションです。</p>
+              </details>
+              <section className="sky-dome-sensor" aria-label="視点操作モード">
+                <div className="sky-dome-location-actions">
+                  <button type="button" aria-pressed={!sensor.enabled} id="sky-dome-drag-mode" onClick={sensor.drag}>Drag Mode</button>
+                  <button type="button" aria-pressed={sensor.enabled} id="sky-dome-sensor-mode"
+                    disabled={sensor.enabled} onClick={sensor.start}>Sensor Mode</button>
+                </div>
+                <p role="status">{sensor.status === 'unavailable' ? '向きセンサーの値を待っています。受信まで視点を保持します。'
+                  : sensor.status === 'idle' ? 'ドラッグで視点を操作できます。' : sensor.message}</p>
+                {sensor.enabled && sensor.status === 'unavailable' &&
+                  <button type="button" onClick={sensor.retryConnection}>向きセンサーに再接続</button>}
+                {sensor.enabled && (
+                  <>
+                    <p>{sensor.correction === null ? '真北未補正のため、方位にずれが出る場合があります。'
+                      : sensor.calibration.absoluteOrientation && !sensor.calibration.absoluteDeclinationApplied
+                        ? '現在地の磁気偏角を適用できていないため、方位は目安です。'
+                        : sensor.calibration.recalibrationRecommended ? '方位補正の再確認が推奨されています。'
+                          : '補正値は測定方式が一致するセンサーに適用されます。'}</p>
+                    <div className="sky-dome-appearance-control">
+                      <label htmlFor="sky-dome-smoothing">平滑化の時定数</label>
+                      <output htmlFor="sky-dome-smoothing">{sensor.smoothingMs} ms</output>
+                      <input id="sky-dome-smoothing" type="range" min={0} max={150} step={5} value={sensor.smoothingMs}
+                        onInput={event => sensor.setSmoothingMs(event.currentTarget.valueAsNumber)} />
+                    </div>
+                  </>
+                )}
+                <dl className="sky-dome-observation-times">
+                  <div><dt>方位角 / 高度 / ロール</dt><dd ref={sensorAngles}>—</dd></div>
+                  <div><dt>真北補正（保存値 / 適用中）</dt><dd>{angleText(sensor.correction)} / <span ref={appliedNorth}>—</span></dd></div>
+                  <div><dt>コンパス精度</dt><dd ref={sensorAccuracy}>端末報告なし</dd></div>
+                  <div><dt>月までの角度差</dt><dd ref={moonOffset}>—</dd></div>
+                  <div><dt>描画間隔 p95</dt><dd ref={p95}>—</dd></div>
+                </dl>
+                <AppLink to="/prototypes/sky-dome/calibration" navigate={navigate}>方位をキャリブレーション</AppLink>
+              </section>
+              <SkyObservationControls {...observationState} />
+              <SkyMoonControls site={observationState.mode === 'manual' ? observationState.manualSite : null}
+                setSite={observationState.setManualSite} appearance={moonAppearance}
+                setAppearance={setMoonAppearance} observation={moonObservation} limbAngle={limbAngle} status={moonStatus} sensorMode={sensor.enabled}
+                aim={() => view.current?.aimMoon()} retry={() => view.current?.retryMoon()} />
+              <label className="sky-dome-select">
+                比較モード
+                <select id="sky-dome-comparison" value={comparison}
+                  onChange={event => setComparison(event.currentTarget.value as Comparison)}>
+                  {Object.entries(comparisons).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
-              <p id="sky-dome-star-preset-help" className="sky-dome-panorama-status">
-                {enhancedAppearance ? '肉眼で見える星空より微光星を強調した表示です。'
-                  : '肉眼に近い控えめな星の見え方を目指す設定です。'}
-              </p>
-              <label className="sky-dome-select">
-                恒星の限界等級
-                <select id="sky-dome-magnitude" value={magnitude}
-                  onChange={event => {
-                    const magnitude = Number(event.currentTarget.value) as MagnitudeLimit
-                    setCatalogStyle(current => ({ ...current, magnitude }))
-                  }}>
-                  <option value={6}>6等級まで</option>
-                  <option value={7}>7等級まで</option>
-                  <option value={8}>8等級まで</option>
-                </select>
-              </label>
-            </>
-          )}
-          <div role="status" className="sky-dome-panorama-status">
-            {comparison === 'C' && !panorama.visible ? '天の川は非表示です。' :
-              panoramaStatus === 'failed' && comparison !== 'A' ? '天の川の画像を読み込めませんでした。' :
-              panoramaStatus === 'unsupported' && comparison !== 'A' ? 'このテクスチャ解像度に対応していません。' :
-              panoramaMessages[panoramaStatus]}
-            {usesCatalog && catalogStatus === 'loading' && <div>実恒星データを読み込み中です。</div>}
-            {usesCatalog && catalogStatus === 'failed' && <div>実恒星データを読み込めませんでした。</div>}
-          </div>
-          {usesCatalog && catalogStatus === 'failed' && (
-            <button type="button" onClick={() => view.current?.setCatalog(magnitude, setCatalogStatus)}>恒星データを再読み込み</button>
-          )}
-          {panoramaStatus === 'failed' && (
-            <button type="button" onClick={() => view.current?.retryPanorama()}>画像を再読み込み</button>
-          )}
-          <div className="sky-dome-fov">
-            <label htmlFor="sky-dome-fov">垂直視野角</label>
-            <output ref={fovLabel} htmlFor="sky-dome-fov">{degrees(INITIAL_FOV)}</output>
-            <input ref={fovInput} id="sky-dome-fov" type="range" min={moonAppearance.visible ? MIN_MOON_FOV : MIN_FOV} max={MAX_FOV} step={1}
-              defaultValue={INITIAL_FOV} onInput={event => view.current?.setFov(event.currentTarget.valueAsNumber)} />
-          </div>
-          <button type="button" disabled={sensor.enabled} onClick={() => {
-            view.current?.reset()
-            setMoonAppearance(current => current.roll === 0 ? current : { ...current, roll: 0 })
-          }}>視点をリセット</button>
-          <SkyLandscapeControls settings={landscape} onChange={setLandscape} />
-          <details className="sky-dome-appearance">
-            <summary>天の川の見え方を調整</summary>
-            <label className="sky-dome-color-toggle">
-              <input type="checkbox" checked={panorama.visible} disabled={comparison === 'B'}
-                onChange={event => {
-                  const visible = event.currentTarget.checked
-                  setPanorama(current => ({ ...current, visible }))
-                }} />
-              天の川を表示
-            </label>
-            <label className="sky-dome-select">
-              テクスチャ解像度
-              <select id="sky-dome-resolution" value={panorama.resolution} disabled={!showsPanorama} onChange={event => {
-                const resolution = Number(event.currentTarget.value) as PanoramaResolution
-                setPanorama(current => ({ ...current, resolution }))
-              }}>
-                {panoramaResolutions.map(({ width, label }) => (
-                  <option key={width} value={width} disabled={maxTextureSize !== null && maxTextureSize < width}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {maxTextureSize !== null && <p>端末の最大テクスチャ幅 {maxTextureSize.toLocaleString('ja-JP')} px</p>}
-            {panoramaControls.map(({ key, label, min, max }) => {
-              const id = `sky-dome-panorama-${key}`
-              return (
-                <div className="sky-dome-appearance-control" key={key}>
-                  <label htmlFor={id}>{label}</label>
-                  <output htmlFor={id}>{panorama[key].toFixed(2)}倍</output>
-                  <input id={id} type="range" min={min} max={max} step={0.05} value={panorama[key]}
-                    disabled={!showsPanorama} onInput={event => {
-                      const value = event.currentTarget.valueAsNumber
-                      setPanorama(current => ({ ...current, [key]: value }))
-                    }} />
-                </div>
-              )
-            })}
-          </details>
-          <SkyAtmosphereControls settings={atmosphere} onChange={setAtmosphere} />
-          <details className="sky-dome-appearance">
-            <summary>星の見え方を調整</summary>
-            <label className="sky-dome-color-toggle">
-              <input id="sky-dome-colorEnabled" type="checkbox" checked={appearance.colorEnabled}
-                onChange={event => {
-                  const colorEnabled = event.currentTarget.checked
-                  setAppearance(current => ({ ...current, colorEnabled }))
-                }} />
-              恒星色を表示
-            </label>
-            {appearanceControls.map(({ key, label, min, max, step, digits, unit }) => {
-              const id = `sky-dome-${key}`
-              const useCatalogDistribution = usesCatalog && key === 'distribution'
-              const value = useCatalogDistribution ? distribution : appearance[key]
-              return (
-                <div className="sky-dome-appearance-control" key={key}>
-                  <label htmlFor={id}>{label}</label>
-                  <output htmlFor={id}>{value.toFixed(digits)}{unit}</output>
-                  <input id={id} type="range" min={min} max={max} step={step} value={value}
-                    aria-describedby={key === 'distribution' ? 'sky-dome-distribution-help' : undefined}
-                    onInput={event => {
-                      const value = event.currentTarget.valueAsNumber
-                      if (useCatalogDistribution) setCatalogStyle(current => ({ ...current, distribution: value }))
-                      else setAppearance(current => ({ ...current, [key]: value }))
-                    }} />
-                  {key === 'distribution' && (
-                    <p id="sky-dome-distribution-help">値を上げると暗い星が控えめになります。</p>
-                  )}
-                </div>
-              )
-            })}
-            {usesCatalog && (
-              <div className="sky-dome-appearance-control">
-                <label htmlFor="sky-dome-minimumSize">微光星の最小径</label>
-                <output htmlFor="sky-dome-minimumSize">{minimumSize.toFixed(2)} CSS px</output>
-                <input id="sky-dome-minimumSize" type="range" min={0} max={2.5} step={0.05} value={minimumSize}
-                  onInput={event => {
-                    const minimumSize = event.currentTarget.valueAsNumber
-                    setCatalogStyle(current => ({ ...current, minimumSize }))
-                  }} />
+              {usesCatalog && (
+                <>
+                  <label className="sky-dome-select">
+                    星空プリセット
+                    <select id="sky-dome-star-preset" value={selectedPreset} aria-describedby="sky-dome-star-preset-help"
+                      onChange={event => {
+                        const preset = CATALOG_SKY_PRESETS[event.currentTarget.value as keyof typeof CATALOG_SKY_PRESETS]
+                        if (preset) setCatalogStyle(preset.style)
+                      }}>
+                      <option value="" disabled>カスタム</option>
+                      {Object.entries(CATALOG_SKY_PRESETS).map(([key, preset]) => <option key={key} value={key}>{preset.name}</option>)}
+                    </select>
+                  </label>
+                  <p id="sky-dome-star-preset-help" className="sky-dome-panorama-status">
+                    {enhancedAppearance ? '肉眼で見える星空より微光星を強調した表示です。'
+                      : '肉眼に近い控えめな星の見え方を目指す設定です。'}
+                  </p>
+                  <label className="sky-dome-select">
+                    恒星の限界等級
+                    <select id="sky-dome-magnitude" value={magnitude}
+                      onChange={event => {
+                        const magnitude = Number(event.currentTarget.value) as MagnitudeLimit
+                        setCatalogStyle(current => ({ ...current, magnitude }))
+                      }}>
+                      <option value={6}>6等級まで</option>
+                      <option value={7}>7等級まで</option>
+                      <option value={8}>8等級まで</option>
+                    </select>
+                  </label>
+                </>
+              )}
+              <div role="status" className="sky-dome-panorama-status">
+                {comparison === 'C' && !panorama.visible ? '天の川は非表示です。' :
+                  panoramaStatus === 'failed' && comparison !== 'A' ? '天の川の画像を読み込めませんでした。' :
+                  panoramaStatus === 'unsupported' && comparison !== 'A' ? 'このテクスチャ解像度に対応していません。' :
+                  panoramaMessages[panoramaStatus]}
+                {usesCatalog && catalogStatus === 'loading' && <div>実恒星データを読み込み中です。</div>}
+                {usesCatalog && catalogStatus === 'failed' && <div>実恒星データを読み込めませんでした。</div>}
               </div>
-            )}
+              {usesCatalog && catalogStatus === 'failed' && (
+                <button type="button" onClick={() => view.current?.setCatalog(magnitude, setCatalogStatus)}>恒星データを再読み込み</button>
+              )}
+              {panoramaStatus === 'failed' && (
+                <button type="button" onClick={() => view.current?.retryPanorama()}>画像を再読み込み</button>
+              )}
+              <div className="sky-dome-fov">
+                <label htmlFor="sky-dome-fov">垂直視野角</label>
+                <output ref={fovLabel} htmlFor="sky-dome-fov">{degrees(INITIAL_FOV)}</output>
+                <input ref={fovInput} id="sky-dome-fov" type="range" min={moonAppearance.visible ? MIN_MOON_FOV : MIN_FOV} max={MAX_FOV} step={1}
+                  defaultValue={INITIAL_FOV} onInput={event => view.current?.setFov(event.currentTarget.valueAsNumber)} />
+              </div>
+              <button type="button" disabled={sensor.enabled} onClick={() => {
+                view.current?.reset()
+                setMoonAppearance(current => current.roll === 0 ? current : { ...current, roll: 0 })
+              }}>視点をリセット</button>
+              <SkyLandscapeControls settings={landscape} onChange={setLandscape} />
+              <details className="sky-dome-appearance">
+                <summary>天の川の見え方を調整</summary>
+                <label className="sky-dome-color-toggle">
+                  <input type="checkbox" checked={panorama.visible} disabled={comparison === 'B'}
+                    onChange={event => {
+                      const visible = event.currentTarget.checked
+                      setPanorama(current => ({ ...current, visible }))
+                    }} />
+                  天の川を表示
+                </label>
+                <label className="sky-dome-select">
+                  テクスチャ解像度
+                  <select id="sky-dome-resolution" value={panorama.resolution} disabled={!showsPanorama} onChange={event => {
+                    const resolution = Number(event.currentTarget.value) as PanoramaResolution
+                    setPanorama(current => ({ ...current, resolution }))
+                  }}>
+                    {panoramaResolutions.map(({ width, label }) => (
+                      <option key={width} value={width} disabled={maxTextureSize !== null && maxTextureSize < width}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {maxTextureSize !== null && <p>端末の最大テクスチャ幅 {maxTextureSize.toLocaleString('ja-JP')} px</p>}
+                {panoramaControls.map(({ key, label, min, max }) => {
+                  const id = `sky-dome-panorama-${key}`
+                  return (
+                    <div className="sky-dome-appearance-control" key={key}>
+                      <label htmlFor={id}>{label}</label>
+                      <output htmlFor={id}>{panorama[key].toFixed(2)}倍</output>
+                      <input id={id} type="range" min={min} max={max} step={0.05} value={panorama[key]}
+                        disabled={!showsPanorama} onInput={event => {
+                          const value = event.currentTarget.valueAsNumber
+                          setPanorama(current => ({ ...current, [key]: value }))
+                        }} />
+                    </div>
+                  )
+                })}
+              </details>
+              <SkyAtmosphereControls settings={atmosphere} onChange={setAtmosphere} />
+              <details className="sky-dome-appearance">
+                <summary>星の見え方を調整</summary>
+                <label className="sky-dome-color-toggle">
+                  <input id="sky-dome-colorEnabled" type="checkbox" checked={appearance.colorEnabled}
+                    onChange={event => {
+                      const colorEnabled = event.currentTarget.checked
+                      setAppearance(current => ({ ...current, colorEnabled }))
+                    }} />
+                  恒星色を表示
+                </label>
+                {appearanceControls.map(({ key, label, min, max, step, digits, unit }) => {
+                  const id = `sky-dome-${key}`
+                  const useCatalogDistribution = usesCatalog && key === 'distribution'
+                  const value = useCatalogDistribution ? distribution : appearance[key]
+                  return (
+                    <div className="sky-dome-appearance-control" key={key}>
+                      <label htmlFor={id}>{label}</label>
+                      <output htmlFor={id}>{value.toFixed(digits)}{unit}</output>
+                      <input id={id} type="range" min={min} max={max} step={step} value={value}
+                        aria-describedby={key === 'distribution' ? 'sky-dome-distribution-help' : undefined}
+                        onInput={event => {
+                          const value = event.currentTarget.valueAsNumber
+                          if (useCatalogDistribution) setCatalogStyle(current => ({ ...current, distribution: value }))
+                          else setAppearance(current => ({ ...current, [key]: value }))
+                        }} />
+                      {key === 'distribution' && (
+                        <p id="sky-dome-distribution-help">値を上げると暗い星が控えめになります。</p>
+                      )}
+                    </div>
+                  )
+                })}
+                {usesCatalog && (
+                  <div className="sky-dome-appearance-control">
+                    <label htmlFor="sky-dome-minimumSize">微光星の最小径</label>
+                    <output htmlFor="sky-dome-minimumSize">{minimumSize.toFixed(2)} CSS px</output>
+                    <input id="sky-dome-minimumSize" type="range" min={0} max={2.5} step={0.05} value={minimumSize}
+                      onInput={event => {
+                        const minimumSize = event.currentTarget.valueAsNumber
+                        setCatalogStyle(current => ({ ...current, minimumSize }))
+                      }} />
+                  </div>
+                )}
+              </details>
+              <button type="button" onClick={() => {
+                setPanorama(DEFAULT_PANORAMA_SETTINGS)
+                setAppearance(DEFAULT_STAR_APPEARANCE)
+                setAtmosphere(DEFAULT_ATMOSPHERE_SETTINGS)
+                setLandscape(DEFAULT_LANDSCAPE)
+                setComparison(INITIAL_COMPARISON)
+                setCatalogStyle(INITIAL_CATALOG_STYLE)
+                setMoonAppearance(DEFAULT_MOON_APPEARANCE)
+              }}>描画設定をリセット</button>
+              {showHud && (
+                <div className="sky-dome-settings-about">
+                  {skyDescription}
+                  <AppLink to="/" navigate={navigate} className="sky-dome-home">ホームへ</AppLink>
+                </div>
+              )}
+            </div>
           </details>
-          <button type="button" onClick={() => {
-            setPanorama(DEFAULT_PANORAMA_SETTINGS)
-            setAppearance(DEFAULT_STAR_APPEARANCE)
-            setAtmosphere(DEFAULT_ATMOSPHERE_SETTINGS)
-            setLandscape(DEFAULT_LANDSCAPE)
-            setComparison(INITIAL_COMPARISON)
-            setCatalogStyle(INITIAL_CATALOG_STYLE)
-            setMoonAppearance(DEFAULT_MOON_APPEARANCE)
-          }}>描画設定をリセット</button>
-        </details>
+        </div>
       )}
     </main>
   )

@@ -1,0 +1,45 @@
+{
+  "browser": "Chrome/158.0.8127.37",
+  "renderer": "SwiftShader",
+  "viewport": [
+    390,
+    844
+  ],
+  "dpr": 3,
+  "sampleDurationMs": 4000,
+  "screenshotProgress": 23,
+  "staticWebGlClearsDuringHold": 0,
+  "offscreenAngle": 2.3,
+  "automaticFindsInBrowser": 4,
+  "measures": [
+    {
+      "label": "L4-02b",
+      "frames": 36,
+      "fps": 9.1,
+      "p95Ms": 150.2,
+      "medianCallbackMs": 1.1
+    },
+    {
+      "label": "L4-03a",
+      "frames": 34,
+      "fps": 8.4,
+      "p95Ms": 166.9,
+      "medianCallbackMs": 0.9
+    },
+    {
+      "label": "L4-03a",
+      "frames": 39,
+      "fps": 9.7,
+      "p95Ms": 133.6,
+      "medianCallbackMs": 0.8
+    },
+    {
+      "label": "L4-02b",
+      "frames": 38,
+      "fps": 9.6,
+      "p95Ms": 133.6,
+      "medianCallbackMs": 0.9
+    }
+  ],
+  "errors": []
+}

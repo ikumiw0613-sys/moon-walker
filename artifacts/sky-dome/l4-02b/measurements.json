@@ -1,0 +1,76 @@
+{
+  "browser": "Chrome/158.0.8127.37",
+  "renderer": "SwiftShader",
+  "viewport": [
+    390,
+    844
+  ],
+  "dpr": 3,
+  "sampleDurationMs": 4000,
+  "search": {
+    "angle": 14.4,
+    "heading": "185°",
+    "guide": "空を下へドラッグしてください",
+    "arrow": "rotate(24.9 80 80) translate(80.0 17.0)"
+  },
+  "fade": 0.48,
+  "offscreenAngle": 42.9,
+  "behind": {
+    "angle": 177.7,
+    "guide": "月は背後 · 右下に向けてください"
+  },
+  "compassWrap": [
+    "translate3d(-83.081%, 0px, 0px)",
+    "translate3d(-83.258%, 0px, 0px)",
+    "translate3d(-16.821%, 0px, 0px)"
+  ],
+  "zenith": "天頂付近 · 方位不定",
+  "pole": "足元付近 · 方位不定",
+  "portraitArrow": "rotate(-6.9 80 80) translate(80.0 17.0)",
+  "landscapeArrow": "rotate(-93.7 80 80) translate(80.0 17.0)",
+  "verifiedViewports": [
+    [
+      390,
+      844
+    ],
+    [
+      320,
+      568
+    ],
+    [
+      568,
+      320
+    ]
+  ],
+  "measures": [
+    {
+      "label": "L4-02a",
+      "frames": 40,
+      "fps": 10,
+      "p95Ms": 133.6,
+      "medianCallbackMs": 1
+    },
+    {
+      "label": "L4-02b",
+      "frames": 38,
+      "fps": 9.4,
+      "p95Ms": 133.6,
+      "medianCallbackMs": 1
+    },
+    {
+      "label": "L4-02b",
+      "frames": 39,
+      "fps": 9.8,
+      "p95Ms": 150.2,
+      "medianCallbackMs": 1
+    },
+    {
+      "label": "L4-02a",
+      "frames": 40,
+      "fps": 10.2,
+      "p95Ms": 133.5,
+      "medianCallbackMs": 0.9
+    }
+  ],
+  "errors": []
+}

@@ -1,4 +1,8 @@
 .sky-dome-page {
+  --sky-top: max(20px, calc(env(safe-area-inset-top) + 10px));
+  --sky-bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px));
+  --sky-left: max(20px, calc(env(safe-area-inset-left) + 10px));
+  --sky-right: max(20px, calc(env(safe-area-inset-right) + 10px));
   position: relative;
   isolation: isolate;
   display: grid;
@@ -6,8 +10,7 @@
   gap: 20px;
   height: 100vh;
   height: 100dvh;
-  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
-    max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  padding: var(--sky-top) var(--sky-right) var(--sky-bottom) var(--sky-left);
   color: #eef2f8;
   background: #070b16;
 }
@@ -54,7 +57,8 @@
 
 .sky-dome-header .sky-dome-instruction { margin-top: 7px; }
 .sky-dome-header > div { text-shadow: 0 1px 5px #070b16, 0 0 8px #070b16; }
-.sky-dome-header .sky-dome-credit {
+.sky-dome-header .sky-dome-credit,
+.sky-dome-settings-about .sky-dome-credit {
   display: inline-block;
   margin-top: 6px;
   padding: 2px 6px;
@@ -84,24 +88,73 @@
 
 .sky-dome-home { pointer-events: auto; }
 
-.sky-dome-controls {
-  grid-row: 2;
-  align-self: end;
-  justify-self: end;
-  width: min(100%, 325px);
-  max-height: min(100%, 60vh);
-  max-height: min(100%, 60dvh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 2px 14px 10px;
-  border: 1px solid #2b3954;
-  border-radius: 10px;
-  background: #10192cef;
+.sky-dome-dock {
+  position: absolute;
+  z-index: 1;
+  inset: auto var(--sky-right) var(--sky-bottom) var(--sky-left);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  width: min(480px, calc(100% - var(--sky-left) - var(--sky-right)));
+  margin-inline: auto;
+  pointer-events: none;
 }
 
-.sky-dome-controls:not([open]) { width: auto; padding-bottom: 2px; }
+.sky-dome-hud-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sky-dome-hud-actions button, .sky-dome-controls summary { pointer-events: auto; }
+.sky-dome-controls { margin-inline-start: auto; }
 
-.sky-dome-controls summary {
+.sky-dome-hud-actions button,
+.sky-dome-controls > summary {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #b4cfe35c;
+  border-radius: 4px;
+  background: #080d16da;
+  color: #edf4fa;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sky-dome-hud-actions button {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: .035em;
+}
+
+.sky-dome-hud-actions button[aria-pressed="true"] { background: #18283beb; }
+.sky-dome-controls > summary { display: grid; align-content: center; }
+.sky-dome-controls > summary::-webkit-details-marker { display: none; }
+.sky-dome-controls[open] > summary { background: #18283b; }
+
+.sky-dome-settings {
+  position: absolute;
+  inset: auto 0 calc(100% + 8px) auto;
+  width: min(100%, 350px);
+  max-height: 65vh;
+  max-height: min(65dvh, calc(100dvh - var(--sky-top) - var(--sky-bottom) - 106px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px;
+  border: 1px solid #2b3954;
+  border-radius: 6px;
+  background: #10192cf7;
+  pointer-events: auto;
+}
+
+.sky-dome-settings-about {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #2b3954;
+  color: #c0cadc;
+  font-size: 12px;
+}
+
+.sky-dome-settings-about p { margin: 4px 0; }
+.sky-dome-settings-about .sky-dome-home { margin-top: 8px; }
+
+.sky-dome-settings summary {
   min-height: 44px;
   padding-block: 12px;
   font-size: 13px;
@@ -211,6 +264,7 @@
 
 @media (max-width: 450px) {
   .sky-dome-page {
-    padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+    --sky-left: max(14px, calc(env(safe-area-inset-left) + 8px));
+    --sky-right: max(14px, calc(env(safe-area-inset-right) + 8px));
   }
 }
