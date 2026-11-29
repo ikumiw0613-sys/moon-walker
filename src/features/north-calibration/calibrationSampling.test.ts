@@ -81,13 +81,45 @@ describe('stable north calibration sampling', () => {
     expect(result.northCorrection).toBeNull()
   })
 
-  it.each([-1, 21, Infinity, NaN])('holds calibration for unusable compass accuracy %s', webkitCompassAccuracy => {
+  it.each([-1, 16, Infinity, NaN])('holds calibration for unusable compass accuracy %s', webkitCompassAccuracy => {
     expect(collect(undefined, { webkitCompassAccuracy }).phase).toBe('accuracy')
   })
 
   it('supports missing accuracy, and does not lock out devices that never supply it', () => {
     expect(collect(undefined, { webkitCompassAccuracy: undefined }).phase).toBe('complete')
-    expect(collect(undefined, { webkitCompassAccuracy: 20 }).phase).toBe('complete')
+    expect(collect(undefined, { webkitCompassAccuracy: 15 }).phase).toBe('complete')
+  })
+
+  it('rejects gradual half-split drift even within narrow total spread', () => {
+    const drifting = Array.from({ length: 16 }, (_, i) => -45 + i * 0.2)
+    const result = collect(drifting)
+    expect(result.phase).not.toBe('complete')
+    expect(result.northCorrection).toBeNull()
+  })
+
+  it('rejects rolled or tilted poses that distort compass reference', () => {
+    // Tilted 25 degrees forward (beta=65, gamma=0 -> horizontalLength ≈ 0.906 < 0.93)
+    expect(collect(undefined, { beta: 65, gamma: 0 }).phase).toBe('waiting')
+    // Rolled 25 degrees sideways (beta=65, gamma=90 -> |M[2][0]| = cos(65°) ≈ 0.423 > 0.26)
+    expect(collect(undefined, { beta: 65, gamma: 90 }).phase).toBe('waiting')
+    // Gently tilted within tolerance (beta=80, gamma=0 -> horizontalLength ≈ 0.985)
+    expect(collect(undefined, { beta: 80, gamma: 0 }).phase).toBe('complete')
+  })
+
+  it('restarts cleanly after two consecutive jumps to a new steady orientation', () => {
+    let state = collect(Array.from({ length: 8 }, () => -45))
+    let at = state.lastEventAt!
+    for (let i = 0; i < 2; i++) {
+      at += 100
+      state = collectCalibrationEvent(state, event(at, 30), at, 0)
+    }
+    expect(state.samples).toHaveLength(0)
+    for (let i = 0; i < 20; i++) {
+      at += 100
+      state = collectCalibrationEvent(state, event(at, 30), at, 0)
+    }
+    expect(state.phase).toBe('complete')
+    expect(state.northCorrection).toBeCloseTo(30)
   })
 
   it('does not decide before 1.5 seconds, with too few samples, or from duplicate events', () => {
@@ -108,7 +140,7 @@ describe('stable north calibration sampling', () => {
 
   it('drops the full window and quarantines readings on source or screen changes', () => {
     for (const sourceChange of [true, false]) {
-      const before = collect(Array.from({ length: 20 }, () => -45))
+      const before = collect(Array.from({ length: 10 }, () => -45))
       const at = before.lastEventAt! + 100
       const current = event(at, -45, sourceChange ? { eventType: 'deviceorientationabsolute', absolute: true } : {})
       const screen = sourceChange ? 0 : 90
@@ -121,7 +153,7 @@ describe('stable north calibration sampling', () => {
   })
 
   it('does not carry a stable prefix across stale readings, missing data or update gaps', () => {
-    const before = collect(Array.from({ length: 20 }, () => -45))
+    const before = collect(Array.from({ length: 10 }, () => -45))
     const at = before.lastEventAt! + 100
     expect(collectCalibrationEvent(before, event(at, -45, { alpha: null }), at, 0).samples).toHaveLength(0)
     expect(collectCalibrationEvent(before, event(at), at + limits.maximumGapMs + 1, 0).samples).toHaveLength(0)

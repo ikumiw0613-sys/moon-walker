@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CalibrationPage } from './CalibrationPage'
 import { ObservationTimeProvider } from '../../shared/time/ObservationTimeProvider'
 import type { RawOrientationEvent } from '../../features/device-orientation/useDeviceOrientation'
+import { releaseOrientationBridge } from '../../features/device-orientation/orientationTransitionBridge'
 
 const mocks = vi.hoisted(() => ({
   state: { status: 'active', alpha: 315 as number | null, beta: 90 as number | null,
@@ -64,6 +65,7 @@ beforeEach(async () => {
   await show()
 })
 afterEach(async () => {
+  releaseOrientationBridge()
   await act(async () => root.unmount())
   vi.useRealTimers()
   vi.restoreAllMocks()
@@ -91,7 +93,7 @@ describe('automatic multi-sample calibration', () => {
 
   it('collects for 1.5 seconds after settling and saves the median, not the last sample', async () => {
     expect(container.textContent).toContain('向きを保ってください')
-    await samples(14)
+    await samples(19)
     expect(mocks.save).not.toHaveBeenCalled()
     expect(container.textContent).toContain('測定しています')
     await sample(100, { alpha: 313 })

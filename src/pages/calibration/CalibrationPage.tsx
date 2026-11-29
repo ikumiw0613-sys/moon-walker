@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import type { Navigate } from '../../app/navigation/AppNavigation'
 import { AppLink } from '../../app/navigation/AppNavigation'
+import { holdOrientationDuringTransition } from '../../features/device-orientation/orientationTransitionBridge'
 import { useDeviceOrientation } from '../../features/device-orientation/useDeviceOrientation'
 import { useNorthCalibration } from '../../features/north-calibration/useNorthCalibration'
 import { useNorthCalibrationSampling } from '../../features/north-calibration/useNorthCalibrationSampling'
@@ -15,7 +16,7 @@ export function CalibrationPage({ navigate, completionPath = '/ar', production =
   navigate: Navigate; completionPath?: '/ar' | '/ar/legacy' | '/prototypes/sky-dome'; production?: boolean
 }) {
   const { state, requestPermission, retryConnection, diagnostics } = useDeviceOrientation({ autoStart: production })
-  const { saveNorthCalibration } = useNorthCalibration()
+  const { saveNorthCalibration, absoluteOrientation } = useNorthCalibration()
   const { now: currentTime } = useCurrentObservationTime(true, 1000)
   const { measurement, isCurrentCompletion } = useNorthCalibrationSampling(
     diagnostics.lastAccepted, state.status === 'active', saveNorthCalibration,
@@ -31,12 +32,13 @@ export function CalibrationPage({ navigate, completionPath = '/ar', production =
     if (!complete) return
     const timer = window.setTimeout(() => {
       if (isCurrentCompletion() && document.visibilityState !== 'hidden') {
+        if (!absoluteOrientation) holdOrientationDuringTransition()
         if (completionPath === '/prototypes/sky-dome') navigate(completionPath, { replace: true })
         else navigate(completionPath)
       }
     }, CALIBRATION_COMPLETE_DISPLAY_MS)
     return () => window.clearTimeout(timer)
-  }, [complete, navigate, isCurrentCompletion, completionPath])
+  }, [complete, absoluteOrientation, navigate, isCurrentCompletion, completionPath])
 
   return <main className={`mw-screen mw-calibration${complete ? ' is-complete' : ''}`}>
     <section className="mw-calibration-content" aria-labelledby="calibration-title">

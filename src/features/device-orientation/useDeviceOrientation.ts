@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { isAbsoluteOrientation } from './absoluteOrientation'
+import { releaseOrientationBridge } from './orientationTransitionBridge'
 
 type OrientationStatus = 'idle' | 'requesting' | 'waiting' | 'active' | 'unsupported' | 'denied' | 'unavailable' | 'error'
 
@@ -159,6 +160,7 @@ export function useDeviceOrientation({ autoStart = false, requireAbsolute = fals
 
     window.addEventListener('deviceorientation', handleOrientation)
     window.addEventListener('deviceorientationabsolute', handleOrientation)
+    releaseOrientationBridge()
     window.addEventListener('pagehide', onPageHide)
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {

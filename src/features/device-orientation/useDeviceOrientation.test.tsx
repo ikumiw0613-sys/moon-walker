@@ -3,6 +3,7 @@ import { act, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useDeviceOrientation } from './useDeviceOrientation'
+import { holdOrientationDuringTransition, releaseOrientationBridge } from './orientationTransitionBridge'
 
 it('resumes on the next page without requesting permission again', async () => {
   vi.useFakeTimers()
@@ -214,6 +215,36 @@ it('streams samples without rendering the consumer again and releases listeners 
   } finally {
     await act(async () => root.unmount())
     vi.useRealTimers()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('keeps a deviceorientation listener alive across transition until the next subscriber attaches', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('isSecureContext', true)
+  vi.stubGlobal('DeviceOrientationEvent', {})
+  const add = vi.spyOn(window, 'addEventListener')
+  const remove = vi.spyOn(window, 'removeEventListener')
+  function Probe() {
+    useDeviceOrientation({ autoStart: true })
+    return null
+  }
+  const root = createRoot(document.createElement('div'))
+  try {
+    holdOrientationDuringTransition(3000)
+    const bridgeAdds = add.mock.calls.filter(([name]) => name === 'deviceorientation')
+    expect(bridgeAdds).toHaveLength(1)
+    const bridgeListener = bridgeAdds[0][1]
+    expect(remove).not.toHaveBeenCalledWith('deviceorientation', bridgeListener)
+
+    await act(async () => root.render(<Probe />))
+    expect(remove).toHaveBeenCalledWith('deviceorientation', bridgeListener)
+  } finally {
+    releaseOrientationBridge()
+    await act(async () => root.unmount())
+    vi.useRealTimers()
+    vi.restoreAllMocks()
     vi.unstubAllGlobals()
   }
 })
