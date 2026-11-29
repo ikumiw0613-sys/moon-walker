@@ -21,7 +21,7 @@ import { SkyObservationControls } from './SkyObservationControls'
 import { subscribeVisibleTicks, useSkyObservation } from './useSkyObservation'
 import { useSkySensor } from './useSkySensor'
 import type { MoonTextureStatus } from './skyMoon'
-import { moonSizeFactor } from './skyMoon'
+import { ACTUAL_MOON_RENDER_SCALE, moonSizeFactor } from './skyMoon'
 import { LunarHud } from './LunarHud'
 import { ObservationSettings } from './ObservationUi'
 import { discoveryReasons, INITIAL_MOON_DISCOVERY, moonDiscoveryProgress } from './moonDiscovery'
@@ -93,7 +93,7 @@ function angleText(value: number | null) {
 
 function productionMoonSizing(moonScale: number): Pick<MoonAppearance, 'size' | 'magnification'> {
   return moonScale > 1
-    ? { size: 'enhanced', magnification: moonScale }
+    ? { size: 'enhanced', magnification: ACTUAL_MOON_RENDER_SCALE * moonScale }
     : { size: 'actual', magnification: DEFAULT_MOON_APPEARANCE.magnification }
 }
 

@@ -52,7 +52,7 @@ export const CATALOG_SKY_PRESETS = {
     name: 'Enhanced Sky',
     appearance: ENHANCED_STAR_APPEARANCE,
     style: { distribution: ENHANCED_STAR_APPEARANCE.distribution, minimumSize: ENHANCED_STAR_APPEARANCE.minimumSize, magnitude: 8 },
-    moonScale: 4,
+    moonScale: 2,
   },
 } as const satisfies Record<string, { name: string; appearance: StarAppearance; style: CatalogSkyStyle; moonScale: number }>
 

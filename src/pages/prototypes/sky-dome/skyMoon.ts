@@ -9,8 +9,10 @@ const MOON_DOME_RADIUS = 84
 const MOON_MAP = 'moon-albedo-2048.webp'
 export type MoonTextureStatus = 'hidden' | 'loading' | 'ready' | 'failed' | 'unsupported'
 
+export const ACTUAL_MOON_RENDER_SCALE = 2
+
 export function moonSizeFactor(appearance: MoonAppearance) {
-  return appearance.size === 'actual' ? 1 : appearance.magnification
+  return appearance.size === 'actual' ? ACTUAL_MOON_RENDER_SCALE : appearance.magnification
 }
 
 export function createSkyMoon(maxTextureSize: number, statusChanged: (status: MoonTextureStatus) => void,
