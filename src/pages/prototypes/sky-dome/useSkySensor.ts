@@ -38,7 +38,7 @@ export function useSkySensor(view: RefObject<ReturnType<typeof createSkyDome>>, 
   }, [view, production, enabled, screenAngle, smoothingMs, correction, calibration.absoluteOrientation])
 
   return {
-    enabled, smoothingMs, setSmoothingMs, correction, calibration, status: state.status, message: state.message, retryConnection,
+    enabled, requested, smoothingMs, setSmoothingMs, correction, calibration, status: state.status, message: state.message, retryConnection,
     start() {
       setRequested(true)
       void requestPermission()

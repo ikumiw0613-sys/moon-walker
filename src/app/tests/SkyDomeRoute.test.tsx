@@ -123,6 +123,40 @@ it('hands a completed production calibration to the shared sky and waits for a n
   expect(mocks.setSensorSample).toHaveBeenLastCalledWith(expect.objectContaining({ absolute: true }))
   expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), true, false)
   expect(container.querySelector('#lunar-hud')?.hasAttribute('hidden')).toBe(false)
+  expect(container.querySelector('.lunar-hud-status [role="status"]')?.textContent).toBe('探索中')
+  expect(container.querySelector('.lunar-hud-source')).toBeNull()
+  expect(container.querySelector('.sky-dome-readout')).toBeNull()
+
+  const settings = container.querySelector<HTMLDetailsElement>('.observation-panel')!
+  expect(settings.open).toBe(false)
+  expect(settings.textContent).toContain('カメラ映像は使用していません')
+  await act(async () => settings.querySelector('summary')!.click())
+  expect(settings.open).toBe(true)
+  const [operation, sky] = settings.querySelectorAll('select')
+  expect(operation.value).toBe('sensor')
+  expect(sky.value).toBe('enhanced')
+  await act(async () => {
+    sky.value = 'natural'
+    sky.dispatchEvent(new Event('change', { bubbles: true }))
+    operation.value = 'drag'
+    operation.dispatchEvent(new Event('change', { bubbles: true }))
+    settings.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[2].click()
+  })
+  expect(mocks.setAppearance).toHaveBeenLastCalledWith(expect.objectContaining({ distribution: 0.39, minimumSize: 0 }))
+  expect(mocks.setSensorSettings).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }))
+  await act(async () => settings.querySelector('summary')!.click())
+  expect(settings.open).toBe(false)
+
+  const publishDiscovery = mocks.create.mock.calls[0][5]
+  await act(async () => {
+    publishDiscovery({ ...INITIAL_MOON_DISCOVERY, phase: 'ACQUIRING', reason: null })
+    publishDiscovery({ ...INITIAL_MOON_DISCOVERY, phase: 'FOUND', reason: null, finds: 1 })
+  })
+  expect(container.querySelector('.observation-viewing-status')?.textContent).toBe('観賞中 · ドラッグ')
+  const register = container.querySelector<HTMLButtonElement>('.lunar-registration button')!
+  expect(register.disabled).toBe(true)
+  expect(container.querySelector('.observation-actions a[href="/"]')).not.toBeNull()
+  expect(container.querySelector('#sky-dome-return-search')).not.toBeNull()
 
   await act(async () => window.dispatchEvent(new Event('pagehide')))
   expect(mocks.dispose).toHaveBeenCalledOnce()

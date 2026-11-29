@@ -9,11 +9,12 @@ function messageFor(error: unknown) {
   return error instanceof Error ? error.message : '操作を完了できませんでした。'
 }
 
-export function ObservationStampControl({ record, register, recorded, storageError }: {
+export function ObservationStampControl({ record, register, recorded, storageError, unavailableMessage }: {
   record: LunarRecord | null
   register: (record: LunarRecord) => Promise<boolean>
   recorded: boolean
   storageError: string
+  unavailableMessage?: string
 }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -44,7 +45,7 @@ export function ObservationStampControl({ record, register, recorded, storageErr
         </div>
       </> : <>
         <button type="button" disabled={!record || !!storageError} onClick={() => setConfirming(true)}>今日の月を観測した</button>
-        {!record && <p>現在地の Live Observation と Sensor Mode で月を捕捉すると記録できます。</p>}
+        {!record && <p>{unavailableMessage ?? '現在地の Live Observation と Sensor Mode で月を捕捉すると記録できます。'}</p>}
       </>}
     {(error || storageError) && <p className="lunar-alert" role="alert">{error || storageError}</p>}
   </div>
@@ -68,15 +69,16 @@ function MoonStamp({ record }: { record: LunarRecord }) {
 
 const weekdays = ['日', '月', '火', '水', '木', '金', '土']
 
-export function LunarCollectionDialog({ today, snapshot, refresh, close }: {
+export function LunarCollectionDialog({ today, snapshot, refresh, close, initialSection = 'records' }: {
   today: string
   snapshot: ReturnType<typeof readCollection>
   refresh: () => void
   close: () => void
+  initialSection?: 'records' | 'landscapes'
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const [showLandscapes, setShowLandscapes] = useState(false)
+  const [showLandscapes, setShowLandscapes] = useState(initialSection === 'landscapes')
   const [calendar, setCalendar] = useState(() => calendarMonth(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1))
   const [pending, setPending] = useState<{ data: LunarCollection; raw: typeof snapshot.raw } | null>(null)
   const [busy, setBusy] = useState(false)

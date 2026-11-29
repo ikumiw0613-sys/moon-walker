@@ -59,6 +59,8 @@ function writeSvg(element: SVGElement | null, attribute: string, value: string) 
 }
 
 type Props = {
+  production?: boolean
+  productionStatus?: string
   visible: boolean
   phase: DiscoveryPhase
   preview: boolean
@@ -72,7 +74,7 @@ type Props = {
   subscribeFrame: (listener: (readout: SkyDomeReadout) => void) => () => void
 }
 
-export function LunarHud({ visible, phase, preview, animating, viewing, progressArc, moon, moonVisible,
+export function LunarHud({ production = false, productionStatus, visible, phase, preview, animating, viewing, progressArc, moon, moonVisible,
   observation, sensor, subscribeFrame }: Props) {
   const hud = useRef<HTMLElement>(null)
   const offset = useRef<HTMLElement>(null)
@@ -231,18 +233,18 @@ export function LunarHud({ visible, phase, preview, animating, viewing, progress
       data-animating={animating} data-viewing={viewing} style={animating ? discoveryTiming : undefined} aria-label="月の観測HUD">
       <header className="lunar-hud-header">
         <div className="lunar-hud-heading">
-          <div>
-            <p className="lunar-hud-label">LUNAR OBSERVATION</p>
-            <h1>MOON WALKER</h1>
-          </div>
-          <div className="lunar-hud-clock">
-            <span className="lunar-hud-label">LOCAL TIME</span>
-            <time dateTime={now.toISOString()}>{clockFormat.format(now)}</time>
-          </div>
+            <div>
+              <p className="lunar-hud-label">LUNAR OBSERVATION</p>
+              <h1>MOON WALKER</h1>
+            </div>
+            <div className="lunar-hud-clock">
+              <span className="lunar-hud-label">LOCAL TIME</span>
+              <time dateTime={now.toISOString()}>{clockFormat.format(now)}</time>
+            </div>
         </div>
         <div className="lunar-hud-status">
-          <span>{sensor.enabled ? 'SENSOR MODE' : 'DRAG MODE'}</span>
-          <span>SENSOR <b>{sensorLabels[sensor.status]}</b></span>
+            <span>{sensor.enabled ? 'SENSOR MODE' : 'DRAG MODE'}</span>
+            {production ? <b role="status">{productionStatus}</b> : <span>SENSOR <b>{sensorLabels[sensor.status]}</b></span>}
         </div>
         <div className="lunar-hud-compass" aria-label="視線の方位">
           <div className="lunar-hud-compass-window" aria-hidden="true">
@@ -289,11 +291,13 @@ export function LunarHud({ visible, phase, preview, animating, viewing, progress
           <div className="lunar-hud-lock" role="status" hidden={!found}>
             <span>MOON FOUND</span>
             {animating && <span className="lunar-hud-confirm">月を捕捉しました</span>}
-            <small>{preview ? 'PREVIEW' : manual || drag ? 'SIMULATION · 描画上の月を捕捉' : '描画上の月を捕捉'}</small>
+            <small>{production ? drag ? 'ドラッグで見る · 観測記録の対象外' : '月に照準が合いました'
+              : preview ? 'PREVIEW' : manual || drag ? 'SIMULATION · 描画上の月を捕捉' : '描画上の月を捕捉'}</small>
             {animating && <small>観賞用の拡大表示へ</small>}
           </div>
           <div className="lunar-hud-offset" hidden={found}>
-            <span className="lunar-hud-label">{acquiring ? 'ACQUIRING' : 'ANGLE TO MOON'}</span>
+            <span className="lunar-hud-label">{production ? acquiring ? '捕捉中' : '月までの角度'
+              : acquiring ? 'ACQUIRING' : 'ANGLE TO MOON'}</span>
             <strong ref={offset}>—</strong>
             <span ref={instruction} className="lunar-hud-instruction">月の観測データを待っています</span>
           </div>
@@ -306,15 +310,15 @@ export function LunarHud({ visible, phase, preview, animating, viewing, progress
 
       <footer className="lunar-hud-telemetry" hidden={found && !animating && !viewing}>
         <dl className="lunar-hud-measures">
-          <div><dt>AZIMUTH</dt><dd>{moon ? `${moon.azimuth.toFixed(1)}°` : '—'}</dd></div>
-          <div><dt>ALTITUDE</dt><dd>{moon ? `${moon.altitude.toFixed(1)}°` : '—'}</dd></div>
-          <div><dt>ILLUMINATION</dt><dd>{moon ? `${(moon.fraction * 100).toFixed(1)}%` : '—'}</dd></div>
+          <div><dt>{production ? '方位角' : 'AZIMUTH'}</dt><dd>{moon ? `${moon.azimuth.toFixed(1)}°` : '—'}</dd></div>
+          <div><dt>{production ? '高度' : 'ALTITUDE'}</dt><dd>{moon ? `${moon.altitude.toFixed(1)}°` : '—'}</dd></div>
+          <div><dt>{production ? '輝面率' : 'ILLUMINATION'}</dt><dd>{moon ? `${(moon.fraction * 100).toFixed(1)}%` : '—'}</dd></div>
         </dl>
-        <dl className="lunar-hud-source">
+        {!production && <dl className="lunar-hud-source">
           <div><dt>OBSERVATION</dt><dd>{manual ? 'MANUAL' : 'LIVE'}</dd></div>
           <div><dt>LOCATION</dt><dd>{manual ? moon ? 'FIXED SITE' : 'INVALID SITE' : locationLabels[observation.status]}</dd></div>
           <div><dt>NORTH CORR.</dt><dd ref={correction}>—</dd></div>
-        </dl>
+        </dl>}
       </footer>
     </section>
   )

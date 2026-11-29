@@ -22,6 +22,7 @@ import { useSkySensor } from './useSkySensor'
 import type { MoonTextureStatus } from './skyMoon'
 import { moonSizeFactor } from './skyMoon'
 import { LunarHud } from './LunarHud'
+import { ObservationSettings } from './ObservationUi'
 import { discoveryReasons, INITIAL_MOON_DISCOVERY, moonDiscoveryProgress } from './moonDiscovery'
 import type { DiscoveryPhase, MoonDiscovery } from './moonDiscovery'
 import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS, INITIAL_MOON_PRESENTATION,
@@ -140,7 +141,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
   const [moonStatus, setMoonStatus] = useState<MoonTextureStatus>('hidden')
   const [collection, setCollection] = useState(readCollection)
   const landscapeId = collection.collection?.landscapes.selected ?? DEFAULT_LANDSCAPE_ID
-  const [collectionOpen, setCollectionOpen] = useState(false)
+  const [collectionSection, setCollectionSection] = useState<'records' | 'landscapes' | null>(null)
   const [today, setToday] = useState(() => localDate(new Date()))
   const [capture, setCapture] = useState<{ scope: string; record: LunarRecord } | null>(null)
   const activeRecord = useRef<LunarRecord | null>(null)
@@ -168,12 +169,12 @@ export default function SkyDomePage({ navigate, location, production = false }: 
     ? [mode, manualSite.latitude, manualSite.longitude, manualSite.utc]
     : [mode, observerLocation?.latitude, observerLocation?.longitude, observerLocation?.altitude ?? 0])
   const automatic = preview === 'auto'
-  const discoveryEnabled = automatic && (!production || sensor.enabled)
+  const discoveryEnabled = automatic && (!production || sensor.enabled || !sensor.requested)
   const captureScope = mode === 'live' && sensor.enabled && discoveryEnabled && !error && moonAppearance.visible
     && !moonAppearance.debug && moonObservation && moonObservation.altitude >= 0
     ? JSON.stringify([discoveryContext, sensor.correction, sensor.calibration.absoluteOrientation]) : null
   const startCapturePresentation = useEffectEvent((sensorCapture?: { context: string; moon: MoonObservation }) => {
-    if (!hudVisible || error || !discoveryEnabled || document.hidden) return
+    if ((!production && !hudVisible) || error || !discoveryEnabled || document.hidden) return
     if (presentation.phase === 'IDLE') {
       const now = new Date()
       const date = localDate(now)
@@ -340,13 +341,50 @@ export default function SkyDomePage({ navigate, location, production = false }: 
   }, [animating, viewing, viewingMagnification])
 
   const showsPanorama = comparison !== 'B' && panorama.visible
-  const hudAvailable = !error && (!production || sensor.enabled)
+  const waitingForSensor = production && sensor.requested && !sensor.enabled
+  const sensorBlocked = ['unsupported', 'denied', 'unavailable', 'error'].includes(sensor.status)
+  const hudAvailable = !error && !waitingForSensor
   const hudEnabled = hudVisible && hudAvailable
   const showHud = viewing ? presentation.showHud && hudAvailable : hudEnabled
   const hudPhase = preview === 'auto' ? phase : preview
+  const observationStatus = error ? '星空を開けません'
+    : waitingForSensor ? (sensorBlocked ? 'センサー利用不可' : 'センサー取得中')
+      : viewing ? '観賞中'
+        : animating || hudPhase === 'FOUND' ? '月を発見'
+          : moonObservation && moonObservation.altitude < 0 ? '月は地平線の下'
+            : hudPhase === 'ACQUIRING' ? '捕捉中' : '探索中'
   useEffect(() => {
     view.current?.setHudGuidance(showHud && !viewing && hudPhase === 'SEARCHING')
   }, [showHud, viewing, hudPhase])
+
+  function selectSkyPreset(key: string) {
+    if (!Object.hasOwn(CATALOG_SKY_PRESETS, key)) return
+    const preset = CATALOG_SKY_PRESETS[key as keyof typeof CATALOG_SKY_PRESETS]
+    setAppearance(current => ({
+      ...preset.appearance, distribution: current.distribution, minimumSize: current.minimumSize,
+    }))
+    setCatalogStyle(preset.style)
+  }
+
+  function toggleHud() {
+    if (viewing) dispatchPresentation({ type: 'toggle-hud' })
+    else {
+      if (!production && hudVisible) dispatchPresentation({ type: 'cancel' })
+      setHudVisible(visible => !visible)
+    }
+  }
+
+  function openCollection(section: 'records' | 'landscapes') {
+    if (settingsPanel.current) settingsPanel.current.open = false
+    refreshCollection()
+    setCollectionSection(section)
+  }
+
+  function returnToSearch() {
+    setPreview('auto')
+    if (!production) setHudVisible(true)
+    dispatchPresentation({ type: 'cancel' })
+  }
 
   function previewPresentation(phase: 'DISCOVERY_ANIMATION' | 'VIEWING') {
     setPreview('FOUND')
@@ -373,15 +411,17 @@ export default function SkyDomePage({ navigate, location, production = false }: 
 
   const skyDescription = (
     <div>
+      {production && <p>仮想の星空を表示しています。カメラ映像は使用していません。</p>}
       {observationState.mode === 'live'
         ? <p>{moonObservation ? '現在地と端末時刻に基づく天体配置です。'
           : '現在地の取得まで、参照用の固定天球を表示します。'}</p>
         : <p>手動で指定した日時・地点の検証用の空です。</p>}
       {comparison === 'A' && <p>比較モード A の恒星と天の川には固定の配置を使用します。</p>}
-      {landscape.terrain && <p>表示中の風景は演出用です。実際の観測地点の地形は反映していません。</p>}
+      {landscape.terrain && <p>{production ? '風景と薄雲は仮想的な演出です。' : '表示中の風景は演出用です。実際の観測地点の地形は反映していません。'}</p>}
       {atmosphere.enabled && <p>大気は観賞用の表現です。実際の天候や昼夜は反映していません。</p>}
       {!error && (sensor.enabled || !production) && <p className="sky-dome-instruction">
-        {sensor.enabled ? '端末を向けて星空を見渡す' : 'ドラッグして星空を見渡す'}
+        {sensor.enabled ? production ? 'スマートフォンを空に向け、矢印を目安に月を照準の中央へ。'
+          : '端末を向けて星空を見渡す' : 'ドラッグして星空を見渡す'}
       </p>}
       {!error && panoramaStatus === 'ready' && (
         <p className="sky-dome-credit">
@@ -410,87 +450,90 @@ export default function SkyDomePage({ navigate, location, production = false }: 
     </div>
   )
 
+  const viewingScale = (
+    <>
+      <label htmlFor="sky-dome-viewing-scale">{presentation.source === 'preview' ? '観賞プレビューの月倍率' : '観賞用の月倍率'}</label>
+      <output htmlFor="sky-dome-viewing-scale">実寸の{viewingMagnification.toFixed(1)}倍</output>
+      <input id="sky-dome-viewing-scale" type="range" min={1} max={viewingTarget} step={0.1}
+        value={viewingMagnification} aria-valuetext={`実寸の${viewingMagnification.toFixed(1)}倍`}
+        onInput={event => dispatchPresentation({ type: 'magnify', value: event.currentTarget.valueAsNumber })} />
+    </>
+  )
+
   return (
-    <main className="sky-dome-page" data-presentation={presentation.phase} aria-label={production ? '3D天体観測' : undefined}>
+    <main className={production ? 'sky-dome-page observation-page' : 'sky-dome-page'}
+      data-presentation={presentation.phase} aria-label={production ? '3D天体観測' : undefined}>
       <div ref={surface} className="sky-dome-surface" aria-hidden="true" />
-      <LunarHud visible={showHud} phase={hudPhase} preview={!automatic} progressArc={progressArc}
+      <LunarHud production={production} productionStatus={observationStatus}
+        visible={showHud} phase={hudPhase} preview={!automatic} progressArc={progressArc}
         animating={animating} viewing={viewing}
         moon={moonObservation} moonVisible={moonAppearance.visible}
         observation={observationState} sensor={sensor} subscribeFrame={subscribeHud} />
-      {!hudEnabled && !viewing && (
+      {(production ? waitingForSensor || error : !hudEnabled && !viewing) && (
         <header className="sky-dome-header">
           <div>
             <h1>{production ? '3D天体観測' : '3D天球'}</h1>
             {!production && skyDescription}
           </div>
-          <AppLink to="/" navigate={navigate} className="sky-dome-home">ホームへ</AppLink>
+          {(!production || error) && <AppLink to="/" navigate={navigate} className="sky-dome-home">ホームへ</AppLink>}
         </header>
       )}
       {error ? (
         <section className="sky-dome-error" role="alert">
-          <h2>3D天球を表示できません</h2>
-          <p>{error === 'unsupported'
+          <h2>{production ? '星空を表示できませんでした' : '3D天球を表示できません'}</h2>
+          <p>{production ? (error === 'unsupported' ? '別のブラウザか端末で開くか、従来の月の案内をご利用ください。'
+            : '表示が中断されました。ページを開き直してください。') : error === 'unsupported'
             ? 'WebGL 2に対応したブラウザで開き、グラフィックアクセラレーションの設定を確認してください。'
             : '描画が中断されました。復帰しない場合は、ページを開き直してください。'}</p>
-          {production && <AppLink to="/ar/legacy" navigate={navigate} className="sky-dome-home">従来の月の案内を開く</AppLink>}
+          {production && <div className="observation-error-actions">
+            <AppLink to="/ar/legacy" navigate={navigate} className="sky-dome-home">従来の月の案内を開く</AppLink>
+            <button type="button" className="sky-dome-home" aria-haspopup="dialog" onClick={() => openCollection('records')}>観測記録</button>
+          </div>}
         </section>
       ) : (
         <div className="sky-dome-dock">
-          {production && !sensor.enabled && (
+          {waitingForSensor && (
             <section className="sky-dome-sensor-status" aria-label="向きセンサー">
-              <p role="status">{sensor.message}</p>
+              <p role="status">{sensor.status === 'unsupported' ? 'この端末では向きセンサーを使えません。'
+                : sensor.status === 'denied' ? 'ブラウザの設定で向きセンサーの利用を許可してください。'
+                  : sensorBlocked ? '端末の向きを取得できませんでした。'
+                    : '端末の向きを取得しています。スマートフォンをゆっくり動かしてください。'}</p>
               {sensor.status === 'unavailable' && <button type="button" onClick={sensor.retryConnection}>向きセンサーに再接続</button>}
               {['idle', 'denied', 'error'].includes(sensor.status) &&
                 <button type="button" onClick={sensor.start}>向きセンサーを許可する</button>}
+              {sensorBlocked && <button type="button" onClick={sensor.drag}>ドラッグで見る</button>}
             </section>
           )}
           {viewing && (
             <section className="sky-dome-viewing-controls" aria-label="月の観賞">
-              <label htmlFor="sky-dome-viewing-scale">{presentation.source === 'preview' ? '観賞プレビューの月倍率' : '観賞用の月倍率'}</label>
-              <output htmlFor="sky-dome-viewing-scale">実寸の{viewingMagnification.toFixed(1)}倍</output>
-              <input id="sky-dome-viewing-scale" type="range" min={1} max={viewingTarget} step={0.1}
-                value={viewingMagnification} aria-valuetext={`実寸の${viewingMagnification.toFixed(1)}倍`}
-                onInput={event => dispatchPresentation({ type: 'magnify', value: event.currentTarget.valueAsNumber })} />
+              {production && !showHud && <p className="observation-viewing-status" role="status">
+                {observationStatus}{!sensor.requested && ' · ドラッグ'}
+              </p>}
+              {!production && viewingScale}
               <ObservationStampControl key={record?.observedAt ?? today} record={record} register={registerObservation}
                 recorded={collection.collection?.observations.some(item => item.date === today) ?? false}
-                storageError={collection.error} />
+                storageError={collection.error}
+                unavailableMessage={production ? '記録するには向きセンサーで月を探し直してください。' : undefined} />
             </section>
           )}
-          <div className="sky-dome-hud-actions">
-            <button type="button" aria-label="観測HUD" aria-controls="lunar-hud" aria-pressed={showHud}
-              onClick={() => {
-                if (viewing) dispatchPresentation({ type: 'toggle-hud' })
-                else {
-                  if (hudVisible) dispatchPresentation({ type: 'cancel' })
-                  setHudVisible(visible => !visible)
-                }
-              }}>{viewing ? (showHud ? 'HUDを隠す' : 'HUDを表示') : hudVisible ? 'HUD ON' : 'HUD OFF'}</button>
-            {viewing && (
-              <button id="sky-dome-return-search" type="button" onClick={() => {
-                setPreview('auto')
-                setHudVisible(true)
-                dispatchPresentation({ type: 'cancel' })
-              }}>探索に戻る</button>
-            )}
-            <button type="button" aria-haspopup="dialog" onClick={() => {
-              if (settingsPanel.current) settingsPanel.current.open = false
-              refreshCollection()
-              setCollectionOpen(true)
-            }}>観測記録</button>
+          <div className={production ? 'sky-dome-hud-actions observation-actions' : 'sky-dome-hud-actions'}>
+            {production && <AppLink to="/" navigate={navigate} className="sky-dome-home">ホーム</AppLink>}
+            {!production && <button type="button" aria-label="観測HUD" aria-controls="lunar-hud" aria-pressed={showHud}
+              onClick={toggleHud}>{viewing ? (showHud ? 'HUDを隠す' : 'HUDを表示') : hudVisible ? 'HUD ON' : 'HUD OFF'}</button>}
+            {viewing && <button id="sky-dome-return-search" type="button" onClick={returnToSearch}>探索に戻る</button>}
+            <button type="button" aria-haspopup="dialog" onClick={() => openCollection('records')}>観測記録</button>
+            {production && <button type="button" aria-label="風景コレクション" aria-haspopup="dialog"
+              onClick={() => openCollection('landscapes')}>風景</button>}
           </div>
-          {production ? (
-            <details className="sky-dome-controls" ref={settingsPanel}>
-              <summary>メニュー</summary>
-              <div className="sky-dome-settings">
-                <nav className="sky-dome-hud-actions" aria-label="観測メニュー">
-                  <AppLink to="/calibration" navigate={navigate} className="sky-dome-home">向きを調整</AppLink>
-                  <AppLink to="/moon-info" navigate={navigate} className="sky-dome-home">月の情報</AppLink>
-                  <AppLink to="/" navigate={navigate} className="sky-dome-home">ホームへ</AppLink>
-                </nav>
-                <div className="sky-dome-settings-about">{skyDescription}</div>
-              </div>
-            </details>
-          ) : <details className="sky-dome-controls" ref={settingsPanel}>
+          {production ? <details className="sky-dome-controls observation-panel" ref={settingsPanel}>
+            <summary><span className="observation-panel-open">設定</span><span className="observation-panel-close">閉じる</span></summary>
+            <ObservationSettings navigate={navigate} sensor={sensor} preset={selectedPreset} selectPreset={selectSkyPreset}
+              clouds={landscape.clouds} setClouds={clouds => setLandscape(current => ({ ...current, clouds }))}
+              hud={viewing ? presentation.showHud : hudVisible} toggleHud={toggleHud}
+              effects={presentation.enabled} setEffects={enabled => dispatchPresentation({ type: 'enable', enabled })}
+              magnification={viewing && <div className="sky-dome-viewing-controls">{viewingScale}</div>}
+              credits={skyDescription} />
+          </details> : <details className="sky-dome-controls" ref={settingsPanel}>
             <summary>視点・描画設定</summary>
             <div className="sky-dome-settings">
               <dl className="sky-dome-readout">
@@ -589,15 +632,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
                   <label className="sky-dome-select">
                     星空プリセット
                     <select id="sky-dome-star-preset" value={selectedPreset} aria-describedby="sky-dome-star-preset-help"
-                      onChange={event => {
-                        const preset = CATALOG_SKY_PRESETS[event.currentTarget.value as keyof typeof CATALOG_SKY_PRESETS]
-                        if (preset) {
-                          setAppearance(current => ({
-                            ...preset.appearance, distribution: current.distribution, minimumSize: current.minimumSize,
-                          }))
-                          setCatalogStyle(preset.style)
-                        }
-                      }}>
+                      onChange={event => selectSkyPreset(event.currentTarget.value)}>
                       <option value="" disabled>カスタム</option>
                       {Object.entries(CATALOG_SKY_PRESETS).map(([key, preset]) => <option key={key} value={key}>{preset.name}</option>)}
                     </select>
@@ -750,10 +785,10 @@ export default function SkyDomePage({ navigate, location, production = false }: 
           </details>}
         </div>
       )}
-      {error && <button className="sky-dome-home lunar-error-collection" type="button" aria-haspopup="dialog"
-        onClick={() => { refreshCollection(); setCollectionOpen(true) }}>観測記録</button>}
-      {collectionOpen && <LunarCollectionDialog today={today} snapshot={collection} refresh={refreshCollection}
-        close={() => setCollectionOpen(false)} />}
+      {!production && error && <button className="sky-dome-home lunar-error-collection" type="button" aria-haspopup="dialog"
+        onClick={() => openCollection('records')}>観測記録</button>}
+      {collectionSection && <LunarCollectionDialog today={today} snapshot={collection} refresh={refreshCollection}
+        initialSection={collectionSection} close={() => setCollectionSection(null)} />}
     </main>
   )
 }

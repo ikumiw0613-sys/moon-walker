@@ -52,7 +52,6 @@ export function CalibrationPage({ navigate, completionPath = '/ar', production =
         <p role="status"><span className="mw-calibration-status-dot" aria-hidden="true" />{state.status === 'active' ? measurement.message : state.message || '向きセンサーを取得中です'}</p>
         {state.status === 'active' && <progress className="mw-calibration-progress" aria-label="向きの測定" max={1} value={measurement.progress} />}
         {completionPath === '/prototypes/sky-dome' && <AppLink to="/prototypes/sky-dome" navigate={navigate} className="mw-secondary">3D天球に戻る</AppLink>}
-        {production && <AppLink to="/" navigate={navigate} className="mw-secondary">ホームへ</AppLink>}
       </div>
     </section>
   </main>
