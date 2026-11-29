@@ -110,7 +110,7 @@ it('hands a completed production calibration to the shared sky and waits for a n
   expect(requestLocation).not.toHaveBeenCalled()
   expect(container.querySelector('#sky-dome-preview-viewing')).toBeNull()
   expect(mocks.setMoon).toHaveBeenLastCalledWith(expect.objectContaining({ altitude: expect.any(Number) }),
-    expect.objectContaining({ size: 'enhanced', magnification: 2, lighting: ENHANCED_MOON_LIGHTING }))
+    expect.objectContaining({ size: 'enhanced', magnification: 4, lighting: ENHANCED_MOON_LIGHTING }))
   expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), false, false)
   expect(container.querySelector('#lunar-hud')?.hasAttribute('hidden')).toBe(true)
 
