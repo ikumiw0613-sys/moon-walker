@@ -201,6 +201,9 @@
 }
 
 .lunar-hud[data-found="true"]:not([data-animating="true"]) .lunar-hud-side { display: none; }
+.lunar-hud[data-viewing="true"] .lunar-hud-aim,
+.lunar-hud[data-viewing="true"] .lunar-hud-side { display: none; }
+.lunar-hud[data-viewing="true"] .lunar-hud-telemetry { bottom: calc(var(--sky-bottom) + 124px); }
 
 .lunar-hud-telemetry {
   position: absolute;

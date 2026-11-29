@@ -18,6 +18,8 @@ export const discoveryReasons = {
   offscreen: '月は画面の外にあります',
   suspended: '描画の再開を待っています',
   preview: '手動プレビュー中です',
+  viewing: '観賞中は自動捕捉を休止します',
+  rearm: '月から視線を外すと自動捕捉を再開します',
 }
 export type DiscoveryReason = keyof typeof discoveryReasons
 

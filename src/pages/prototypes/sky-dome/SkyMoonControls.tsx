@@ -24,10 +24,10 @@ function MoonRange({ id, label, value, text, min, max, step, disabled, onChange 
   )
 }
 
-export function SkyMoonControls({ site, setSite, appearance, setAppearance, observation, limbAngle, status, aim, retry, sensorMode }:
+export function SkyMoonControls({ site, setSite, appearance, setAppearance, observation, limbAngle, status, aim, retry, sensorMode, sizeLocked }:
   { site: MoonSite | null; setSite: (site: MoonSite) => void; appearance: MoonAppearance;
     setAppearance: (appearance: MoonAppearance) => void; observation: MoonObservation | null;
-    limbAngle: Ref<HTMLElement>; status: MoonTextureStatus; aim: () => void; retry: () => void; sensorMode: boolean }) {
+    limbAngle: Ref<HTMLElement>; status: MoonTextureStatus; aim: () => void; retry: () => void; sensorMode: boolean; sizeLocked: boolean }) {
   const fraction = appearance.debug ? appearance.debugFraction : observation?.fraction
   const diameter = observation && MathUtils.radToDeg(2 * observation.angularRadius)
   const size = moonSizeFactor(appearance)
@@ -93,14 +93,14 @@ export function SkyMoonControls({ site, setSite, appearance, setAppearance, obse
         <p>明るい側の角度は画面の右が 0°、上が 90° です。</p>
         <label className="sky-dome-select">
           月の表示サイズ
-          <select id="sky-dome-moon-size" value={appearance.size}
+          <select id="sky-dome-moon-size" value={appearance.size} disabled={sizeLocked}
             onChange={event => set('size', event.currentTarget.value === 'actual' ? 'actual' : 'enhanced')}>
             <option value="actual">Actual Size（視直径どおり）</option>
             <option value="enhanced">Enhanced Size（観賞用の拡大）</option>
           </select>
         </label>
         <MoonRange id="sky-dome-moon-scale" label="月の拡大率" text={`${size.toFixed(1)} 倍`}
-          min={1} max={5} step={0.1} value={size} disabled={appearance.size === 'actual'}
+          min={1} max={5} step={0.1} value={size} disabled={sizeLocked || appearance.size === 'actual'}
           onChange={value => set('magnification', value)} />
         <label className="sky-dome-select">
           月面の比較設定

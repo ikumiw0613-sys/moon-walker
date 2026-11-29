@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { INITIAL_MOON_PRESENTATION, updateMoonPresentation } from './moonPresentation'
+import { INITIAL_MOON_PRESENTATION, interpolateMoonMagnification, updateMoonPresentation, viewingMoonMagnification } from './moonPresentation'
 
 const initial = INITIAL_MOON_PRESENTATION
 const capture = updateMoonPresentation(initial, { type: 'capture' })
@@ -12,13 +12,29 @@ it('presents a capture once and preserves the run count on entry to viewing', ()
   expect(updateMoonPresentation(viewing, { type: 'capture' })).toBe(viewing)
 })
 
-it('ends automatic viewing and permits a later capture', () => {
+it('keeps automatic viewing through release and suspension until a manual exit', () => {
   const viewing = updateMoonPresentation(capture, { type: 'finish', animationCount: 1 })
-  const released = updateMoonPresentation(viewing, { type: 'release' })
+  expect(updateMoonPresentation(viewing, { type: 'release' })).toBe(viewing)
+  expect(updateMoonPresentation(viewing, { type: 'interrupt' })).toBe(viewing)
+  const withHud = updateMoonPresentation(viewing, { type: 'toggle-hud' })
+  const zoomed = updateMoonPresentation(withHud, { type: 'magnify', value: 2.5 })
+  expect(zoomed).toMatchObject({ phase: 'VIEWING', showHud: true, magnification: 2.5 })
+  const released = updateMoonPresentation(zoomed, { type: 'cancel' })
   expect(released).toMatchObject({ phase: 'IDLE', source: null, animationCount: 1 })
+  expect(released).toMatchObject({ showHud: false, magnification: null })
   expect(updateMoonPresentation(released, { type: 'capture' })).toMatchObject({
     phase: 'DISCOVERY_ANIMATION', animationCount: 2,
   })
+})
+
+it('eases from the exploration scale to at least six times the angular size', () => {
+  expect(viewingMoonMagnification(1)).toBe(6)
+  expect(viewingMoonMagnification(4)).toBe(6)
+  expect(viewingMoonMagnification(7)).toBe(7)
+  expect(interpolateMoonMagnification(4, 6, -0.1)).toBe(4)
+  expect(interpolateMoonMagnification(4, 6, .25)).toBeCloseTo(4.3125)
+  expect(interpolateMoonMagnification(4, 6, .5)).toBe(5)
+  expect(interpolateMoonMagnification(4, 6, 1.1)).toBe(6)
 })
 
 it('ignores stale completions after a cancellation or a new run', () => {

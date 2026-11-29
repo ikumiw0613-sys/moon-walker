@@ -9,12 +9,13 @@ import { DEFAULT_LANDSCAPE } from '../../pages/prototypes/sky-dome/skyLandscape'
 import { DEFAULT_MOON_APPEARANCE } from '../../pages/prototypes/sky-dome/moonObservation'
 import { DEFAULT_MOON_LIGHTING, MOON_LIGHTING_PRESETS } from '../../pages/prototypes/sky-dome/moonLighting'
 import { INITIAL_MOON_DISCOVERY, updateMoonDiscovery } from '../../pages/prototypes/sky-dome/moonDiscovery'
-import { DISCOVERY_TOTAL_MS } from '../../pages/prototypes/sky-dome/moonPresentation'
+import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS } from '../../pages/prototypes/sky-dome/moonPresentation'
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(), dispose: vi.fn(), setFov: vi.fn(), reset: vi.fn(), geolocation: vi.fn(), setAppearance: vi.fn(),
   setPanorama: vi.fn(), retryPanorama: vi.fn(), setAtmosphere: vi.fn(), setLandscape: vi.fn(), setCatalog: vi.fn(),
   setMoon: vi.fn(), setHudGuidance: vi.fn(), setDiscoveryContext: vi.fn(), aimMoon: vi.fn(), retryMoon: vi.fn(),
+  setMoonMagnification: vi.fn(),
   setSensorSettings: vi.fn(), setSensorSample: vi.fn(),
 }))
 vi.mock('../../pages/prototypes/sky-dome/createSkyDome', () => ({
@@ -39,12 +40,14 @@ beforeEach(() => {
     setCatalog: mocks.setCatalog,
     setMoon: mocks.setMoon, setHudGuidance: mocks.setHudGuidance, aimMoon: mocks.aimMoon, retryMoon: mocks.retryMoon,
     setDiscoveryContext: mocks.setDiscoveryContext,
+    setMoonMagnification: mocks.setMoonMagnification,
     setSensorSettings: mocks.setSensorSettings, setSensorSample: mocks.setSensorSample,
   })
   mocks.geolocation.mockClear().mockReturnValue({ state: { status: 'idle' }, requestLocation: vi.fn() })
   mocks.dispose.mockClear()
   mocks.setMoon.mockClear()
   mocks.setDiscoveryContext.mockClear()
+  mocks.setMoonMagnification.mockClear()
   mocks.setAppearance.mockClear()
   mocks.reset.mockClear()
   container = document.createElement('div')
@@ -113,7 +116,7 @@ it('keeps auto capture active when hiding the HUD and keeps preview out of the e
   })
   expect(hud.querySelector('.lunar-hud-lock')?.textContent).toContain('PREVIEW')
   expect(debugValues[5].textContent).toBe('1')
-  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), false)
+  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), false, false)
   await act(async () => {
     preview.value = 'auto'
     preview.dispatchEvent(new Event('change', { bubbles: true }))
@@ -121,7 +124,7 @@ it('keeps auto capture active when hiding the HUD and keeps preview out of the e
   expect(mocks.setHudGuidance).toHaveBeenLastCalledWith(true)
 })
 
-it('shows automatic viewing once, restores the HUD, and cancels when the capture is released', async () => {
+it('enlarges the moon for persistent viewing, toggles the HUD, and restores the exploration scale on exit', async () => {
   vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
   await showPrototype()
   vi.useFakeTimers()
@@ -137,18 +140,37 @@ it('shows automatic viewing once, restores the HUD, and cancels when the capture
   })
   expect(page.dataset.presentation).toBe('DISCOVERY_ANIMATION')
   expect(hud.querySelector('.lunar-hud-confirm')?.textContent).toBe('月を捕捉しました')
-  await act(async () => vi.advanceTimersByTime(DISCOVERY_TOTAL_MS - 1))
+  await act(async () => vi.advanceTimersByTime(DISCOVERY_APPROACH_START_MS - 1))
+  expect(mocks.setMoonMagnification).toHaveBeenLastCalledWith(null)
+  await act(async () => vi.advanceTimersByTime(1))
+  expect(mocks.setMoonMagnification).toHaveBeenLastCalledWith(6, DISCOVERY_FADE_MS)
+  await act(async () => vi.advanceTimersByTime(DISCOVERY_FADE_MS - 1))
   expect(page.dataset.presentation).toBe('DISCOVERY_ANIMATION')
   await act(async () => vi.advanceTimersByTime(1))
   expect(page.dataset.presentation).toBe('VIEWING')
   expect(hud.hidden).toBe(true)
   expect(container.querySelector('.sky-dome-header')).toBeNull()
+  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), true, true)
+  expect(mocks.setMoonMagnification).toHaveBeenLastCalledWith(6)
 
   await act(async () => container.querySelector<HTMLButtonElement>('[aria-controls="lunar-hud"]')!.click())
   expect(hud.hidden).toBe(false)
-  expect(hud.dataset.phase).toBe('FOUND')
-  await act(async () => publish(found))
+  expect(hud.dataset.viewing).toBe('true')
+  const scale = container.querySelector<HTMLInputElement>('#sky-dome-viewing-scale')!
+  expect(scale.max).toBe('6')
+  expect(scale.value).toBe('6')
+  await act(async () => {
+    scale.value = '2.4'
+    scale.dispatchEvent(new Event('input', { bubbles: true }))
+    publish({ ...INITIAL_MOON_DISCOVERY, finds: 1, reason: 'viewing' })
+    window.dispatchEvent(new Event('pagehide'))
+  })
+  expect(page.dataset.presentation).toBe('VIEWING')
+  expect(mocks.setMoonMagnification).toHaveBeenLastCalledWith(2.4)
+  await act(async () => container.querySelector<HTMLButtonElement>('#sky-dome-return-search')!.click())
   expect(page.dataset.presentation).toBe('IDLE')
+  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), true, false)
+  expect(mocks.setMoonMagnification).toHaveBeenLastCalledWith(null)
 
   await act(async () => {
     publish({ ...INITIAL_MOON_DISCOVERY, finds: 1 })
@@ -156,7 +178,10 @@ it('shows automatic viewing once, restores the HUD, and cancels when the capture
     publish({ ...found, finds: 2 })
   })
   expect(page.dataset.presentation).toBe('DISCOVERY_ANIMATION')
+  await act(async () => vi.advanceTimersByTime(DISCOVERY_APPROACH_START_MS))
+  expect(mocks.setMoonMagnification).toHaveBeenLastCalledWith(6, DISCOVERY_FADE_MS)
   await act(async () => publish({ ...INITIAL_MOON_DISCOVERY, finds: 2 }))
+  expect(mocks.setMoonMagnification).toHaveBeenLastCalledWith(null)
   await act(async () => vi.advanceTimersByTime(DISCOVERY_TOTAL_MS))
   expect(page.dataset.presentation).toBe('IDLE')
   expect(hud.dataset.phase).toBe('SEARCHING')
@@ -172,7 +197,7 @@ it('cancels preview on page hide without affecting the automatic find count', as
   expect(page.dataset.presentation).toBe('DISCOVERY_ANIMATION')
   expect(debug.querySelectorAll('dd')[5].textContent).toBe('0')
   expect(debug.querySelectorAll('dd')[7].textContent).toBe('1')
-  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), false)
+  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), false, false)
   await act(async () => window.dispatchEvent(new Event('pagehide')))
   await act(async () => {
     window.dispatchEvent(new Event('pageshow'))
@@ -290,7 +315,7 @@ it('keeps the observation fixed when applying debug light or changing the displa
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(utc, '2026-11-24T02:53')
     utc.dispatchEvent(new Event('input', { bubbles: true }))
   })
-  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.stringContaining('2026-11-24T02:53'), true)
+  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.stringContaining('2026-11-24T02:53'), true, false)
   expect(scope.textContent).toContain('月は地平線より下にあります')
   expect(aim.disabled).toBe(true)
 })

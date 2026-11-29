@@ -23,7 +23,8 @@ import { moonSizeFactor } from './skyMoon'
 import { LunarHud } from './LunarHud'
 import { discoveryReasons, INITIAL_MOON_DISCOVERY, moonDiscoveryProgress } from './moonDiscovery'
 import type { DiscoveryPhase, MoonDiscovery } from './moonDiscovery'
-import { DISCOVERY_TOTAL_MS, INITIAL_MOON_PRESENTATION, updateMoonPresentation } from './moonPresentation'
+import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS, INITIAL_MOON_PRESENTATION,
+  updateMoonPresentation, viewingMoonMagnification } from './moonPresentation'
 import './SkyDomePage.css'
 
 const appearanceControls = [
@@ -124,6 +125,10 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
   const [moonAppearance, setMoonAppearance] = useState(DEFAULT_MOON_APPEARANCE)
   const [moonStatus, setMoonStatus] = useState<MoonTextureStatus>('hidden')
   const moonObservation = observationState.sample?.observation ?? null
+  const viewing = presentation.phase === 'VIEWING'
+  const animating = presentation.phase === 'DISCOVERY_ANIMATION'
+  const viewingTarget = viewingMoonMagnification(moonSizeFactor(moonAppearance))
+  const viewingMagnification = presentation.magnification ?? viewingTarget
   const usesCatalog = comparison === 'B' || comparison === 'D'
   const { magnitude, distribution, minimumSize } = catalogStyle
   const selectedPreset = Object.entries(CATALOG_SKY_PRESETS).find(([, { style }]) =>
@@ -186,30 +191,52 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
     : [mode, observerLocation?.latitude, observerLocation?.longitude, observerLocation?.altitude ?? 0])
   const automatic = preview === 'auto'
   useEffect(() => {
-    view.current?.setDiscoveryContext(discoveryContext, automatic)
-  }, [discoveryContext, automatic])
+    view.current?.setDiscoveryContext(discoveryContext, automatic, viewing)
+  }, [discoveryContext, automatic, viewing])
 
   useEffect(() => {
     dispatchPresentation({ type: 'cancel' })
-  }, [discoveryContext, sensor.enabled, error, moonAppearance.visible])
+  }, [discoveryContext, error, moonAppearance.visible])
 
   useEffect(() => {
-    function cancel() { dispatchPresentation({ type: 'cancel' }) }
-    function onVisibilityChange() { if (document.hidden) cancel() }
+    dispatchPresentation({ type: 'interrupt' })
+  }, [sensor.enabled])
+
+  useEffect(() => {
+    function interrupt() { dispatchPresentation({ type: 'interrupt' }) }
+    function onVisibilityChange() { if (document.hidden) interrupt() }
     document.addEventListener('visibilitychange', onVisibilityChange)
-    window.addEventListener('pagehide', cancel)
+    window.addEventListener('pagehide', interrupt)
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange)
-      window.removeEventListener('pagehide', cancel)
+      window.removeEventListener('pagehide', interrupt)
     }
   }, [])
 
   useEffect(() => {
-    if (presentation.phase !== 'DISCOVERY_ANIMATION') return
+    if (!animating) return
+    view.current?.setMoonMagnification(null)
     const animationCount = presentation.animationCount
-    const timer = window.setTimeout(() => dispatchPresentation({ type: 'finish', animationCount }), DISCOVERY_TOTAL_MS)
-    return () => window.clearTimeout(timer)
-  }, [presentation.phase, presentation.animationCount])
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    let approaching = false
+    function finishApproachOnPreferenceChange() {
+      if (approaching && reducedMotion?.matches && !document.hidden) view.current?.setMoonMagnification(viewingTarget)
+    }
+    reducedMotion?.addEventListener?.('change', finishApproachOnPreferenceChange)
+    const approachTimer = window.setTimeout(() => {
+      if (document.hidden || reducedMotion?.matches) return
+      approaching = true
+      view.current?.setMoonMagnification(viewingTarget, DISCOVERY_FADE_MS)
+    }, DISCOVERY_APPROACH_START_MS)
+    const timer = window.setTimeout(() => {
+      dispatchPresentation(document.hidden ? { type: 'interrupt' } : { type: 'finish', animationCount })
+    }, DISCOVERY_TOTAL_MS)
+    return () => {
+      window.clearTimeout(approachTimer)
+      window.clearTimeout(timer)
+      reducedMotion?.removeEventListener?.('change', finishApproachOnPreferenceChange)
+    }
+  }, [animating, presentation.animationCount, viewingTarget])
 
   useEffect(() => {
     view.current?.setAppearance(usesCatalog ? { ...appearance, distribution, minimumSize } : appearance)
@@ -237,14 +264,17 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
     view.current?.setMoon(moonObservation, moonAppearance)
   }, [moonObservation, moonAppearance])
 
+  useEffect(() => {
+    if (!animating) view.current?.setMoonMagnification(viewing ? viewingMagnification : null)
+  }, [animating, viewing, viewingMagnification])
+
   const showsPanorama = comparison !== 'B' && panorama.visible
-  const viewing = presentation.phase === 'VIEWING'
   const hudEnabled = hudVisible && !error
-  const showHud = hudEnabled && !viewing
+  const showHud = viewing ? presentation.showHud && !error : hudEnabled
   const hudPhase = preview === 'auto' ? phase : preview
   useEffect(() => {
-    view.current?.setHudGuidance(showHud && hudPhase === 'SEARCHING')
-  }, [showHud, hudPhase])
+    view.current?.setHudGuidance(showHud && !viewing && hudPhase === 'SEARCHING')
+  }, [showHud, viewing, hudPhase])
 
   function previewPresentation(phase: 'DISCOVERY_ANIMATION' | 'VIEWING') {
     setPreview('FOUND')
@@ -294,10 +324,10 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
     <main className="sky-dome-page" data-presentation={presentation.phase}>
       <div ref={surface} className="sky-dome-surface" aria-hidden="true" />
       <LunarHud visible={showHud} phase={hudPhase} preview={!automatic} progressArc={progressArc}
-        animating={presentation.phase === 'DISCOVERY_ANIMATION'} moonSize={moonSizeFactor(moonAppearance)}
+        animating={animating} viewing={viewing}
         moon={moonObservation} moonVisible={moonAppearance.visible}
         observation={observationState} sensor={sensor} subscribeFrame={subscribeHud} />
-      {!hudEnabled && (
+      {!hudEnabled && !viewing && (
         <header className="sky-dome-header">
           <div>
             <h1>3D天球</h1>
@@ -315,15 +345,31 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
         </section>
       ) : (
         <div className="sky-dome-dock">
+          {viewing && (
+            <section className="sky-dome-viewing-controls" aria-label="月の観賞">
+              <label htmlFor="sky-dome-viewing-scale">{presentation.source === 'preview' ? '観賞プレビューの月倍率' : '観賞用の月倍率'}</label>
+              <output htmlFor="sky-dome-viewing-scale">実寸の{viewingMagnification.toFixed(1)}倍</output>
+              <input id="sky-dome-viewing-scale" type="range" min={1} max={viewingTarget} step={0.1}
+                value={viewingMagnification} aria-valuetext={`実寸の${viewingMagnification.toFixed(1)}倍`}
+                onInput={event => dispatchPresentation({ type: 'magnify', value: event.currentTarget.valueAsNumber })} />
+            </section>
+          )}
           <div className="sky-dome-hud-actions">
-            <button type="button" aria-label={viewing ? '観測HUDを表示' : '観測HUD'} aria-controls="lunar-hud" aria-pressed={showHud}
+            <button type="button" aria-label="観測HUD" aria-controls="lunar-hud" aria-pressed={showHud}
               onClick={() => {
-                if (viewing || hudVisible) dispatchPresentation({ type: 'cancel' })
-                if (!viewing) setHudVisible(visible => !visible)
-              }}>{viewing ? 'HUDを表示' : hudVisible ? 'HUD ON' : 'HUD OFF'}</button>
-            {viewing && <span className="sky-dome-viewing" role="status">
-              {presentation.source === 'preview' ? '観賞プレビュー' : '観賞中'}
-            </span>}
+                if (viewing) dispatchPresentation({ type: 'toggle-hud' })
+                else {
+                  if (hudVisible) dispatchPresentation({ type: 'cancel' })
+                  setHudVisible(visible => !visible)
+                }
+              }}>{viewing ? (showHud ? 'HUDを隠す' : 'HUDを表示') : hudVisible ? 'HUD ON' : 'HUD OFF'}</button>
+            {viewing && (
+              <button id="sky-dome-return-search" type="button" onClick={() => {
+                setPreview('auto')
+                setHudVisible(true)
+                dispatchPresentation({ type: 'cancel' })
+              }}>探索に戻る</button>
+            )}
           </div>
           <details className="sky-dome-controls" ref={settingsPanel}>
             <summary>視点・描画設定</summary>
@@ -410,6 +456,7 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
               <SkyMoonControls site={observationState.mode === 'manual' ? observationState.manualSite : null}
                 setSite={observationState.setManualSite} appearance={moonAppearance}
                 setAppearance={setMoonAppearance} observation={moonObservation} limbAngle={limbAngle} status={moonStatus} sensorMode={sensor.enabled}
+                sizeLocked={viewing || animating}
                 aim={() => view.current?.aimMoon()} retry={() => view.current?.retryMoon()} />
               <label className="sky-dome-select">
                 比較モード
@@ -564,7 +611,9 @@ export default function SkyDomePage({ navigate, location }: { navigate: Navigate
                 setLandscape(DEFAULT_LANDSCAPE)
                 setComparison(INITIAL_COMPARISON)
                 setCatalogStyle(INITIAL_CATALOG_STYLE)
-                setMoonAppearance(DEFAULT_MOON_APPEARANCE)
+                setMoonAppearance(current => viewing || animating
+                  ? { ...DEFAULT_MOON_APPEARANCE, size: current.size, magnification: current.magnification }
+                  : DEFAULT_MOON_APPEARANCE)
               }}>描画設定をリセット</button>
               {showHud && (
                 <div className="sky-dome-settings-about">

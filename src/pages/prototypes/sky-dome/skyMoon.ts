@@ -167,9 +167,17 @@ export function createSkyMoon(maxTextureSize: number, statusChanged: (status: Mo
     })
   }
 
+  function setMagnification(value: number) {
+    if (!observation) return 0
+    const tangent = Math.tan(observation.angularRadius * value)
+    mesh.scale.setScalar(MOON_DOME_RADIUS * tangent)
+    return tangent
+  }
+
   return {
     mesh,
-    update(next: MoonObservation | null, appearance: MoonAppearance) {
+    setMagnification,
+    update(next: MoonObservation | null, appearance: MoonAppearance, magnification: number) {
       observation = next
       enabled = appearance.visible
       const lighting = appearance.lighting
@@ -186,8 +194,6 @@ export function createSkyMoon(maxTextureSize: number, statusChanged: (status: Mo
         // are transformed separately into this basis, independent of camera rotation.
         mesh.lookAt(origin)
         worldToDisk.copy(mesh.quaternion).invert()
-        const radius = Math.tan(next.angularRadius * moonSizeFactor(appearance))
-        mesh.scale.setScalar(MOON_DOME_RADIUS * radius)
         uniforms.uNorth.value.copy(next.lunarNorth).applyQuaternion(worldToDisk)
         uniforms.uPrime.value.copy(next.lunarPrime).applyQuaternion(worldToDisk)
         uniforms.uEast.value.copy(next.lunarEast).applyQuaternion(worldToDisk)
@@ -201,6 +207,7 @@ export function createSkyMoon(maxTextureSize: number, statusChanged: (status: Mo
       }
       if (enabled && status === 'hidden') loadMap()
       else updateVisibility()
+      return setMagnification(magnification)
     },
     angle(camera: PerspectiveCamera) {
       if (!enabled || !observation || observation.altitude < 0) return null

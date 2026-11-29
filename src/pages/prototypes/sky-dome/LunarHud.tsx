@@ -63,16 +63,16 @@ type Props = {
   phase: DiscoveryPhase
   preview: boolean
   animating: boolean
+  viewing: boolean
   progressArc: RefObject<SVGCircleElement | null>
   moon: MoonObservation | null
-  moonSize: number
   moonVisible: boolean
   observation: Pick<ReturnType<typeof useSkyObservation>, 'mode' | 'status'>
   sensor: Pick<ReturnType<typeof useSkySensor>, 'enabled' | 'status' | 'calibration'>
   subscribeFrame: (listener: (readout: SkyDomeReadout) => void) => () => void
 }
 
-export function LunarHud({ visible, phase, preview, animating, progressArc, moon, moonSize, moonVisible,
+export function LunarHud({ visible, phase, preview, animating, viewing, progressArc, moon, moonVisible,
   observation, sensor, subscribeFrame }: Props) {
   const hud = useRef<HTMLElement>(null)
   const offset = useRef<HTMLElement>(null)
@@ -93,7 +93,7 @@ export function LunarHud({ visible, phase, preview, animating, progressArc, moon
   const found = phase === 'FOUND'
   const acquiring = phase === 'ACQUIRING'
   const hasMoon = moon !== null
-  const drawnMoonRadius = animating ? (moon?.angularRadius ?? 0) * moonSize : 0
+  const moonAngularRadius = animating ? (moon?.angularRadius ?? 0) : 0
   const belowHorizon = moon !== null && moon.altitude < 0
   const drag = !sensor.enabled
   const sensorWaiting = !drag && sensor.status !== 'active'
@@ -137,6 +137,7 @@ export function LunarHud({ visible, phase, preview, animating, progressArc, moon
       if (animating && svg) {
         // Exclude the disk and its offset from the center of the reticle. This
         // keeps the decoration off the lunar face even with the existing zoom.
+        const drawnMoonRadius = moonAngularRadius * readout.moonMagnification
         const separation = (angle ?? 0) * Math.PI / 180
         const extent = angle != null && angle < 90 && moonVisible && !belowHorizon
           ? Math.min(Math.PI / 2 - 0.01, separation + drawnMoonRadius) : 0
@@ -164,10 +165,10 @@ export function LunarHud({ visible, phase, preview, animating, progressArc, moon
         }
         if (aimFrame && aimFrame.dataset.copySide !== side) aimFrame.dataset.copySide = side
       }
-      if (found) return
+      writeHudText(correction.current, northCorrection == null ? 'INACTIVE' : `${northCorrection.toFixed(1)}°`)
+      if (found || viewing) return
 
       writeHudText(offset.current, angle == null ? '—' : `${angle.toFixed(1)}°`)
-      writeHudText(correction.current, northCorrection == null ? 'INACTIVE' : `${northCorrection.toFixed(1)}°`)
       if (acquiring) {
         writeSvg(arrow.current, 'opacity', '0')
         writeHudText(instruction.current, 'その位置を維持してください')
@@ -178,6 +179,11 @@ export function LunarHud({ visible, phase, preview, animating, progressArc, moon
         writeHudText(instruction.current, belowHorizon ? '月は現在、地平線の下にあります'
           : !moonVisible ? '月の表示はオフです'
             : sensorWaiting ? 'センサーの反応を待っています' : '月の観測データを待っています')
+        return
+      }
+      if (readout.awaitingRelease) {
+        writeSvg(arrow.current, 'opacity', '0')
+        writeHudText(instruction.current, '月から視線を外すと探索を再開します')
         return
       }
 
@@ -217,12 +223,12 @@ export function LunarHud({ visible, phase, preview, animating, progressArc, moon
       unsubscribe()
       observer?.disconnect()
     }
-  }, [visible, found, acquiring, animating, drawnMoonRadius, hasMoon, moonVisible, belowHorizon, drag, sensorWaiting,
+  }, [visible, found, acquiring, animating, viewing, moonAngularRadius, hasMoon, moonVisible, belowHorizon, drag, sensorWaiting,
     northUncertain, subscribeFrame])
 
   return (
     <section ref={hud} id="lunar-hud" className="lunar-hud" hidden={!visible} data-found={found} data-phase={phase}
-      data-animating={animating} style={animating ? discoveryTiming : undefined} aria-label="月の観測HUD">
+      data-animating={animating} data-viewing={viewing} style={animating ? discoveryTiming : undefined} aria-label="月の観測HUD">
       <header className="lunar-hud-header">
         <div className="lunar-hud-heading">
           <div>
@@ -284,6 +290,7 @@ export function LunarHud({ visible, phase, preview, animating, progressArc, moon
             <span>MOON FOUND</span>
             {animating && <span className="lunar-hud-confirm">月を捕捉しました</span>}
             <small>{preview ? 'PREVIEW' : manual || drag ? 'SIMULATION · 描画上の月を捕捉' : '描画上の月を捕捉'}</small>
+            {animating && <small>観賞用の拡大表示へ</small>}
           </div>
           <div className="lunar-hud-offset" hidden={found}>
             <span className="lunar-hud-label">{acquiring ? 'ACQUIRING' : 'ANGLE TO MOON'}</span>
@@ -297,7 +304,7 @@ export function LunarHud({ visible, phase, preview, animating, progressArc, moon
         <path d="M14 1H8v126h6M8 16h6M8 32h6M8 48h6M0 64h14M8 80h6M8 96h6M8 112h6" />
       </svg>
 
-      <footer className="lunar-hud-telemetry" hidden={found && !animating}>
+      <footer className="lunar-hud-telemetry" hidden={found && !animating && !viewing}>
         <dl className="lunar-hud-measures">
           <div><dt>AZIMUTH</dt><dd>{moon ? `${moon.azimuth.toFixed(1)}°` : '—'}</dd></div>
           <div><dt>ALTITUDE</dt><dd>{moon ? `${moon.altitude.toFixed(1)}°` : '—'}</dd></div>

@@ -22,6 +22,7 @@ import { readMoonGuide } from './lunarHudGuidance'
 import type { MoonGuide } from './lunarHudGuidance'
 import { INITIAL_MOON_DISCOVERY, MOON_MAX_FRAME_GAP_MS, MOON_RELEASE_DEGREES, moonProjectionReason, moonSensorReason, resetMoonDiscovery, updateMoonDiscovery } from './moonDiscovery'
 import type { DiscoveryReason, MoonDiscovery } from './moonDiscovery'
+import { interpolateMoonMagnification } from './moonPresentation'
 
 export const INITIAL_FOV = 60
 export const INITIAL_PITCH = 12
@@ -54,6 +55,8 @@ export type SkyDomeReadout = {
   roll: number | null
   angleToMoon: number | null
   moonVerticalNdc: number | null
+  moonMagnification: number
+  awaitingRelease: boolean
   moonGuide: MoonGuide | null
   northCorrection: number | null
   compassAccuracy: number | undefined
@@ -103,8 +106,13 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   let moonEnabled = false
   let hudGuidance = false
   let moonDiskTangent = 0
+  let explorationMagnification = 1
+  let magnificationOverride: number | null = null
+  let approach: { from: number; target: number; startedAt: number; duration: number } | null = null
   let validMoon = false
   let automaticDiscovery = true
+  let viewing = false
+  let awaitingRelease = false
   let discoveryContext = ''
   let discovery = INITIAL_MOON_DISCOVERY
   let discoveryReason: DiscoveryReason | null = 'observation'
@@ -187,6 +195,15 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
 
   function advanceDiscovery(at: number) {
     if (!automaticDiscovery) return
+    if (awaitingRelease) {
+      const released = discoveryReason === 'offscreen' || discoveryReason === 'behind'
+        || (discoveryReason === null && angleToMoon != null && angleToMoon > MOON_RELEASE_DEGREES)
+      if (!released) {
+        publishDiscovery(resetMoonDiscovery(discovery, discoveryReason ?? 'rearm'))
+        return
+      }
+      awaitingRelease = false
+    }
     // Some browsers pause the monotonic clock in system sleep. Wall time may
     // invalidate a hold across that gap, but never contributes to its duration.
     const now = discovery.phase === 'ACQUIRING' ? Date.now() : null
@@ -223,6 +240,12 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       return
     }
     drawPending = false
+    if (approach) {
+      const progress = (at - approach.startedAt) / approach.duration
+      magnificationOverride = interpolateMoonMagnification(approach.from, approach.target, progress)
+      moonDiskTangent = moon.setMagnification(magnificationOverride)
+      if (progress >= 1) approach = null
+    }
     const sensorRunning = sensor.advance(at, camera.quaternion)
     // The opaque panorama covers the viewport when visible.
     renderer.autoClearColor = !panorama.mesh.visible
@@ -267,10 +290,12 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       ...orientation,
       angleToMoon,
       moonVerticalNdc: nearLock ? moonInView.y * projection[5] / -moonInView.z : null,
+      moonMagnification: magnificationOverride ?? explorationMagnification,
+      awaitingRelease,
       moonGuide,
       northCorrection: sensor.northCorrection, compassAccuracy: sensor.compassAccuracy,
     })
-    if (sensorRunning) requestRender()
+    if (sensorRunning || approach) requestRender()
   }
 
   function scheduleFrame() {
@@ -350,8 +375,9 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
 
   function suspendDiscovery() {
     suspendInput()
+    approach = null
     sensorSampleAt = null
-    publishDiscovery(resetMoonDiscovery(discovery, automaticDiscovery ? 'suspended' : 'preview'))
+    publishDiscovery(resetMoonDiscovery(discovery, automaticDiscovery ? 'suspended' : viewing ? 'viewing' : 'preview'))
   }
 
   canvas.addEventListener('pointerdown', startDrag, listenerOptions)
@@ -396,7 +422,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
         resetMeasurements()
         sensorSampleAt = null
         const reason = settings.enabled ? 'sensor' : null
-        publishDiscovery(resetMoonDiscovery(discovery, automaticDiscovery ? reason : 'preview'))
+        publishDiscovery(resetMoonDiscovery(discovery, automaticDiscovery ? reason : viewing ? 'viewing' : 'preview'))
       }
       sensor.configure(settings)
       requestRender()
@@ -416,20 +442,40 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
         && Number.isFinite(observation.azimuth) && Number.isFinite(observation.altitude)
         && Number.isFinite(observation.angularRadius) && observation.angularRadius > 0
       moonEnabled = appearance.visible
-      moonDiskTangent = observation ? Math.tan(observation.angularRadius * moonSizeFactor(appearance)) : 0
+      explorationMagnification = moonSizeFactor(appearance)
       skyRotation = observation?.skyRotation ?? DEMO_HORIZON_FROM_EQUATORIAL
       if (catalog && points.geometry === catalog.geometry) points.quaternion.copy(skyRotation)
       panorama.setEquatorialFrame(skyRotation)
       if (!sensor.enabled && appearance.roll !== manualRoll) camera.rotation.z = MathUtils.degToRad(appearance.roll)
       manualRoll = appearance.roll
       if (!moonEnabled && camera.fov < MIN_FOV) setFov(MIN_FOV)
-      moon.update(observation, appearance)
+      moonDiskTangent = moon.update(observation, appearance, magnificationOverride ?? explorationMagnification)
     },
-    setDiscoveryContext(context: string, automatic: boolean) {
-      if (discoveryContext === context && automaticDiscovery === automatic) return
+    setMoonMagnification(value: number | null, duration = 0) {
+      const from = magnificationOverride ?? explorationMagnification
+      approach = null
+      if (value !== null && duration > 0 && value !== from) {
+        approach = { from, target: value, startedAt: performance.now(), duration }
+        requestRender()
+        return
+      }
+      magnificationOverride = value
+      const next = value ?? explorationMagnification
+      if (from !== next) {
+        moonDiskTangent = moon.setMagnification(next)
+        requestRender()
+      }
+    },
+    setDiscoveryContext(context: string, automatic: boolean, nextViewing = false) {
+      const enabled = automatic && !nextViewing
+      if (discoveryContext === context && automaticDiscovery === enabled && viewing === nextViewing) return
+      // A manual return leaves the camera as-is. Require a fresh approach if it
+      // is still pointed at the same moon.
+      awaitingRelease = enabled && viewing && discoveryContext === context
       discoveryContext = context
-      automaticDiscovery = automatic
-      publishDiscovery(resetMoonDiscovery(discovery, automatic ? 'observation' : 'preview'))
+      automaticDiscovery = enabled
+      viewing = nextViewing
+      publishDiscovery(resetMoonDiscovery(discovery, viewing ? 'viewing' : enabled ? 'observation' : 'preview'))
       requestRender()
     },
     setHudGuidance(enabled: boolean) {
