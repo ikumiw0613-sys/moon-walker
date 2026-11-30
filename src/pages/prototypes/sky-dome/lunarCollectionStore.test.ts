@@ -84,16 +84,21 @@ it('rejects malformed backups and retains corrupted storage until explicit resto
   expect(readCollection().collection).toEqual(EMPTY_COLLECTION)
 })
 
-it('unlocks once with a zero balance and switches for free', async () => {
+it('requires 30 LP, charges once and switches for free', async () => {
   const initial = readCollection()
   expect(initial.collection!.landscapes.selected).toBe('mountain')
   expect(isLandscapeUnlocked(initial.collection!, 'mountain')).toBe(true)
   await expect(selectLandscape('ocean')).rejects.toThrow('まだ解放されていません')
+  await restoreCollection({ ...EMPTY_COLLECTION, observations: observations(2) }, initial.raw)
+  const insufficient = readCollection()
+  await expect(unlockLandscape('ocean')).rejects.toThrow('解放に必要なLPが足りません')
+  expect(readCollection()).toEqual(insufficient)
+  await restoreCollection({ ...EMPTY_COLLECTION, observations: observations(3) }, insufficient.raw)
   expect(await Promise.all([unlockLandscape('ocean'), unlockLandscape('ocean')])).toEqual([true, false])
   const unlocked = readCollection().collection!
-  expect(unlocked.landscapes.purchases).toEqual([{ id: 'ocean', points: 0 }])
-  expect(earnedPoints(unlocked)).toBe(0)
-  expect(spentPoints(unlocked)).toBe(0)
+  expect(unlocked.landscapes.purchases).toEqual([{ id: 'ocean', points: 30 }])
+  expect(earnedPoints(unlocked)).toBe(30)
+  expect(spentPoints(unlocked)).toBe(30)
   expect(availablePoints(unlocked)).toBe(0)
   await selectLandscape('ocean')
   const selected = readCollection().collection!
@@ -121,13 +126,15 @@ it('keeps observations, LP, and landscape state on failed writes', async () => {
   expect(readCollection()).toEqual(after)
 })
 
-it('keeps the previous 30 LP purchase in saved data and backups', async () => {
+it('keeps previous free unlocks in saved data and backups', async () => {
   await restoreCollection({
-    ...EMPTY_COLLECTION, observations: observations(4),
-    landscapes: { purchases: [{ id: 'ocean', points: 30 }], selected: 'ocean' },
+    ...EMPTY_COLLECTION, observations: observations(1),
+    landscapes: { purchases: [{ id: 'ocean', points: 0 }], selected: 'ocean' },
   }, null)
   const collection = readCollection().collection!
-  expect(spentPoints(collection)).toBe(30)
+  expect(isLandscapeUnlocked(collection, 'ocean')).toBe(true)
+  expect(await unlockLandscape('ocean')).toBe(false)
+  expect(spentPoints(collection)).toBe(0)
   expect(availablePoints(collection)).toBe(10)
   const exported = createBackup(collection)
   expect(await parseBackup(new File([exported.json], exported.name))).toEqual(collection)

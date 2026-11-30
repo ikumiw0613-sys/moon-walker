@@ -1,0 +1,14 @@
+[
+  {"id":"leo","iau":"Leo","ja":"しし座","en":"Leo","season":"春","price":20},
+  {"id":"ursa-major","iau":"UMa","ja":"おおぐま座","en":"Ursa Major","season":"春","price":30},
+  {"id":"virgo","iau":"Vir","ja":"おとめ座","en":"Virgo","season":"春","price":30},
+  {"id":"lyra","iau":"Lyr","ja":"こと座","en":"Lyra","season":"夏","price":20},
+  {"id":"cygnus","iau":"Cyg","ja":"はくちょう座","en":"Cygnus","season":"夏","price":30},
+  {"id":"scorpius","iau":"Sco","ja":"さそり座","en":"Scorpius","season":"夏","price":30},
+  {"id":"cassiopeia","iau":"Cas","ja":"カシオペヤ座","en":"Cassiopeia","season":"秋","price":20},
+  {"id":"pegasus","iau":"Peg","ja":"ペガスス座","en":"Pegasus","season":"秋","price":30},
+  {"id":"andromeda","iau":"And","ja":"アンドロメダ座","en":"Andromeda","season":"秋","price":30},
+  {"id":"orion","iau":"Ori","ja":"オリオン座","en":"Orion","season":"冬","price":20},
+  {"id":"taurus","iau":"Tau","ja":"おうし座","en":"Taurus","season":"冬","price":30},
+  {"id":"gemini","iau":"Gem","ja":"ふたご座","en":"Gemini","season":"冬","price":30}
+]

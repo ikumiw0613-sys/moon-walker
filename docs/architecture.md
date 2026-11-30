@@ -137,6 +137,14 @@ HYG v4.1（David Nash / Astronexus、固定リビジョン `c7f7f883fe67`）か�
 
 `python scripts/prepare-hyg-catalog.py hygdata_v41.csv` で再生成できる。入力CSVのSHA-256は `d9f69fd86bbf90a4e4d52b4c5c53eacfa6dfc0bfdef85bfd94f095e0bebe4ebd`。バイナリは8バイトのヘッダーと等級順の20バイト固定長レコードで、HYG ID（uint32）、赤経（時）、赤緯（度）、等級、B−V（float32、欠損はNaN）をリトルエンディアンで保持する。恒星名392件は別JSONにまとめる。描画時は829,748バイトのバイナリだけを取得する。欠損B−Vの112件は白色で扱う。6等級まで5,070件、7等級まで15,598件、8等級まで41,487件。GPUには恒星ごとに位置3、線形色3、光量とサイズ各1のfloat32を保持し、41,487件で1,327,584バイトとなる。 [固定版CSV](https://raw.githubusercontent.com/astronexus/HYG-Database/c7f7f883fe67/hyg/CURRENT/hygdata_v41.csv)
 
+### プロトタイプの星座線
+
+StellariumのModern星座図形から、`constellationDefinitions.json` に定義した12星座の線を抽出する。Stellariumの星座線は同一体系の図形データで、IAUの略称で参照する。将来の解放価格は定義ファイルに置く。派生データはCC BY-SA 4.0で配布する。 [固定版の星座データ](https://raw.githubusercontent.com/Stellarium/stellarium/daace2add6a1bf886e8ee1934f51e9c69f818d18/skycultures/modern/index.json) · [クレジットとライセンス](../public/sky-dome/constellation-lines-ATTRIBUTION.txt)
+
+`python scripts/prepare-constellation-lines.py modern-index.json hygdata_v41.csv` で対応表と線分を再生成する。Stellarium入力のSHA-256は `1f2f5ffd6c9e25a7d0dcfdbf1f756e2db03dd3b8ed4ec016a2839b09f6b0fe1e`。配信用HYG1にはHIP番号がないため、元CSVの `hip` を `id` に対応付け、配信バイナリで恒星の存在と赤経・赤緯・等級の一致を検証する。出力は星座IDごとの `[HIP, HYG ID]` の表と、HYG IDの線分ペアで構成する。欠損や重複したHIP対応があれば生成を停止する。
+
+星座線は比較モードB・Dの実恒星に付随する。恒星の位置属性と天球回転を共有し、両端の恒星が限界等級内の線分を一つのインデックスバッファにまとめる。線分は3D空間の弦で接続するため、赤経0時をまたいでも星間の短い側に投影される。地平線より下はフラグメントを破棄し、月面と地形は通常の深度テストで線を遮る。線は開始時に非表示で、有効化時に読み込まれ、表示中は1描画呼び出しを追加する。
+
 赤経の時を `π/12` 倍し、赤緯の度を `π/180` 倍する。赤道座標の単位ベクトルを `(-sin(RA) cos(Dec), sin(Dec), -cos(RA) cos(Dec))` として、+Yを北天極、−Zを赤経0時とする。一括回転で緯度45°N・地方恒星時8時間30分の検証用地平座標（+Y天頂、+Z北、−Z南）へ移す。写真と点群はその同じ回転を使う。観測時刻、位置、歳差等はこのプロトタイプの入力に含めない。一つのPointsのGeometryを切り替え、限界等級の変更はdrawRangeだけを更新する。明るさは `10^(-0.4m)`、色はB−Vから近似色温度を求め、L1-03の線形RGBと恒星シェーダーを使う。 [色温度モデル](https://arxiv.org/abs/1201.1809)
 
 NASA SVSのDeep Star Maps 2020には明るいHipparcos・Tycho星を除いた赤道座標版があり、赤経0時が中央で左へ増える。NASA SVSの利用方針は例外を除き再利用を認める。Gaia DR2にはESA/Gaia/DPACのクレジットが必要で、欠損領域にはUSNOのUCAC3補完がある。公式EXRとJPEGの配信がHTTP 403だったため、採用素材はL1-04aと同じCC BY 4.0のESO公開TIFF。 `python scripts/prepare-equatorial-background.py eso0932a.tif` はコンパクトな恒星をメディアンフィルターで抑え、Gaia文書の銀河座標変換を使って赤道座標の全天球へ再投影する。赤経の向きはNASAの版と同じで、写真自体の投影誤差は残る。ESO/S. Brunierのクレジットと変更内容を表示する。 [NASA背景](https://svs.gsfc.nasa.gov/4851/) · [NASA SVS利用条件](https://svs.gsfc.nasa.gov/help/) · [Gaia DR2クレジット](https://gea.esac.esa.int/archive/documentation/GDR2/Miscellaneous/sec_credit_and_citation_instructions/) · [座標変換](https://gea.esac.esa.int/archive/documentation/GDR3/Data_processing/chap_cu3ast/sec_cu3ast_intro/ssec_cu3ast_intro_tansforms.html) · [ESO原画像](https://www.eso.org/public/images/eso0932a/)

@@ -1,0 +1,13 @@
+Constellation lines (12 Modern stick figures) adapted from Stellarium's team.
+Source: https://github.com/Stellarium/stellarium/blob/daace2add6a1bf886e8ee1934f51e9c69f818d18/skycultures/modern/index.json
+Credit and license statement: https://github.com/Stellarium/stellarium/blob/daace2add6a1bf886e8ee1934f51e9c69f818d18/skycultures/modern/description.md
+
+HIP cross-identifications from HYG v4.1 by David Nash / Astronexus.
+Source: https://github.com/astronexus/HYG-Database/blob/c7f7f883fe67/hyg/CURRENT/hygdata_v41.csv
+
+The adapted constellation line and identifier data are distributed under
+Creative Commons Attribution-ShareAlike 4.0 International.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes: select twelve constellations, split the Modern polylines into unique
+segments, and cross-identify their Hipparcos endpoints with the HYG catalog.

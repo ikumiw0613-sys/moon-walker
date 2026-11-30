@@ -11,8 +11,8 @@ export const LANDSCAPES = {
   ocean: {
     name: '月光の海',
     description: '深い青の海面に、細かなさざ波と水平線が広がる夜の風景。',
-    price: 0,
-    pastPrices: [30] as readonly number[],
+    price: 30,
+    pastPrices: [0] as readonly number[],
   },
 }
 

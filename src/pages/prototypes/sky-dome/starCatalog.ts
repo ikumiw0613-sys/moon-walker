@@ -15,7 +15,7 @@ export function catalogStarColor(bv: number): [number, number, number] {
   return temperatureToLinearRgb(kelvin)
 }
 
-export function decodeStarCatalog(buffer: ArrayBuffer) {
+export function decodeStarCatalog(buffer: ArrayBuffer, includeIds = false) {
   const input = new DataView(buffer)
   if (buffer.byteLength < HEADER_BYTES || input.getUint32(0, true) !== CATALOG_MAGIC) {
     throw new Error('Invalid star catalog header')
@@ -25,6 +25,7 @@ export function decodeStarCatalog(buffer: ArrayBuffer) {
     throw new Error('Invalid star catalog size')
   }
   const positions = new Float32Array(count * 3)
+  const ids = includeIds ? new Uint32Array(count) : null
   const linearColors = new Float32Array(count * 3)
   const brightness = new Float32Array(count)
   const size = new Float32Array(count)
@@ -33,6 +34,7 @@ export function decodeStarCatalog(buffer: ArrayBuffer) {
   let previousMagnitude = -Infinity
   for (let i = 0; i < count; i += 1) {
     const offset = HEADER_BYTES + STAR_BYTES * i
+    if (ids) ids[i] = input.getUint32(offset, true)
     const ra = input.getFloat32(offset + 4, true)
     const dec = input.getFloat32(offset + 8, true)
     const magnitude = input.getFloat32(offset + 12, true)
@@ -54,11 +56,11 @@ export function decodeStarCatalog(buffer: ArrayBuffer) {
     if (magnitude <= 6) counts[6] += 1
     if (magnitude <= 7) counts[7] += 1
   }
-  return { positions, linearColors, brightness, size, counts }
+  return { positions, linearColors, brightness, size, counts, ids }
 }
 
-export async function loadStarCatalog(signal: AbortSignal) {
+export async function loadStarCatalog(signal: AbortSignal, includeIds = false) {
   const response = await fetch(`${import.meta.env.BASE_URL}sky-dome/hyg/hyg-v41-mag8.bin`, { signal })
   if (!response.ok) throw new Error(`Star catalog request failed (${response.status})`)
-  return decodeStarCatalog(await response.arrayBuffer())
+  return decodeStarCatalog(await response.arrayBuffer(), includeIds)
 }

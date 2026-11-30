@@ -13,6 +13,8 @@ import type { LandscapeSettings } from './skyLandscape'
 import type { LandscapeId } from './landscapeDefinitions'
 import { loadStarCatalog } from './starCatalog'
 import type { CatalogStatus, MagnitudeLimit } from './starCatalog'
+import type { createConstellationLines } from './constellationLines'
+import type { ConstellationSettings } from './constellationSettings'
 import { DEMO_HORIZON_FROM_EQUATORIAL } from './starCoordinates'
 import { createSkyMoon, moonSizeFactor } from './skyMoon'
 import type { MoonTextureStatus } from './skyMoon'
@@ -68,7 +70,8 @@ export type SkyDomeReadout = {
 export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDomeReadout) => void,
   onContextChange: (lost: boolean) => void, onPanoramaStatus: (status: PanoramaStatus) => void,
   onMoonStatus: (status: MoonTextureStatus) => void,
-  onDiscovery: (state: MoonDiscovery, capture?: { context: string; moon: MoonObservation }) => void) {
+  onDiscovery: (state: MoonDiscovery, capture?: { context: string; moon: MoonObservation }) => void,
+  allowConstellationLines = false) {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', { alpha: false, antialias: false })
   if (!context) return null
@@ -103,10 +106,15 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   surface.append(canvas)
 
   const listeners = new AbortController()
-  let catalog: { geometry: BufferGeometry; counts: Record<MagnitudeLimit, number> } | null = null
+  let catalog: { geometry: BufferGeometry; counts: Record<MagnitudeLimit, number>; ids: Uint32Array | null } | null = null
   let catalogLimit: MagnitudeLimit | null = null
   let onCatalogStatus: (status: CatalogStatus) => void = () => {}
   let catalogLoading = false
+  let constellationSettings: ConstellationSettings | null = null
+  let constellationLayer: ReturnType<typeof createConstellationLines> | null = null
+  let constellationLoading = false
+  let constellationFailed = false
+  let onConstellationError: () => void = () => {}
   let skyRotation = DEMO_HORIZON_FROM_EQUATORIAL
   let moonObservation: MoonObservation | null = null
   let moonEnabled = false
@@ -136,12 +144,44 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   const levelUp = new Vector3()
   const moonInView = new Vector3()
 
+  function syncConstellationLines() {
+    const settings = constellationSettings
+    if (!settings?.enabled || catalogLimit === null || !catalog?.ids) {
+      if (constellationLayer?.mesh.visible) {
+        constellationLayer.mesh.visible = false
+        requestRender()
+      }
+      return
+    }
+    if (constellationLayer) {
+      constellationLayer.update(settings, catalog.counts[catalogLimit])
+      requestRender()
+      return
+    }
+    if (!settings.selected.length || !settings.opacity || constellationLoading || constellationFailed) return
+    const { geometry, ids } = catalog
+    constellationLoading = true
+    void import('./constellationLines').then(({ createConstellationLines }) => {
+      if (listeners.signal.aborted) return
+      constellationLayer = createConstellationLines(geometry, ids)
+      points.add(constellationLayer.mesh)
+      constellationLoading = false
+      syncConstellationLines()
+    }).catch(() => {
+      if (listeners.signal.aborted) return
+      constellationLoading = false
+      constellationFailed = true
+      onConstellationError()
+    })
+  }
+
   function applyCatalog() {
     if (catalogLimit === null || !catalog) return
     points.geometry = catalog.geometry
     points.geometry.setDrawRange(0, catalog.counts[catalogLimit])
     points.quaternion.copy(skyRotation)
     panorama.setPointsAvailable(true)
+    syncConstellationLines()
     onCatalogStatus('ready')
   }
 
@@ -152,6 +192,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       points.geometry = geometry
       points.quaternion.identity()
       panorama.setPointsAvailable(true)
+      syncConstellationLines()
       onStatus('idle')
       return
     }
@@ -163,10 +204,10 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
     onStatus('loading')
     if (catalogLoading) return
     catalogLoading = true
-    void loadStarCatalog(listeners.signal).then(data => {
+    void loadStarCatalog(listeners.signal, allowConstellationLines).then(data => {
       if (listeners.signal.aborted) return
       catalogLoading = false
-      catalog = { geometry: starGeometry(data), counts: data.counts }
+      catalog = { geometry: starGeometry(data), counts: data.counts, ids: data.ids }
       applyCatalog()
     }, () => {
       catalogLoading = false
@@ -440,6 +481,13 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
     maxTextureSize,
     setPanorama: panorama.update,
     setCatalog,
+    setConstellationLines(settings: ConstellationSettings, onError: () => void) {
+      if (!allowConstellationLines) return
+      if (!settings.enabled) constellationFailed = false
+      constellationSettings = settings
+      onConstellationError = onError
+      syncConstellationLines()
+    },
     setSensorSettings(settings: SkySensorSettings) {
       if (sensor.enabled !== settings.enabled) {
         releaseDrag()
@@ -577,6 +625,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       ocean?.dispose()
       clouds?.dispose()
       moon.dispose()
+      constellationLayer?.dispose()
       geometry.dispose()
       catalog?.geometry.dispose()
       material.dispose()

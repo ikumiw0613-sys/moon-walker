@@ -12,6 +12,8 @@ import { SkyAtmosphereControls } from './SkyAtmosphereControls'
 import { DEFAULT_PANORAMA_SETTINGS } from './skyPanorama'
 import type { PanoramaResolution, PanoramaStatus } from './skyPanorama'
 import type { CatalogStatus, MagnitudeLimit } from './starCatalog'
+import { ConstellationControls } from './ConstellationControls'
+import { DEFAULT_CONSTELLATION_SETTINGS } from './constellationSettings'
 import { CATALOG_SKY_PRESETS, DEFAULT_STAR_APPEARANCE, ENHANCED_STAR_APPEARANCE } from './starMaterial'
 import type { CatalogSkyStyle, StarAppearance } from './starMaterial'
 import { SkyMoonControls } from './SkyMoonControls'
@@ -138,6 +140,8 @@ export default function SkyDomePage({ navigate, location, production = false }: 
   const [comparison, setComparison] = useState<Comparison>(INITIAL_COMPARISON)
   const [catalogStyle, setCatalogStyle] = useState<CatalogSkyStyle>(INITIAL_CATALOG_STYLE)
   const [catalogStatus, setCatalogStatus] = useState<CatalogStatus>('idle')
+  const [constellations, setConstellations] = useState(DEFAULT_CONSTELLATION_SETTINGS)
+  const [constellationsFailed, setConstellationsFailed] = useState(false)
   const [atmosphere, setAtmosphere] = useState(DEFAULT_ATMOSPHERE_SETTINGS)
   const [landscape, setLandscape] = useState(DEFAULT_LANDSCAPE)
   const [panoramaStatus, setPanoramaStatus] = useState<PanoramaStatus>('hidden')
@@ -242,7 +246,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
       writeText(discoveryPercent.current, `${percent}%`)
       writeText(discoveryEligibility.current, next.reason ? `無効 · ${discoveryReasons[next.reason]}` : '有効')
       writeText(discoveryCount.current, String(next.finds))
-    })
+    }, !production)
     if (view.current) setMaxTextureSize(view.current.maxTextureSize)
     else {
       setError('unsupported')
@@ -252,7 +256,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
       view.current?.dispose()
       view.current = null
     }
-  }, [])
+  }, [production])
   const record = viewing && presentation.source === 'capture' && capture?.scope === captureScope
     && capture.record.date === today ? capture.record : null
 
@@ -335,6 +339,11 @@ export default function SkyDomePage({ navigate, location, production = false }: 
   useEffect(() => {
     view.current?.setCatalog(usesCatalog ? magnitude : null, setCatalogStatus)
   }, [usesCatalog, magnitude])
+
+  useEffect(() => {
+    if (production) return
+    view.current?.setConstellationLines(constellations, () => setConstellationsFailed(true))
+  }, [production, constellations])
 
   useEffect(() => {
     view.current?.setAtmosphere(atmosphere)
@@ -683,6 +692,11 @@ export default function SkyDomePage({ navigate, location, production = false }: 
                   </label>
                 </>
               )}
+              <ConstellationControls settings={constellations} onChange={settings => {
+                setConstellations(settings)
+                if (!settings.enabled) setConstellationsFailed(false)
+              }}
+                catalogAvailable={usesCatalog} failed={constellationsFailed} />
               <div role="status" className="sky-dome-panorama-status">
                 {comparison === 'C' && !panorama.visible ? '天の川は非表示です。' :
                   panoramaStatus === 'failed' && comparison !== 'A' ? '天の川の画像を読み込めませんでした。' :

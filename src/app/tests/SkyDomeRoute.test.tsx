@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   setMoon: vi.fn(), setHudGuidance: vi.fn(), setDiscoveryContext: vi.fn(), aimMoon: vi.fn(), retryMoon: vi.fn(),
   setMoonMagnification: vi.fn(),
   setSensorSettings: vi.fn(), setSensorSample: vi.fn(),
+  setConstellationLines: vi.fn(),
 }))
 vi.mock('../../pages/prototypes/sky-dome/createSkyDome', () => ({
   createSkyDome: mocks.create, INITIAL_FOV: 60, INITIAL_PITCH: 12, MIN_FOV: 35, MIN_MOON_FOV: 8, MAX_FOV: 90,
@@ -44,6 +45,7 @@ beforeEach(() => {
     setDiscoveryContext: mocks.setDiscoveryContext,
     setMoonMagnification: mocks.setMoonMagnification,
     setSensorSettings: mocks.setSensorSettings, setSensorSample: mocks.setSensorSample,
+    setConstellationLines: mocks.setConstellationLines,
   })
   mocks.geolocation.mockClear().mockReturnValue({ state: { status: 'idle' }, requestLocation: vi.fn() })
   mocks.dispose.mockClear()
@@ -51,6 +53,7 @@ beforeEach(() => {
   mocks.setDiscoveryContext.mockClear()
   mocks.setMoonMagnification.mockClear()
   mocks.setAppearance.mockClear()
+  mocks.setConstellationLines.mockClear()
   mocks.reset.mockClear()
   container = document.createElement('div')
   root = createRoot(container)
@@ -126,6 +129,8 @@ it('hands a completed production calibration to the shared sky and waits for a n
   expect(container.querySelector('.lunar-hud-status [role="status"]')?.textContent).toBe('探索中')
   expect(container.querySelector('.lunar-hud-source')).toBeNull()
   expect(container.querySelector('.sky-dome-readout')).toBeNull()
+  expect(container.querySelector('#sky-dome-constellations')).toBeNull()
+  expect(mocks.setConstellationLines).not.toHaveBeenCalled()
 
   const settings = container.querySelector<HTMLDetailsElement>('.observation-panel')!
   expect(settings.open).toBe(false)
@@ -208,6 +213,26 @@ it('converts a WebKit magnetic compass reading to true north once for production
   const lastSettings = mocks.setSensorSettings.mock.lastCall?.[0]
   expect(lastSettings).toMatchObject({ enabled: true, absoluteCalibration: false })
   expect(lastSettings.northCorrection).toBeCloseTo(-45, 4)
+})
+
+it('updates prototype constellation groups without recreating the sky dome', async () => {
+  await showPrototype()
+  const panel = container.querySelector('#sky-dome-constellations')!
+  const [all, ...groups] = panel.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
+  const originalRendererCount = mocks.create.mock.calls.length
+  const buttons = [...panel.querySelectorAll('button')]
+  expect(all.checked).toBe(false)
+  expect(groups).toHaveLength(12)
+  await act(async () => buttons.find(button => button.textContent === 'すべて表示')!.click())
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
+    expect.objectContaining({ enabled: true, selected: expect.arrayContaining(['orion', 'cassiopeia']) }), expect.any(Function))
+  await act(async () => buttons.find(button => button.textContent === 'すべて非表示')!.click())
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(expect.objectContaining({ selected: [] }), expect.any(Function))
+  await act(async () => groups.find(input => input.closest('label')?.textContent === 'オリオン座')!.click())
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(expect.objectContaining({ selected: ['orion'] }), expect.any(Function))
+  await act(async () => all.click())
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }), expect.any(Function))
+  expect(mocks.create).toHaveBeenCalledTimes(originalRendererCount)
 })
 
 it('keeps auto capture active when hiding the HUD and keeps preview out of the event count', async () => {

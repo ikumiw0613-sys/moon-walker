@@ -266,6 +266,9 @@
 .sky-dome-panorama-status:not(:empty) { margin-bottom: 6px; }
 
 .sky-dome-appearance { margin-top: 10px; border-top: 1px solid #2b3954; }
+.sky-dome-constellation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.sky-dome-constellation-grid fieldset { min-width: 0; margin: 0; padding: 0 6px; border: 1px solid #2b3954; }
+.sky-dome-constellation-grid legend { color: #c0cadc; font-size: 12px; }
 .sky-dome-appearance p { grid-column: 1 / -1; margin: 0 0 8px; color: #c0cadc; font-size: 11px; line-height: 1.5; }
 .sky-dome-color-toggle { display: flex; align-items: center; min-height: 44px; gap: 9px; color: #c0cadc; font-size: 12px; cursor: pointer; }
 .sky-dome-color-toggle input { width: 16px; height: 16px; margin: 0; accent-color: #adbfdf; }
