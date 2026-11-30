@@ -1,0 +1,389 @@
+{
+  "phase": "before",
+  "responsiveChecks": {
+    "observation390": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "docOverflowX": false,
+      "minDockButtonH": 44,
+      "dockRows": 1,
+      "telemetryOverlapsDock": false,
+      "dockButtons": [
+        {
+          "text": "ホーム",
+          "w": 41,
+          "h": 44,
+          "top": 765,
+          "right": 55
+        },
+        {
+          "text": "観測記録",
+          "w": 64,
+          "h": 44,
+          "top": 765,
+          "right": 123
+        },
+        {
+          "text": "風景",
+          "w": 39,
+          "h": 44,
+          "top": 765,
+          "right": 165
+        },
+        {
+          "text": "星座",
+          "w": 39,
+          "h": 44,
+          "top": 765,
+          "right": 208
+        },
+        {
+          "text": "設定閉じる",
+          "w": 44,
+          "h": 44,
+          "top": 765,
+          "right": 376
+        }
+      ]
+    },
+    "experience390": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "docOverflowX": false,
+      "minDockButtonH": 44,
+      "dockRows": 1,
+      "telemetryOverlapsDock": false,
+      "dockButtons": [
+        {
+          "text": "日時",
+          "w": 39,
+          "h": 44,
+          "top": 765,
+          "right": 53
+        },
+        {
+          "text": "風景",
+          "w": 39,
+          "h": 44,
+          "top": 765,
+          "right": 96
+        },
+        {
+          "text": "星座",
+          "w": 39,
+          "h": 44,
+          "top": 765,
+          "right": 139
+        },
+        {
+          "text": "通常観測",
+          "w": 64,
+          "h": 44,
+          "top": 765,
+          "right": 206
+        },
+        {
+          "text": "設定閉じる",
+          "w": 44,
+          "h": 44,
+          "top": 765,
+          "right": 376
+        }
+      ]
+    },
+    "experiencePC1280": {
+      "viewport": {
+        "w": 1280,
+        "h": 800
+      },
+      "docOverflowX": false,
+      "minDockButtonH": 44,
+      "dockRows": 1,
+      "telemetryOverlapsDock": false,
+      "dockButtons": [
+        {
+          "text": "日時",
+          "w": 39,
+          "h": 44,
+          "top": 721,
+          "right": 439
+        },
+        {
+          "text": "風景",
+          "w": 39,
+          "h": 44,
+          "top": 721,
+          "right": 482
+        },
+        {
+          "text": "星座",
+          "w": 39,
+          "h": 44,
+          "top": 721,
+          "right": 525
+        },
+        {
+          "text": "通常観測",
+          "w": 64,
+          "h": 44,
+          "top": 721,
+          "right": 592
+        },
+        {
+          "text": "設定閉じる",
+          "w": 44,
+          "h": 44,
+          "top": 721,
+          "right": 880
+        }
+      ]
+    },
+    "mobile320": {
+      "viewport": {
+        "w": 320,
+        "h": 640
+      },
+      "docOverflowX": false,
+      "minDockButtonH": 44,
+      "dockRows": 1,
+      "telemetryOverlapsDock": false,
+      "dockButtons": [
+        {
+          "text": "日時",
+          "w": 39,
+          "h": 44,
+          "top": 561,
+          "right": 53
+        },
+        {
+          "text": "風景",
+          "w": 39,
+          "h": 44,
+          "top": 561,
+          "right": 96
+        },
+        {
+          "text": "星座",
+          "w": 39,
+          "h": 44,
+          "top": 561,
+          "right": 139
+        },
+        {
+          "text": "通常観測",
+          "w": 64,
+          "h": 44,
+          "top": 561,
+          "right": 206
+        },
+        {
+          "text": "設定閉じる",
+          "w": 44,
+          "h": 44,
+          "top": 561,
+          "right": 306
+        }
+      ]
+    },
+    "mobile375": {
+      "viewport": {
+        "w": 375,
+        "h": 667
+      },
+      "docOverflowX": false,
+      "minDockButtonH": 44,
+      "dockRows": 1,
+      "telemetryOverlapsDock": false,
+      "dockButtons": [
+        {
+          "text": "日時",
+          "w": 39,
+          "h": 44,
+          "top": 588,
+          "right": 53
+        },
+        {
+          "text": "風景",
+          "w": 39,
+          "h": 44,
+          "top": 588,
+          "right": 96
+        },
+        {
+          "text": "星座",
+          "w": 39,
+          "h": 44,
+          "top": 588,
+          "right": 139
+        },
+        {
+          "text": "通常観測",
+          "w": 64,
+          "h": 44,
+          "top": 588,
+          "right": 206
+        },
+        {
+          "text": "設定閉じる",
+          "w": 44,
+          "h": 44,
+          "top": 588,
+          "right": 361
+        }
+      ]
+    },
+    "mobile430": {
+      "viewport": {
+        "w": 430,
+        "h": 932
+      },
+      "docOverflowX": false,
+      "minDockButtonH": 44,
+      "dockRows": 1,
+      "telemetryOverlapsDock": false,
+      "dockButtons": [
+        {
+          "text": "日時",
+          "w": 39,
+          "h": 44,
+          "top": 853,
+          "right": 53
+        },
+        {
+          "text": "風景",
+          "w": 39,
+          "h": 44,
+          "top": 853,
+          "right": 96
+        },
+        {
+          "text": "星座",
+          "w": 39,
+          "h": 44,
+          "top": 853,
+          "right": 139
+        },
+        {
+          "text": "通常観測",
+          "w": 64,
+          "h": 44,
+          "top": 853,
+          "right": 206
+        },
+        {
+          "text": "設定閉じる",
+          "w": 44,
+          "h": 44,
+          "top": 853,
+          "right": 416
+        }
+      ]
+    },
+    "landscape667x375": {
+      "viewport": {
+        "w": 667,
+        "h": 375
+      },
+      "docOverflowX": false,
+      "minDockButtonH": 44,
+      "dockRows": 1,
+      "telemetryOverlapsDock": false,
+      "dockButtons": [
+        {
+          "text": "日時",
+          "w": 39,
+          "h": 44,
+          "top": 296,
+          "right": 132
+        },
+        {
+          "text": "風景",
+          "w": 39,
+          "h": 44,
+          "top": 296,
+          "right": 175
+        },
+        {
+          "text": "星座",
+          "w": 39,
+          "h": 44,
+          "top": 296,
+          "right": 218
+        },
+        {
+          "text": "通常観測",
+          "w": 64,
+          "h": 44,
+          "top": 296,
+          "right": 286
+        },
+        {
+          "text": "設定閉じる",
+          "w": 44,
+          "h": 44,
+          "top": 296,
+          "right": 574
+        }
+      ]
+    },
+    "observation320": {
+      "viewport": {
+        "w": 320,
+        "h": 640
+      },
+      "docOverflowX": false,
+      "minDockButtonH": 44,
+      "dockRows": 1,
+      "telemetryOverlapsDock": false,
+      "dockButtons": [
+        {
+          "text": "ホーム",
+          "w": 41,
+          "h": 44,
+          "top": 561,
+          "right": 55
+        },
+        {
+          "text": "観測記録",
+          "w": 64,
+          "h": 44,
+          "top": 561,
+          "right": 123
+        },
+        {
+          "text": "風景",
+          "w": 39,
+          "h": 44,
+          "top": 561,
+          "right": 165
+        },
+        {
+          "text": "星座",
+          "w": 39,
+          "h": 44,
+          "top": 561,
+          "right": 208
+        },
+        {
+          "text": "設定閉じる",
+          "w": 44,
+          "h": 44,
+          "top": 561,
+          "right": 306
+        }
+      ]
+    }
+  },
+  "localStorageCheck": {
+    "mobileExperience": {
+      "beforeBytes": 678,
+      "afterBytes": 678,
+      "identical": true
+    }
+  },
+  "browserExceptions": []
+}
