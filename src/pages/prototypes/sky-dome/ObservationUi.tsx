@@ -8,7 +8,7 @@ import './ObservationUi.css'
 export function ObservationSettings({ navigate, sensor, preset, selectPreset, clouds, setClouds,
   hud, toggleHud, effects, setEffects, magnification, credits, skyMode = 'observation', onSwitchMode, onOpenRecords }: {
   navigate: Navigate
-  sensor: Pick<ReturnType<typeof useSkySensor>, 'requested' | 'correction' | 'start' | 'drag'>
+  sensor: Pick<ReturnType<typeof useSkySensor>, 'requested' | 'canUseSensor' | 'start' | 'drag'>
   preset: string; selectPreset: (preset: string) => void
   clouds: boolean; setClouds: (value: boolean) => void
   hud: boolean; toggleHud: () => void
@@ -19,7 +19,7 @@ export function ObservationSettings({ navigate, sensor, preset, selectPreset, cl
   onOpenRecords?: () => void
 }) {
   const experience = skyMode === 'experience'
-  const sensorUnavailableInExperience = experience && sensor.correction === null
+  const sensorUnavailableInExperience = experience && !sensor.canUseSensor
   return (
     <div className="sky-dome-settings observation-settings">
       <section className="observation-settings-group" aria-label="観測と操作">
@@ -29,7 +29,7 @@ export function ObservationSettings({ navigate, sensor, preset, selectPreset, cl
           <select value={sensor.requested ? 'sensor' : 'drag'}
             onChange={event => event.currentTarget.value === 'sensor' ? sensor.start() : sensor.drag()}>
             <option value="sensor" disabled={sensorUnavailableInExperience}>
-              {sensorUnavailableInExperience ? 'Sensor Mode（スマホの向き調整後に利用可）' : 'Sensor Mode'}
+              {sensorUnavailableInExperience ? 'Sensor Mode（スマホ端末で利用可）' : 'Sensor Mode'}
             </option>
             <option value="drag">Drag Mode</option>
           </select>

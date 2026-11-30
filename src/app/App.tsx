@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { HomePage } from '../pages/home/HomePage'
 import { DebugPage } from '../pages/debug/DebugPage'
 import { useGeolocation } from '../features/geolocation/useGeolocation'
@@ -14,11 +14,13 @@ import { DesktopGuide } from '../pages/desktop/DesktopGuide'
 import { ObservationCalibrationGate, ObservationLoadBoundary, ObservationLocationGate } from '../pages/observe/ObservationSetup'
 import type { Navigate } from './navigation/AppNavigation'
 import type { GeolocationAccess } from '../features/geolocation/types'
+import type { ViewControlMode } from '../pages/prototypes/sky-dome/skyMode'
 
 const SkyDomePage = lazy(() => import('../pages/prototypes/sky-dome/SkyDomePage'))
 
 function MoonWalker({ route, navigate, location }: { route: string; navigate: Navigate; location: GeolocationAccess }) {
   const isDesktop = useDesktopViewport()
+  const [preferredControlMode, setPreferredControlMode] = useState<ViewControlMode | null>(null)
   const debugEnabled = import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEBUG === 'true'
   const isDebugPage = debugEnabled && route === '/debug'
   const query = new URLSearchParams(window.location.search)
@@ -30,7 +32,7 @@ function MoonWalker({ route, navigate, location }: { route: string; navigate: Na
       page = projectionDiagnostic ? <CalibrationPage navigate={navigate} />
         : query.get('from') === 'ar' ? <CalibrationPage navigate={navigate} completionPath="/ar/legacy" />
         : <ObservationLocationGate navigate={navigate} location={location}>
-          <CalibrationPage navigate={navigate} production />
+          <CalibrationPage navigate={navigate} production onProceed={() => setPreferredControlMode('sensor')} />
         </ObservationLocationGate>
       break
     case '/ar':
@@ -41,7 +43,15 @@ function MoonWalker({ route, navigate, location }: { route: string; navigate: Na
         <ObservationCalibrationGate navigate={navigate}>
           <ObservationLoadBoundary navigate={navigate}>
             <Suspense fallback={<main role="status">3D天体観測を読み込んでいます…</main>}>
-              <SkyDomePage key="observation" navigate={navigate} location={location} production skyMode="observation" />
+              <SkyDomePage
+                key="observation"
+                navigate={navigate}
+                location={location}
+                production
+                skyMode="observation"
+                isDesktop={isDesktop}
+                onControlModeChange={setPreferredControlMode}
+              />
             </Suspense>
           </ObservationLoadBoundary>
         </ObservationCalibrationGate>
@@ -51,7 +61,16 @@ function MoonWalker({ route, navigate, location }: { route: string; navigate: Na
       page = (
         <ObservationLoadBoundary navigate={navigate}>
           <Suspense fallback={<main role="status">体験モードを読み込んでいます…</main>}>
-            <SkyDomePage key="experience" navigate={navigate} location={location} production skyMode="experience" />
+            <SkyDomePage
+              key="experience"
+              navigate={navigate}
+              location={location}
+              production
+              skyMode="experience"
+              isDesktop={isDesktop}
+              initialControlMode={preferredControlMode}
+              onControlModeChange={setPreferredControlMode}
+            />
           </Suspense>
         </ObservationLoadBoundary>
       )

@@ -1,4 +1,5 @@
 export type SkyMode = 'observation' | 'experience'
+export type ViewControlMode = 'sensor' | 'drag'
 
 export const EXPERIENCE_SAMPLE_LOCATION = {
   latitude: 35.68,

@@ -13,8 +13,11 @@ import './CalibrationPage.css'
 
 export const CALIBRATION_COMPLETE_DISPLAY_MS = 600
 
-export function CalibrationPage({ navigate, completionPath = '/ar', production = false }: {
-  navigate: Navigate; completionPath?: '/ar' | '/ar/legacy' | '/prototypes/sky-dome'; production?: boolean
+export function CalibrationPage({ navigate, completionPath = '/ar', production = false, onProceed }: {
+  navigate: Navigate
+  completionPath?: '/ar' | '/ar/legacy' | '/prototypes/sky-dome'
+  production?: boolean
+  onProceed?: (target: '/ar' | '/experience') => void
 }) {
   const { state, requestPermission, retryConnection, diagnostics } = useDeviceOrientation({ autoStart: production })
   const { saveNorthCalibration, absoluteOrientation } = useNorthCalibration()
@@ -46,6 +49,7 @@ export function CalibrationPage({ navigate, completionPath = '/ar', production =
   }, [complete, production, absoluteOrientation, navigate, isCurrentCompletion, completionPath])
 
   function proceedTo(target: '/ar' | '/experience') {
+    onProceed?.(target)
     if (!absoluteOrientation) holdOrientationDuringTransition()
     navigate(target)
   }

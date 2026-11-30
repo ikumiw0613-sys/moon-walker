@@ -1383,10 +1383,12 @@ it('lets PC users launch Experience Mode in Drag Mode from DesktopGuide with Tok
   await act(async () => vi.dynamicImportSettled())
   expect(window.location.pathname).toBe('/experience')
   expect(requestLocation).not.toHaveBeenCalled()
-  // Starts immediately in Drag Mode with discovery enabled, Tokyo sample site shown on HUD.
+  // Starts immediately in Drag Mode with discovery enabled, Tokyo sample site shown on HUD,
+  // and MUST NOT render the smartphone sensor/drag switcher on PC.
   expect(mocks.create).toHaveBeenCalledTimes(1)
   expect(mocks.setSensorSettings).not.toHaveBeenCalledWith(expect.objectContaining({ enabled: true }))
   expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), true, false)
+  expect(container.querySelector('.experience-view-control')).toBeNull()
   expect(container.querySelector('#lunar-hud')?.hasAttribute('hidden')).toBe(false)
   expect(container.textContent).toContain('EXPERIENCE MODE')
   expect(container.textContent).toContain('DRAG MODE')
@@ -1408,4 +1410,132 @@ it('lets PC users launch Experience Mode in Drag Mode from DesktopGuide with Tok
   expect(container.textContent).toContain('月を探しにいこう')
   expect(container.querySelector('.desktop-guide-experience-btn')).not.toBeNull()
   expect(getCollectionWriteMode()).toBe('observation')
+})
+
+it('shows below-horizon guidance in observation mode, preserves sensor or drag mode on transition to experience, supports direct switching, and keeps data isolated', async () => {
+  vi.useFakeTimers()
+  // 2026-01-28 08:30 JST: Moon is below the horizon in Tokyo (altitude < 0).
+  vi.setSystemTime(new Date('2026-01-27T23:30:00Z'))
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  vi.stubGlobal('isSecureContext', true)
+  vi.stubGlobal('DeviceOrientationEvent', class extends Event {})
+
+  localStorage.removeItem(COLLECTION_KEY)
+  await restoreCollection({
+    ...EMPTY_COLLECTION,
+    observations: [{
+      date: '2026-01-01',
+      observedAt: '2026-01-01T21:00:00.000+09:00',
+      fraction: 0.6,
+      phaseDegrees: 100,
+      points: OBSERVATION_POINTS,
+    }],
+  }, null)
+  const beforeRaw = localStorage.getItem(COLLECTION_KEY)!
+
+  const location = { latitude: 35.68, longitude: 139.76, accuracy: 5, timestamp: Date.now() }
+  const declination = getMagneticDeclination(location, new Date()).magneticDeclination!
+  const requestLocation = vi.fn()
+  mocks.geolocation.mockReturnValue({ state: { status: 'success', location }, requestLocation })
+  window.history.replaceState(null, '', '/calibration')
+  await showPrototype()
+
+  const sendOrientation = () => window.dispatchEvent(Object.assign(new Event('deviceorientationabsolute'), {
+    alpha: 270, beta: 90, gamma: 0, absolute: true,
+  }))
+  await act(async () => sendOrientation())
+  await act(async () => container.querySelector<HTMLButtonElement>('.mw-calibration-mode-choices button')!.click())
+  await act(async () => vi.dynamicImportSettled())
+  await act(async () => sendOrientation())
+  expect(window.location.pathname).toBe('/ar')
+
+  // Below-horizon card appears with exact copy and 2 action buttons.
+  const belowCard = container.querySelector('.observation-below-horizon')!
+  expect(belowCard).not.toBeNull()
+  expect(belowCard.textContent).toContain('現在、月は地平線の下にあります')
+  expect(belowCard.textContent).toContain('月が見える日時の星空を体験できます。')
+  const belowButtons = [...belowCard.querySelectorAll<HTMLButtonElement>('button')]
+  expect(belowButtons.map(b => b.textContent?.trim())).toEqual(['体験モードで月を探す', '現在の星空を観賞する'])
+
+  // 1) Choosing 「現在の星空を観賞する」 dismisses the card and keeps normal observation time on /ar.
+  const obsMoonBefore = mocks.setMoon.mock.lastCall![0]
+  expect(obsMoonBefore.altitude).toBeLessThan(0)
+  await act(async () => belowButtons[1].click())
+  expect(window.location.pathname).toBe('/ar')
+  expect(container.querySelector('.observation-below-horizon')).toBeNull()
+  expect(mocks.setMoon.mock.lastCall![0].altitude).toBeLessThan(0)
+
+  // 2) Re-enter /ar via mode round-trip or Settings -> Experience preserves Sensor Mode & calibration!
+  const settings = container.querySelector<HTMLDetailsElement>('.observation-panel')!
+  await act(async () => settings.querySelector('summary')!.click())
+  await act(async () => settings.querySelector<HTMLButtonElement>('.observation-mode-switch')!.click())
+  await act(async () => vi.dynamicImportSettled())
+  expect(window.location.pathname).toBe('/experience')
+  expect(requestLocation).not.toHaveBeenCalled()
+  await act(async () => sendOrientation())
+
+  // Sensor Mode & exact declination-corrected northCorrection are preserved!
+  expect(mocks.setSensorSettings).toHaveBeenLastCalledWith(expect.objectContaining({
+    enabled: true, northCorrection: -declination, absoluteCalibration: true,
+  }))
+  expect(mocks.setMoon.mock.lastCall![0].altitude).toBeGreaterThanOrEqual(15)
+
+  // Direct smartphone switcher is visible and shows Sensor active + short Japanese difference.
+  const switcher = container.querySelector('.experience-view-control')!
+  expect(switcher).not.toBeNull()
+  expect(switcher.textContent).toContain('センサー：空に向けて見渡す')
+  expect(switcher.textContent).toContain('ドラッグ：なぞって見渡す')
+  const sensorBtn = switcher.querySelector<HTMLButtonElement>('[data-control-mode="sensor"]')!
+  const dragBtn = switcher.querySelector<HTMLButtonElement>('[data-control-mode="drag"]')!
+  expect(sensorBtn.getAttribute('aria-pressed')).toBe('true')
+  expect(dragBtn.getAttribute('aria-pressed')).toBe('false')
+
+  // Changing date/time maintains Sensor Mode.
+  await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="体験日時を設定"]')!.click())
+  const slider = container.querySelector<HTMLInputElement>('#experience-time-slider')!
+  const setInput = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+  await act(async () => {
+    setInput.call(slider, '120')
+    slider.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => container.querySelector<HTMLButtonElement>('.experience-time-header button')!.click())
+  expect(mocks.setSensorSettings).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true }))
+
+  // Direct toggle to Drag Mode and back to Sensor Mode without opening Settings.
+  await act(async () => container.querySelector<HTMLButtonElement>('[data-control-mode="drag"]')!.click())
+  expect(mocks.setSensorSettings).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }))
+  expect(container.querySelector('[data-control-mode="drag"]')?.getAttribute('aria-pressed')).toBe('true')
+
+  await act(async () => container.querySelector<HTMLButtonElement>('[data-control-mode="sensor"]')!.click())
+  await act(async () => sendOrientation())
+  expect(mocks.setSensorSettings).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true }))
+
+  // 3) Return to /ar, switch to Drag Mode in Observation, then tap 「体験モードで月を探す」 -> preserves Drag Mode!
+  const returnToObs = [...container.querySelectorAll<HTMLButtonElement>('.observation-actions button')]
+    .find(b => b.textContent === '通常観測')!
+  await act(async () => returnToObs.click())
+  await act(async () => vi.dynamicImportSettled())
+  await act(async () => sendOrientation())
+  expect(window.location.pathname).toBe('/ar')
+
+  const obsSettings = container.querySelector<HTMLDetailsElement>('.observation-panel')!
+  await act(async () => obsSettings.querySelector('summary')!.click())
+  const opSelect = obsSettings.querySelectorAll('select')[0]
+  await act(async () => {
+    opSelect.value = 'drag'
+    opSelect.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await act(async () => obsSettings.querySelector('summary')!.click())
+  expect(container.querySelector('.observation-below-horizon')).not.toBeNull()
+
+  mocks.setSensorSettings.mockClear()
+  await act(async () => container.querySelector<HTMLButtonElement>('.observation-below-horizon-primary')!.click())
+  await act(async () => vi.dynamicImportSettled())
+  expect(window.location.pathname).toBe('/experience')
+  expect(mocks.setSensorSettings).not.toHaveBeenCalledWith(expect.objectContaining({ enabled: true }))
+  expect(container.querySelector('[data-control-mode="drag"]')?.getAttribute('aria-pressed')).toBe('true')
+
+  // Observation data remains byte-for-byte untouched throughout.
+  expect(localStorage.getItem(COLLECTION_KEY)).toBe(beforeRaw)
+  localStorage.removeItem(COLLECTION_KEY)
 })

@@ -5,12 +5,30 @@ import type { RawOrientationEvent } from '../../../features/device-orientation/u
 import { useScreenOrientationAngle } from '../../../features/device-orientation/useScreenOrientationAngle'
 import { useNorthCalibration } from '../../../features/north-calibration/useNorthCalibration'
 import type { createSkyDome } from './createSkyDome'
+import type { ViewControlMode } from './skyMode'
 import { DEFAULT_SENSOR_SMOOTHING } from './skySensor'
 
-export function useSkySensor(view: RefObject<ReturnType<typeof createSkyDome>>, production = false, experience = false) {
+function browserSupportsOrientation(): boolean {
+  return typeof window !== 'undefined' && window.DeviceOrientationEvent != null && window.isSecureContext
+}
+
+export function useSkySensor(
+  view: RefObject<ReturnType<typeof createSkyDome>>,
+  production = false,
+  experience = false,
+  initialControlMode: ViewControlMode | null = null,
+  isDesktop = false,
+) {
   const calibration = useNorthCalibration()
-  const correction = calibration.calibrated && !calibration.needsRecalibration ? calibration.northCorrection : null
-  const startWithSensor = production && (!experience || (correction !== null && Number.isFinite(correction)))
+  const hasCalibration = calibration.calibrated && !calibration.needsRecalibration
+    && calibration.northCorrection !== null && Number.isFinite(calibration.northCorrection)
+  const correction = hasCalibration ? calibration.northCorrection : null
+  const canUseSensor = !isDesktop && browserSupportsOrientation()
+  const startWithSensor = production && (
+    !experience
+      ? true
+      : !isDesktop && (initialControlMode !== null ? initialControlMode === 'sensor' : hasCalibration)
+  )
   const [requested, setRequested] = useState(startWithSensor)
   const [smoothingMs, setSmoothingMs] = useState(DEFAULT_SENSOR_SMOOTHING)
   const latestSample = useRef<RawOrientationEvent | null>(null)
@@ -20,12 +38,12 @@ export function useSkySensor(view: RefObject<ReturnType<typeof createSkyDome>>, 
   }, [production, view])
   const { state, requestPermission, retryConnection, stop } = useDeviceOrientation({
     autoStart: startWithSensor,
-    requireAbsolute: calibration.absoluteOrientation,
-    requireRelative: production && !calibration.absoluteOrientation,
+    requireAbsolute: hasCalibration && calibration.absoluteOrientation,
+    requireRelative: production && hasCalibration && !calibration.absoluteOrientation,
     onSample,
   })
   const enabled = requested && (production
-    ? state.status === 'active' && correction !== null && Number.isFinite(correction)
+    ? state.status === 'active' && (experience || hasCalibration)
     : !['unsupported', 'denied', 'error'].includes(state.status))
   const screenAngle = useScreenOrientationAngle({ legacyFallback: true, enabled }) ?? 0
 
@@ -38,16 +56,19 @@ export function useSkySensor(view: RefObject<ReturnType<typeof createSkyDome>>, 
     if (production && enabled) view.current?.setSensorSample(latestSample.current)
   }, [view, production, enabled, screenAngle, smoothingMs, correction, calibration.absoluteOrientation])
 
+  const start = useCallback(() => {
+    setRequested(true)
+    void requestPermission()
+  }, [requestPermission])
+
+  const drag = useCallback(() => {
+    setRequested(false)
+    latestSample.current = null
+    stop()
+  }, [stop])
+
   return {
-    enabled, requested, smoothingMs, setSmoothingMs, correction, calibration, status: state.status, message: state.message, retryConnection,
-    start() {
-      setRequested(true)
-      void requestPermission()
-    },
-    drag() {
-      setRequested(false)
-      latestSample.current = null
-      stop()
-    },
+    enabled, requested, canUseSensor, smoothingMs, setSmoothingMs, correction, calibration,
+    status: state.status, message: state.message, retryConnection, start, drag,
   }
 }

@@ -4,6 +4,7 @@ import { AppLink } from '../../../app/navigation/AppNavigation'
 import type { Navigate } from '../../../app/navigation/AppNavigation'
 import type { GeolocationAccess } from '../../../features/geolocation/types'
 import { isObservationLocation } from '../../../features/geolocation/geolocation'
+import { holdOrientationDuringTransition } from '../../../features/device-orientation/orientationTransitionBridge'
 import { createSkyDome, INITIAL_FOV, INITIAL_PITCH, MAX_FOV, MIN_FOV, MIN_MOON_FOV } from './createSkyDome'
 import type { SkyDomeReadout } from './createSkyDome'
 import { DEFAULT_LANDSCAPE } from './skyLandscape'
@@ -34,7 +35,7 @@ import { ExperienceTimeControls } from './ExperienceTimeControls'
 import { formatExperienceDateTime } from './experienceTime'
 import { findRecommendedExperienceDate } from './experienceRecommendations'
 import { EXPERIENCE_SAMPLE_LOCATION } from './skyMode'
-import type { SkyMode } from './skyMode'
+import type { SkyMode, ViewControlMode } from './skyMode'
 import { discoveryReasons, INITIAL_MOON_DISCOVERY, moonDiscoveryProgress } from './moonDiscovery'
 import type { DiscoveryPhase, MoonDiscovery } from './moonDiscovery'
 import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS, INITIAL_MOON_PRESENTATION,
@@ -112,8 +113,22 @@ function productionMoonSizing(moonScale: number): Pick<MoonAppearance, 'size' | 
     : { size: 'actual', magnification: DEFAULT_MOON_APPEARANCE.magnification }
 }
 
-export default function SkyDomePage({ navigate, location, production = false, skyMode = 'observation' }: {
-  navigate: Navigate; location: GeolocationAccess; production?: boolean; skyMode?: SkyMode
+export default function SkyDomePage({
+  navigate,
+  location,
+  production = false,
+  skyMode = 'observation',
+  isDesktop = false,
+  initialControlMode = null,
+  onControlModeChange,
+}: {
+  navigate: Navigate
+  location: GeolocationAccess
+  production?: boolean
+  skyMode?: SkyMode
+  isDesktop?: boolean
+  initialControlMode?: ViewControlMode | null
+  onControlModeChange?: (mode: ViewControlMode) => void
 }) {
   const experience = production && skyMode === 'experience'
   const effectiveSkyMode: SkyMode = experience ? 'experience' : 'observation'
@@ -179,6 +194,8 @@ export default function SkyDomePage({ navigate, location, production = false, sk
   }))
   const [experienceLandscapeId, setExperienceLandscapeId] = useState<LandscapeId>(DEFAULT_LANDSCAPE_ID)
   const [timePanelOpen, setTimePanelOpen] = useState(false)
+  const [belowHorizonDismissed, setBelowHorizonDismissed] = useState(false)
+  const [sensorFallbackDismissed, setSensorFallbackDismissed] = useState(false)
   const [experienceReferenceTime] = useState(() => new Date())
   const validRealLocation = location.state.status === 'success' && isObservationLocation(location.state.location)
     ? location.state.location : null
@@ -241,7 +258,7 @@ export default function SkyDomePage({ navigate, location, production = false, sk
     preset.style.magnitude === magnitude && Object.entries(preset.appearance)
       .every(([key, value]) => starAppearance[key as keyof StarAppearance] === value))?.[0] ?? ''
   const enhancedAppearance = distribution < DEFAULT_STAR_APPEARANCE.distribution || minimumSize > 0
-  const sensor = useSkySensor(view, production, experience)
+  const sensor = useSkySensor(view, production, experience, initialControlMode, isDesktop)
   const { mode, manualSite, location: observerLocation } = observationState
   // The live celestial clock changes every ten seconds. Only the selected site
   // (or an explicit manual/experience date) identifies a new observation.
@@ -250,8 +267,11 @@ export default function SkyDomePage({ navigate, location, production = false, sk
     : mode === 'manual'
       ? [mode, manualSite.latitude, manualSite.longitude, manualSite.utc]
       : [mode, observerLocation?.latitude, observerLocation?.longitude, observerLocation?.altitude ?? 0])
+  const sensorBlocked = ['unsupported', 'denied', 'unavailable', 'error'].includes(sensor.status)
+  const experienceSensorFallback = experience && sensor.requested && sensorBlocked
+  const effectiveSensorRequested = sensor.requested && !experienceSensorFallback
   const automatic = preview === 'auto'
-  const discoveryEnabled = automatic && (!production || sensor.enabled || !sensor.requested)
+  const discoveryEnabled = automatic && (!production || sensor.enabled || !effectiveSensorRequested)
   const captureScope = !experience && mode === 'live' && sensor.enabled && discoveryEnabled && !error && moonAppearance.visible
     && !moonAppearance.debug && moonObservation && moonObservation.altitude >= 0
     ? JSON.stringify([discoveryContext, sensor.correction, sensor.calibration.absoluteOrientation]) : null
@@ -456,8 +476,7 @@ export default function SkyDomePage({ navigate, location, production = false, sk
   }, [animating, viewing, viewingMagnification])
 
   const showsPanorama = comparison !== 'B' && panorama.visible
-  const waitingForSensor = production && sensor.requested && !sensor.enabled
-  const sensorBlocked = ['unsupported', 'denied', 'unavailable', 'error'].includes(sensor.status)
+  const waitingForSensor = production && effectiveSensorRequested && !sensor.enabled
   const hudAvailable = !error && !waitingForSensor
   const hudEnabled = hudVisible && hudAvailable
   const showHud = viewing ? presentation.showHud && hudAvailable : hudEnabled
@@ -468,6 +487,35 @@ export default function SkyDomePage({ navigate, location, production = false, sk
         : animating || hudPhase === 'FOUND' ? '月を発見'
           : moonObservation && moonObservation.altitude < 0 ? '月は地平線の下'
             : hudPhase === 'ACQUIRING' ? '捕捉中' : '探索中'
+  const showBelowHorizonGuide = production && !experience && !error && !waitingForSensor && !viewing
+    && !belowHorizonDismissed && moonObservation !== null && moonObservation.altitude < 0
+  const showViewControlBar = experience && sensor.canUseSensor && !error && !timePanelOpen && !viewing
+  const sensorFallbackReason = experienceSensorFallback && !sensorFallbackDismissed
+    ? (sensor.status === 'denied'
+      ? '向きセンサーの利用が許可されなかったため、ドラッグ操作で続けます。'
+      : sensor.status === 'unsupported'
+        ? 'この端末では向きセンサーを使えないため、ドラッグ操作で表示しています。'
+        : sensor.status === 'unavailable'
+          ? '向きセンサーの値を取得できなかったため、ドラッグ操作に切り替えました。'
+          : '向きセンサーを開始できなかったため、ドラッグ操作に切り替えました。')
+    : ''
+
+  function switchMode(target: SkyMode) {
+    const currentControl: ViewControlMode = effectiveSensorRequested ? 'sensor' : 'drag'
+    onControlModeChange?.(currentControl)
+    if (currentControl === 'sensor' && !sensor.calibration.absoluteOrientation) {
+      holdOrientationDuringTransition()
+    }
+    navigate(target === 'experience' ? '/experience' : '/ar')
+  }
+
+  function selectViewControl(mode: ViewControlMode) {
+    setSensorFallbackDismissed(false)
+    if (mode === 'sensor') sensor.start()
+    else sensor.drag()
+    onControlModeChange?.(mode)
+  }
+
   useEffect(() => {
     view.current?.setHudGuidance(showHud && !viewing && hudPhase === 'SEARCHING')
     view.current?.setHudVisible?.(showHud)
@@ -611,6 +659,7 @@ export default function SkyDomePage({ navigate, location, production = false, sk
   return (
     <main className={production ? 'sky-dome-page observation-page' : 'sky-dome-page'}
       data-sky-mode={effectiveSkyMode}
+      data-control-bar={showViewControlBar}
       data-presentation={presentation.phase}
       aria-label={experience ? '体験モード 3D星空' : production ? '3D天体観測' : undefined}>
       <div ref={surface} className="sky-dome-surface" aria-hidden="true" />
@@ -676,6 +725,32 @@ export default function SkyDomePage({ navigate, location, production = false, sk
               <button type="button" onClick={() => setConstellationsFailed(false)}>閉じる</button>
             </section>
           )}
+          {showBelowHorizonGuide && (
+            <section className="observation-below-horizon" role="status" aria-label="月が地平線下にある場合の案内">
+              <p className="observation-below-horizon-title">現在、月は地平線の下にあります</p>
+              <p className="observation-below-horizon-desc">月が見える日時の星空を体験できます。</p>
+              <div className="observation-below-horizon-actions">
+                <button type="button" className="observation-below-horizon-primary" onClick={() => switchMode('experience')}>
+                  体験モードで月を探す
+                </button>
+                <button type="button" onClick={() => setBelowHorizonDismissed(true)}>
+                  現在の星空を観賞する
+                </button>
+              </div>
+            </section>
+          )}
+          {experience && sensorFallbackReason && !waitingForSensor && (
+            <section className="sky-dome-sensor-status experience-sensor-fallback" role="status" aria-label="視点操作の案内">
+              <p>{sensorFallbackReason}</p>
+              {sensor.canUseSensor && (
+                <button type="button" onClick={() => selectViewControl('sensor')}>もう一度試す</button>
+              )}
+              <button type="button" onClick={() => {
+                setSensorFallbackDismissed(true)
+                sensor.drag()
+              }}>閉じる</button>
+            </section>
+          )}
           {experience && (!showHud || viewing) && (
             <div className="experience-mode-banner" role="status">
               <strong>EXPERIENCE MODE · 体験モード</strong>
@@ -723,6 +798,36 @@ export default function SkyDomePage({ navigate, location, production = false, sk
               )}
             </section>
           )}
+          {showViewControlBar && (
+            <section className="experience-view-control" aria-label="視点操作モード">
+              <div className="experience-view-control-buttons" role="group" aria-label="視点操作の切り替え">
+                <button
+                  type="button"
+                  data-control-mode="sensor"
+                  aria-pressed={effectiveSensorRequested}
+                  onClick={() => selectViewControl('sensor')}
+                >
+                  センサー
+                </button>
+                <button
+                  type="button"
+                  data-control-mode="drag"
+                  aria-pressed={!effectiveSensorRequested}
+                  onClick={() => selectViewControl('drag')}
+                >
+                  ドラッグ
+                </button>
+              </div>
+              <p className="experience-view-control-desc">
+                <strong data-active-mode={effectiveSensorRequested ? 'sensor' : 'drag'}>
+                  {effectiveSensorRequested
+                    ? (sensor.enabled ? 'センサー：空に向けて見渡す' : 'センサー：向きを取得中…')
+                    : 'ドラッグ：なぞって見渡す'}
+                </strong>
+                <span>{effectiveSensorRequested ? 'ドラッグ：なぞって見渡す' : 'センサー：空に向けて見渡す'}</span>
+              </p>
+            </section>
+          )}
           <div className={production ? 'sky-dome-hud-actions observation-actions' : 'sky-dome-hud-actions'}>
             {production && !experience && <AppLink to="/" navigate={navigate} className="sky-dome-home">ホーム</AppLink>}
             {!production && <button type="button" aria-label="観測HUD" aria-controls="lunar-hud" aria-pressed={showHud}
@@ -738,17 +843,22 @@ export default function SkyDomePage({ navigate, location, production = false, sk
               onClick={() => openCollection('landscapes')}>風景</button>}
             <button type="button" aria-label="星座コレクション" aria-haspopup="dialog"
               onClick={() => openCollection('constellations')}>星座</button>
-            {experience && <button type="button" onClick={() => navigate('/ar')}>通常観測</button>}
+            {experience && <button type="button" onClick={() => switchMode('observation')}>通常観測</button>}
           </div>
           {production ? <details className="sky-dome-controls observation-panel" ref={settingsPanel}
             onToggle={event => { if (event.currentTarget.open) setTimePanelOpen(false) }}>
             <summary><span className="observation-panel-open">設定</span><span className="observation-panel-close">閉じる</span></summary>
-            <ObservationSettings navigate={navigate} sensor={sensor} preset={selectedPreset} selectPreset={selectSkyPreset}
+            <ObservationSettings navigate={navigate} sensor={{
+              ...sensor,
+              requested: effectiveSensorRequested,
+              start: () => selectViewControl('sensor'),
+              drag: () => selectViewControl('drag'),
+            }} preset={selectedPreset} selectPreset={selectSkyPreset}
               clouds={landscape.clouds} setClouds={clouds => setLandscape(current => ({ ...current, clouds }))}
               hud={viewing ? presentation.showHud : hudVisible} toggleHud={toggleHud}
               effects={presentation.enabled} setEffects={enabled => dispatchPresentation({ type: 'enable', enabled })}
               skyMode={effectiveSkyMode}
-              onSwitchMode={() => navigate(experience ? '/ar' : '/experience')}
+              onSwitchMode={() => switchMode(experience ? 'observation' : 'experience')}
               onOpenRecords={experience ? undefined : () => openCollection('records')}
               credits={skyDescription} />
           </details> : <details className="sky-dome-controls" ref={settingsPanel}>
