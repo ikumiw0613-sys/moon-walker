@@ -1,0 +1,65 @@
+{
+  "initialRequestsBeforeArtEnable": [],
+  "artLoadedRequests": [
+    "/sky-dome/constellations/leo.webp",
+    "/sky-dome/constellations/ursa-major.webp",
+    "/sky-dome/constellations/virgo.webp",
+    "/sky-dome/constellations/lyra.webp",
+    "/sky-dome/constellations/scorpius.webp",
+    "/sky-dome/constellations/cygnus.webp",
+    "/sky-dome/constellations/cassiopeia.webp",
+    "/sky-dome/constellations/pegasus.webp",
+    "/sky-dome/constellations/andromeda.webp",
+    "/sky-dome/constellations/orion.webp",
+    "/sky-dome/constellations/taurus.webp",
+    "/sky-dome/constellations/gemini.webp"
+  ],
+  "performance": {
+    "threeArtViewing": {
+      "frames": 40,
+      "medianMs": 85,
+      "p95Ms": 114.6,
+      "drawCalls": [
+        12
+      ],
+      "idleDraws": 0
+    },
+    "all12Viewing": {
+      "frames": 40,
+      "medianMs": 115.2,
+      "p95Ms": 132.8,
+      "drawCalls": [
+        17
+      ],
+      "idleDraws": 0
+    },
+    "all12Search": {
+      "frames": 40,
+      "medianMs": 103.7,
+      "p95Ms": 148,
+      "drawCalls": [
+        17
+      ],
+      "idleDraws": 0
+    },
+    "mobileAll12Search": {
+      "frames": 30,
+      "medianMs": 133.7,
+      "p95Ms": 190.5,
+      "drawCalls": [
+        14
+      ],
+      "idleDraws": 0
+    },
+    "mobileAll12Viewing": {
+      "frames": 30,
+      "medianMs": 125.8,
+      "p95Ms": 179.7,
+      "drawCalls": [
+        14
+      ],
+      "idleDraws": 0
+    }
+  },
+  "browserExceptions": []
+}

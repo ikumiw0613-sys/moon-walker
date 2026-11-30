@@ -1,0 +1,137 @@
+{
+  "artLoadedRequests": [
+    "/sky-dome/constellations/orion.webp",
+    "/sky-dome/constellations/cassiopeia.webp",
+    "/sky-dome/constellations/leo.webp"
+  ],
+  "initialRequestsBeforeArtEnable": [],
+  "performance": {
+    "off": {
+      "frames": 44,
+      "medianMs": 84.8,
+      "p95Ms": 126.1,
+      "drawCalls": [
+        7
+      ],
+      "triangleCalls": [
+        5
+      ],
+      "lineCalls": [
+        0
+      ],
+      "pointCalls": [
+        2
+      ],
+      "idleDraws": 0
+    },
+    "linesOnlyViewing": {
+      "frames": 44,
+      "medianMs": 82,
+      "p95Ms": 104.2,
+      "drawCalls": [
+        9
+      ],
+      "triangleCalls": [
+        5
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    },
+    "artSearch": {
+      "frames": 44,
+      "medianMs": 93,
+      "p95Ms": 146.2,
+      "drawCalls": [
+        10
+      ],
+      "triangleCalls": [
+        6
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    },
+    "artViewing": {
+      "frames": 44,
+      "medianMs": 87.1,
+      "p95Ms": 129.6,
+      "drawCalls": [
+        10
+      ],
+      "triangleCalls": [
+        6
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    },
+    "multipleViewing": {
+      "frames": 44,
+      "medianMs": 95.8,
+      "p95Ms": 132.1,
+      "drawCalls": [
+        12
+      ],
+      "triangleCalls": [
+        8
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    },
+    "mobileSearch": {
+      "frames": 34,
+      "medianMs": 121.8,
+      "p95Ms": 204.5,
+      "drawCalls": [
+        12
+      ],
+      "triangleCalls": [
+        8
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    },
+    "mobileViewing": {
+      "frames": 34,
+      "medianMs": 119.8,
+      "p95Ms": 158.1,
+      "drawCalls": [
+        12
+      ],
+      "triangleCalls": [
+        8
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    }
+  },
+  "browserExceptions": []
+}

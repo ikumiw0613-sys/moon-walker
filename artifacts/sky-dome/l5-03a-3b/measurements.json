@@ -1,0 +1,119 @@
+{
+  "artLoadedRequests": [
+    "/sky-dome/constellations/orion.webp",
+    "/sky-dome/constellations/cassiopeia.webp",
+    "/sky-dome/constellations/leo.webp"
+  ],
+  "initialRequestsBeforeArtEnable": [],
+  "performance": {
+    "linesOnlyViewing": {
+      "frames": 44,
+      "medianMs": 81.6,
+      "p95Ms": 104.2,
+      "drawCalls": [
+        9
+      ],
+      "triangleCalls": [
+        5
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    },
+    "artSearch": {
+      "frames": 44,
+      "medianMs": 85.9,
+      "p95Ms": 126.6,
+      "drawCalls": [
+        10
+      ],
+      "triangleCalls": [
+        6
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    },
+    "artViewing": {
+      "frames": 44,
+      "medianMs": 84.5,
+      "p95Ms": 113.5,
+      "drawCalls": [
+        10
+      ],
+      "triangleCalls": [
+        6
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    },
+    "multipleViewing": {
+      "frames": 44,
+      "medianMs": 91.1,
+      "p95Ms": 109.6,
+      "drawCalls": [
+        12
+      ],
+      "triangleCalls": [
+        8
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    },
+    "mobileSearch": {
+      "frames": 34,
+      "medianMs": 114.1,
+      "p95Ms": 202.3,
+      "drawCalls": [
+        12
+      ],
+      "triangleCalls": [
+        8
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    },
+    "mobileViewing": {
+      "frames": 34,
+      "medianMs": 111.7,
+      "p95Ms": 175.1,
+      "drawCalls": [
+        12
+      ],
+      "triangleCalls": [
+        8
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    }
+  },
+  "browserExceptions": []
+}

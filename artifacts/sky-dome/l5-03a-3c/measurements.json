@@ -1,0 +1,50 @@
+{
+  "performance": {
+    "orionSearch": {
+      "frames": 40,
+      "medianMs": 96.7,
+      "p95Ms": 132.7,
+      "drawCalls": [
+        10
+      ],
+      "idleDraws": 0
+    },
+    "orionViewing": {
+      "frames": 40,
+      "medianMs": 103.1,
+      "p95Ms": 118.5,
+      "drawCalls": [
+        10
+      ],
+      "idleDraws": 0
+    },
+    "multipleViewing": {
+      "frames": 40,
+      "medianMs": 93,
+      "p95Ms": 119.5,
+      "drawCalls": [
+        12
+      ],
+      "idleDraws": 0
+    },
+    "mobileSearch": {
+      "frames": 30,
+      "medianMs": 115.4,
+      "p95Ms": 172.7,
+      "drawCalls": [
+        12
+      ],
+      "idleDraws": 0
+    },
+    "mobileViewing": {
+      "frames": 30,
+      "medianMs": 117.1,
+      "p95Ms": 171.2,
+      "drawCalls": [
+        12
+      ],
+      "idleDraws": 0
+    }
+  },
+  "browserExceptions": []
+}

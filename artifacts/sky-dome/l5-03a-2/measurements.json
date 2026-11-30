@@ -1,0 +1,97 @@
+{
+  "mode": "after",
+  "scenes": {},
+  "performance": {
+    "off": {
+      "frames": 45,
+      "medianMs": 83.2,
+      "p95Ms": 124.1,
+      "drawCalls": [
+        7
+      ],
+      "lineCalls": [
+        0
+      ],
+      "pointCalls": [
+        2
+      ],
+      "idleDraws": 0
+    },
+    "linesOnly": {
+      "frames": 45,
+      "medianMs": 86.5,
+      "p95Ms": 114.5,
+      "drawCalls": [
+        8
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        2
+      ],
+      "idleDraws": 0
+    },
+    "afterSearch": {
+      "frames": 45,
+      "medianMs": 85.7,
+      "p95Ms": 112.1,
+      "drawCalls": [
+        9
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    },
+    "afterViewing": {
+      "frames": 45,
+      "medianMs": 80.5,
+      "p95Ms": 116,
+      "drawCalls": [
+        9
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    },
+    "multiple": {
+      "frames": 45,
+      "medianMs": 83,
+      "p95Ms": 102,
+      "drawCalls": [
+        9
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    },
+    "mobileSearch": {
+      "frames": 35,
+      "medianMs": 97.6,
+      "p95Ms": 146.5,
+      "drawCalls": [
+        9
+      ],
+      "lineCalls": [
+        1
+      ],
+      "pointCalls": [
+        3
+      ],
+      "idleDraws": 0
+    }
+  },
+  "browserExceptions": []
+}
