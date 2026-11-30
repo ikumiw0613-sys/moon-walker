@@ -16,10 +16,10 @@
   display: inline-grid;
   place-items: center;
   min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid #607b96;
-  border-radius: 4px;
-  background: #152539;
+  padding: 0 12px;
+  border: 1px solid #5c7b9b;
+  border-radius: 6px;
+  background: #102036;
   color: #eff7ff;
   font: inherit;
   font-size: 12px;
@@ -27,10 +27,10 @@
 }
 
 .lunar-registration button:not(:disabled),
-.lunar-restore button:first-child { border-color: #7fd2c2; }
+.lunar-restore button:first-child { border-color: #7fd2c2; background: #13303d; }
 .lunar-registration button:disabled,
 .lunar-collection button:disabled,
-.lunar-file:has(input:disabled) { opacity: .62; cursor: default; }
+.lunar-file:has(input:disabled) { opacity: .55; cursor: default; }
 .lunar-alert { color: #ffd2b3; }
 .lunar-error-collection { justify-self: start; align-self: end; }
 
@@ -40,31 +40,32 @@
   max-width: none;
   max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 16px));
   margin: auto;
-  padding: clamp(10px, 3vw, 18px);
+  padding: clamp(12px, 3vw, 18px);
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid #587792;
-  border-radius: 9px;
-  background: linear-gradient(155deg, #15243a, #090f1d 65%);
-  box-shadow: 0 12px 60px #03070ebf;
+  border: 1px solid #6fa7d478;
+  border-radius: 10px;
+  background: linear-gradient(155deg, #101e34, #080f1e 68%);
+  box-shadow: 0 14px 64px #02060ee0;
   color: #ecf4ff;
   font-size: 13px;
 }
 
-.lunar-collection::backdrop { background: #040813bd; }
+.lunar-collection::backdrop { background: #040813cc; backdrop-filter: blur(3px); }
 .lunar-collection-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
 
 .lunar-collection h2, .lunar-collection h3 { margin: 0; }
 .lunar-collection h2 {
   color: #bdece6;
-  font: 600 clamp(14px, 4.5vw, 22px) ui-monospace, Menlo, Consolas, monospace;
+  font: 600 clamp(14px, 4.4vw, 20px) ui-monospace, Menlo, Consolas, monospace;
   letter-spacing: .08em;
 }
+.lunar-collection h2[tabindex="-1"]:focus { outline: none; }
 
 .lunar-collection-fallback {
   padding: 10px 0 4px;

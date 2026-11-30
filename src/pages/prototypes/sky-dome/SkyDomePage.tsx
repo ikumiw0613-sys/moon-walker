@@ -710,7 +710,7 @@ export default function SkyDomePage({ navigate, location, production = false, sk
               {production && !showHud && <p className="observation-viewing-status" role="status">
                 {observationStatus}{!sensor.requested && ' · ドラッグ'}
               </p>}
-              {!production && viewingScale}
+              {viewingScale}
               {experience ? (
                 <p className="experience-viewing-notice" role="status">
                   通常の観測モードでは、月を観測してLunar Pointsを獲得できます。
@@ -747,9 +747,9 @@ export default function SkyDomePage({ navigate, location, production = false, sk
               clouds={landscape.clouds} setClouds={clouds => setLandscape(current => ({ ...current, clouds }))}
               hud={viewing ? presentation.showHud : hudVisible} toggleHud={toggleHud}
               effects={presentation.enabled} setEffects={enabled => dispatchPresentation({ type: 'enable', enabled })}
-              magnification={viewing && <div className="sky-dome-viewing-controls">{viewingScale}</div>}
               skyMode={effectiveSkyMode}
               onSwitchMode={() => navigate(experience ? '/ar' : '/experience')}
+              onOpenRecords={experience ? undefined : () => openCollection('records')}
               credits={skyDescription} />
           </details> : <details className="sky-dome-controls" ref={settingsPanel}>
             <summary>視点・描画設定</summary>

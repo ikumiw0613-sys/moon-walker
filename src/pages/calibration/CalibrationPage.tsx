@@ -52,10 +52,11 @@ export function CalibrationPage({ navigate, completionPath = '/ar', production =
 
   return <main className={`mw-screen mw-calibration${complete ? ' is-complete' : ''}`}>
     <section className="mw-calibration-content" aria-labelledby="calibration-title">
+      {production && <p className="mw-calibration-eyebrow">{complete ? 'READY · 準備完了' : 'MOON WALKER · 方位の準備'}</p>}
       <p className="mw-calibration-current-time">現在時刻<br /><time dateTime={currentTime.toISOString()}>{currentTime.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZoneName: 'short' })}</time></p>
       <div className="mw-calibration-visual">
         <img className="mw-calibration-guide" src="/calibration-guide.png" alt="スマホをまっすぐ前に向けるイメージ" />
-        <p className="mw-calibration-image-caption">スマホをまっすぐ前に向けてください</p>
+        <p className="mw-calibration-image-caption">{production && complete ? '準備完了 · モードを選んでください' : 'スマホをまっすぐ前に向けてください'}</p>
       </div>
       <h1 id="calibration-title" className="mw-sr-only">向きセンサー</h1>
       <div className="mw-ar-controls mw-calibration-sensor">

@@ -28,6 +28,7 @@ export function HomePage({ navigate, state, requestLocation }: { navigate: Navig
   return (
     <main className="mw-screen mw-home">
       <section className="mw-home-content mw-waiting-content" aria-labelledby="app-title">
+        <p className="mw-home-brand">MOON WALKER</p>
         {mode === 'fixed' && <p>テスト日時で表示中（2026年10月11日 10:00 日本時間）</p>}
         <h1 id="app-title">スマホで月を探すWebアプリ</h1>
         <p className="mw-description">現在地・時刻・スマートフォンの向きから、今いる場所で月がどの方向にあるかを案内するWebアプリです。スマートフォンから、今いる場所で月を探せます。</p>
@@ -43,7 +44,10 @@ export function HomePage({ navigate, state, requestLocation }: { navigate: Navig
         {state.status === 'error' && <p className="mw-location-error-help" role="alert">位置情報を取得できませんでした。ブラウザの設定で位置情報を許可して、もう一度お試しください。</p>}
         <LocationRefreshControl state={state} requestLocation={requestLocation} showSuccessMessage={false} showAccuracy={false} showTimestamp={false} />
         <AppLink to="/moon-info" navigate={navigate} className="mw-primary mw-waiting-link">月の情報を見る</AppLink>
-        {!moon?.isAboveHorizon && <AppLink to="/experience" navigate={navigate} className="mw-secondary mw-waiting-experience-link">体験モードで星空を見る</AppLink>}
+        {!moon?.isAboveHorizon && <>
+          <AppLink to="/experience" navigate={navigate} className="mw-secondary mw-waiting-experience-link">体験モードで星空を見る</AppLink>
+          <p className="mw-waiting-experience-note">好きな日時で星空・12星座・風景を試せます（観測記録・LP対象外）</p>
+        </>}
         {!moon?.isAboveHorizon && state.status === 'success' && <>
           <button
             type="button"

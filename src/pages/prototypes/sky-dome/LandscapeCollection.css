@@ -1,36 +1,105 @@
 .lunar-landscape-link { width: 100%; margin-bottom: 10px; }
-.lunar-collection .landscape-note { margin-bottom: 10px; color: #bfcee1; line-height: 1.55; }
+.landscape-experience-banner {
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border: 1px solid #6fa7d4;
+  border-radius: 6px;
+  background: #102138;
+  color: #dceeff;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.landscape-experience-banner strong {
+  display: block;
+  color: #9ad8ff;
+  font: 600 11px ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: .08em;
+}
+.lunar-collection .landscape-experience-banner p { margin: 4px 0 0; }
+.lunar-collection .landscape-note { margin: 4px 0 8px; color: #a9c0d9; font-size: 11px; line-height: 1.5; }
 .landscape-cards { display: grid; gap: 10px; }
 .landscape-card {
   overflow: hidden;
-  border: 1px solid #425875;
-  border-radius: 6px;
-  background: #101a2c;
+  border: 1px solid #3c5878;
+  border-radius: 7px;
+  background: #0d182b;
+}
+.landscape-card[data-unlocked="true"] { border-color: #6398c4; }
+.landscape-card[data-selected="true"] { border-color: #8fd2ff; box-shadow: 0 0 18px #6bb8f01f; }
+.landscape-card-hero {
+  position: relative;
+  border-bottom: 1px solid #2f4663;
+  background: #060d1b;
 }
 .landscape-preview {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 640 / 216;
-  border-bottom: 1px solid #425875;
   background: #0c1524;
   object-fit: cover;
 }
-.landscape-card-body { padding: 8px 10px 10px; }
-.landscape-card-title, .landscape-card-action {
+.landscape-card-badges {
+  position: absolute;
+  inset: 8px 8px auto 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  pointer-events: none;
+}
+.landscape-card-body { padding: 9px 10px 10px; }
+.landscape-card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.landscape-card-title h3 { font-size: 15px; color: #f0f7ff; }
+.landscape-price {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border: 1px solid #4f7399;
+  border-radius: 4px;
+  background: #12233b;
+  color: #d7efff;
+  font: 600 12px ui-monospace, Menlo, Consolas, monospace;
+}
+.lunar-collection .landscape-desc { margin: 5px 0 0; color: #b9cee4; font-size: 12px; line-height: 1.5; }
+.landscape-card-action {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 5px 8px;
+  gap: 6px 8px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid #263a54;
 }
+.landscape-status-hint { color: #c2d9f0; font-size: 12px; }
+.landscape-ready { color: #b7e6ff; font-size: 12px; }
 .landscape-state {
-  padding: 2px 6px;
-  border: 1px solid #54647c;
-  border-radius: 3px;
-  color: #c0cde0;
+  padding: 2px 7px;
+  border: 1px solid #516d8d;
+  border-radius: 4px;
+  background: #081223dc;
+  color: #c7dbf0;
   font-size: 11px;
+  line-height: 1.4;
 }
-.landscape-state[data-selected="true"] { border-color: #7fd2c2; color: #adf1df; }
-.lunar-collection .landscape-needed { margin-bottom: 0; color: #ffd2b3; }
+.landscape-state[data-state="unlocked"] { border-color: #7cc4f5; color: #d8f1ff; }
+.landscape-state[data-state="trial"] { border-color: #9ad8ff; background: #10243fe6; color: #e4f4ff; }
+.landscape-state[data-state="active"] { border-color: #7fd2c2; color: #adf1df; }
+.lunar-collection .landscape-unlock-btn {
+  border-color: #8fd2ff;
+  background: #173352;
+  color: #f2f9ff;
+}
+.lunar-collection .landscape-select-btn[aria-pressed="true"] {
+  border-color: #7fd2c2;
+  background: #143241;
+  color: #d6fff4;
+  opacity: .9;
+}
+.lunar-collection .landscape-needed { margin: 0; color: #ffd2b3; font-size: 12px; }
 .lunar-collection .landscape-status { color: #adf1df; }

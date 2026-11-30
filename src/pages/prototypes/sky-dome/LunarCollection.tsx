@@ -277,7 +277,13 @@ export function LunarCollectionDialog({
     ) : <>
       <dl className="lunar-totals">
         <div><dt>累計観測日数</dt><dd>{snapshot.collection ? observations.length : '—'} <span>日</span></dd></div>
-        <div><dt>累計獲得ポイント</dt><dd>{total} <span>LP</span></dd></div>
+        <div>
+          <dt>累計獲得ポイント</dt>
+          <dd>
+            {total} <span>LP</span>
+            {snapshot.collection && <small className="lunar-totals-sub">保有 {availablePoints(snapshot.collection)} LP</small>}
+          </dd>
+        </div>
       </dl>
       <section aria-label="月間カレンダー">
         <div className="lunar-month">

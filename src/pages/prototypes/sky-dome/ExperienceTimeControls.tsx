@@ -104,6 +104,7 @@ export function ExperienceTimeControls({
         <button type="button" onClick={onResetRecommended}>おすすめの星空に戻す</button>
         <button type="button" onClick={onResetNow}>現在日時に戻す</button>
       </div>
+      <p className="experience-time-note">※ 体験モードの操作は通常観測データやLPに影響しません。</p>
     </section>
   )
 }

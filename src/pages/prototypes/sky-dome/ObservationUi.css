@@ -3,52 +3,122 @@
 .observation-page .sky-dome-dock .sky-dome-home,
 .observation-page .observation-actions button,
 .observation-page .observation-panel > summary {
-  padding-inline: 6px;
+  padding-inline: 7px;
+  border: 1px solid #7398ba5e;
+  border-radius: 6px;
+  background: #081122de;
+  backdrop-filter: blur(6px);
+  color: #edf4fa;
   font: 12px system-ui, sans-serif;
+  letter-spacing: .02em;
   white-space: nowrap;
+}
+.observation-page .observation-actions button[aria-controls="experience-time-panel"],
+.observation-page #sky-dome-return-search {
+  border-color: #82bce899;
+  background: #122640e8;
+  color: #f0f8ff;
+}
+.observation-page .observation-actions button[aria-pressed="true"],
+.observation-page .observation-panel[open] > summary {
+  border-color: #9bd6ff;
+  background: #18304df0;
 }
 .observation-page .observation-actions { gap: 4px; }
 .observation-page .observation-panel > summary { min-width: 44px; text-align: center; }
 .observation-panel:not([open]) .observation-panel-close,
 .observation-panel[open] .observation-panel-open { display: none; }
-.observation-page .sky-dome-viewing-controls .lunar-registration { border-top: 0; }
+
+/* Immersion-first slim HUD framing for production observation & experience modes */
+.observation-page .lunar-hud-heading { padding-bottom: 6px; }
+.observation-page .lunar-hud h1 { font-size: clamp(16px, 4.4vw, 23px); }
+.observation-page .lunar-hud-status { padding-top: 5px; min-height: 20px; opacity: .88; }
+.observation-page .lunar-hud-compass { margin-top: 6px; }
+.observation-page .lunar-hud-side { opacity: .34; }
 .observation-page .lunar-hud-telemetry {
-  bottom: calc(var(--sky-bottom) + 70px);
+  bottom: calc(var(--sky-bottom) + 66px);
+  border-block-color: #b4cfe333;
+  background: linear-gradient(90deg, #070e1cb0, #12213688, #070e1cb0);
 }
+.observation-page .lunar-hud-telemetry dl { padding: 4px 0; }
+.observation-page .lunar-hud-telemetry dt { font-size: 9.5px; opacity: .85; }
+.observation-page .lunar-hud-measures dd { margin-top: 1px; font-size: clamp(13px, 3.8vw, 16px); }
 .observation-page .lunar-hud[data-viewing="true"] .lunar-hud-telemetry {
-  bottom: calc(var(--sky-bottom) + 155px);
+  bottom: calc(var(--sky-bottom) + 190px);
 }
+
+.observation-page .sky-dome-viewing-controls {
+  padding: 7px 11px 6px;
+  border-color: #6fa7d478;
+  border-radius: 7px;
+  background: #081122e6;
+  backdrop-filter: blur(8px);
+}
+.observation-page .sky-dome-viewing-controls input[type="range"] { min-height: 36px; }
+.observation-page .sky-dome-viewing-controls .lunar-registration { border-top: 1px solid #b4cfe330; padding: 6px 0 2px; }
 .observation-viewing-status {
   grid-column: 1 / -1;
-  margin: 3px 0 0;
-  color: #c4dced;
+  margin: 0 0 4px;
+  color: #b9d7ee;
+  font-size: 11px;
+  letter-spacing: .04em;
 }
 .observation-error-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.observation-page .sky-dome-sensor-status button { margin: 2px 5px 2px 0; }
+.observation-page .sky-dome-sensor-status button { margin: 2px 5px 2px 0; border-radius: 6px; }
 
-.sky-dome-settings.observation-settings { z-index: 2; touch-action: pan-y; }
+.sky-dome-settings.observation-settings {
+  z-index: 2;
+  touch-action: pan-y;
+  border: 1px solid #6fa7d499;
+  border-radius: 8px;
+  background: #081122fc;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 36px #02060ee0;
+}
+.observation-settings-group {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #2b3f5e;
+}
+.observation-settings-heading {
+  margin: 0 0 4px;
+  color: #9acdf5;
+  font: 600 11px system-ui, sans-serif;
+  letter-spacing: .08em;
+}
 .observation-setting-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   min-height: 46px;
-  border-bottom: 1px solid #435271;
+  padding-block: 3px;
+  border-bottom: 1px solid #243652;
+  font-size: 13px;
 }
+.observation-setting-row:last-of-type { border-bottom: 0; }
 .observation-setting-row select {
   max-width: 60%;
-  min-height: 44px;
-  border: 1px solid #607b96;
-  border-radius: 4px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid #5c7b9b;
+  border-radius: 6px;
   color: inherit;
-  background: #152539;
+  background: #102036;
   font: inherit;
+  font-size: 13px;
 }
-.observation-setting-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: #adf1df; }
+.observation-setting-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: #9ad8ff; }
 .observation-settings .sky-dome-viewing-controls { margin-block: 8px; }
 .observation-settings-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .observation-settings-links > .sky-dome-home,
-.observation-settings-links > .observation-mode-switch { margin-top: 0; }
-.observation-mode-switch { border-color: #6fa7d4; background: #142a44; color: #e8f5ff; }
-.observation-credits { margin-top: 8px; color: #c0cadc; }
-.observation-panorama-credit { flex-basis: 100%; margin: 0; text-align: right; font: 11px system-ui, sans-serif; }
+.observation-settings-links > .observation-mode-switch,
+.observation-data-link {
+  margin-top: 0;
+  border-radius: 6px;
+}
+.observation-mode-switch { border-color: #7ebae899; background: #142a44; color: #e8f5ff; }
+.observation-data-link { width: 100%; border-color: #5c7b9b; background: #102036; color: #e8f4ff; }
+.observation-credits { margin-top: 4px; color: #c0cadc; }
+.observation-credits summary { padding-block: 8px; min-height: 40px; }
+.observation-panorama-credit { flex-basis: 100%; margin: 0; text-align: right; font: 10.5px system-ui, sans-serif; opacity: .78; }

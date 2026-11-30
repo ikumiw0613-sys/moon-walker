@@ -3,7 +3,7 @@
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: 48px 24px;
+  padding: 28px 24px;
   color: #f4f1e8;
   text-align: center;
   background:
@@ -82,8 +82,8 @@
 }
 
 .desktop-guide-experience {
-  margin-top: 28px;
-  padding-top: 22px;
+  margin-top: 20px;
+  padding-top: 16px;
   border-top: 1px solid #cbd2da24;
 }
 
@@ -121,4 +121,11 @@
 .desktop-guide-experience-btn:focus-visible {
   outline: 2px solid #dcd3ae;
   outline-offset: 4px;
+}
+
+.desktop-guide-experience-note {
+  margin: 10px 0 0;
+  color: #8f9bae;
+  font-size: 11px;
+  line-height: 1.6;
 }

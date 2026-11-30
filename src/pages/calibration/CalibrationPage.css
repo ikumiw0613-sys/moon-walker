@@ -30,9 +30,11 @@
 .mw-calibration-time label { display: block; margin-bottom: 8px; font-size: 13px; color: #d8dfe8; }
 .mw-calibration-time select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--mw-line); border-radius: 12px; background: #121b2c; color: #f4f1e8; font: inherit; }
 .mw-calibration-time p { margin: 8px 0 0; color: #aeb9c8; font-size: 12px; line-height: 1.6; }
-.mw-calibration.is-complete .mw-calibration-visual { width: min(100%, 240px); margin-bottom: 20px; }
-.mw-calibration-mode-choices { display: grid; gap: 10px; width: 100%; margin-top: 20px; }
-.mw-calibration-sensor .mw-mode-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 60px; padding: 12px 16px; border-radius: 14px; text-align: center; }
-.mw-mode-choice-title { font-size: 15px; font-weight: 600; letter-spacing: .04em; }
-.mw-mode-choice-desc { font-size: 11px; opacity: .88; line-height: 1.45; }
-.mw-calibration-sensor .mw-secondary.mw-mode-choice { border: 1px solid #88b8de88; background: #12233b; color: #ebf5ff; }
+.mw-calibration-eyebrow { margin: 0 0 8px; color: #9acdf5; font: 600 11px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .12em; }
+.mw-calibration.is-complete .mw-calibration-visual { width: min(100%, 220px); margin-bottom: 18px; }
+.mw-calibration-mode-choices { display: grid; gap: 10px; width: 100%; margin-top: 18px; }
+.mw-calibration-sensor .mw-mode-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 62px; margin-top: 0; padding: 12px 16px; border-radius: 14px; text-align: center; cursor: pointer; }
+.mw-calibration-sensor .mw-mode-choice > .mw-mode-choice-title { font-size: 15px; font-weight: 600; letter-spacing: .05em; line-height: 1.3; }
+.mw-calibration-sensor .mw-mode-choice > .mw-mode-choice-desc { font-size: 11.5px; font-weight: 400; opacity: .86; line-height: 1.5; }
+.mw-calibration-sensor .mw-secondary.mw-mode-choice { border: 1px solid #6fa7d499; background: #0e1e36; color: #ebf5ff; }
+.mw-calibration-sensor .mw-secondary.mw-mode-choice:hover { border-color: #9bd6ff; background: #152b4a; }

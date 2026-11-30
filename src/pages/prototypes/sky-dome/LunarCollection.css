@@ -31,19 +31,25 @@
 
 .lunar-totals > div {
   padding: 7px 9px;
-  border: 1px solid #425875;
-  border-radius: 4px;
-  background: #101a2c;
+  border: 1px solid #3c5878;
+  border-radius: 6px;
+  background: #0d182b;
 }
 
-.lunar-totals dt { color: #bfcee1; font-size: 11px; }
+.lunar-totals dt { color: #a8c0d9; font-size: 11px; }
 .lunar-totals dd {
-  margin: 3px 0 0;
+  margin: 2px 0 0;
   color: #adf1df;
-  font: 22px ui-monospace, Menlo, Consolas, monospace;
+  font: 20px ui-monospace, Menlo, Consolas, monospace;
   overflow-wrap: anywhere;
 }
 .lunar-totals dd span { font-size: 12px; }
+.lunar-totals-sub {
+  display: block;
+  margin-top: 2px;
+  color: #9acdf5;
+  font: 11px ui-monospace, Menlo, Consolas, monospace;
+}
 .lunar-month h3 { font-size: 16px; }
 .lunar-month button { width: 44px; font-size: 23px; }
 

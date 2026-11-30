@@ -1,8 +1,8 @@
 .experience-time-panel {
   flex: 0 0 100%;
-  padding: 10px 12px;
-  border: 1px solid #6fa7d4;
-  border-radius: 7px;
+  padding: 9px 11px;
+  border: 1px solid #6fa7d499;
+  border-radius: 8px;
   background: #081122fc;
   backdrop-filter: blur(8px);
   box-shadow: 0 10px 34px #02060ee0;
@@ -16,7 +16,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .experience-time-eyebrow {
@@ -37,9 +37,9 @@
   place-items: center;
   min-height: 44px;
   padding: 0 10px;
-  border: 1px solid #607b96;
-  border-radius: 4px;
-  background: #152539;
+  border: 1px solid #5c7b9b;
+  border-radius: 6px;
+  background: #102036;
   color: #eff7ff;
   font: inherit;
   font-size: 12px;
@@ -126,6 +126,13 @@
 .experience-time-actions button:first-child {
   border-color: #8fd2ff;
   background: #173352;
+}
+
+.experience-time-note {
+  margin: 6px 0 0;
+  color: #9cb5d0;
+  font-size: 10.5px;
+  line-height: 1.45;
 }
 
 .experience-viewing-notice {

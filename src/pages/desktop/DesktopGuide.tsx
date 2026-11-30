@@ -34,6 +34,7 @@ export function DesktopGuide({ navigate }: { navigate?: Navigate }) {
         >
           PCで体験する
         </button>
+        <p className="desktop-guide-experience-note">※ 観測記録とLP獲得はスマートフォン観測のみ対応</p>
       </div>
     </section>
   </main>

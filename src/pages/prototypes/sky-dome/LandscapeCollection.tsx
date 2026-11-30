@@ -60,9 +60,12 @@ export function LandscapeCollection({
 
   return <>
     {experience ? (
-      <p className="landscape-note" role="note">
-        体験モードでは「静寂の山岳」と「月光の海」をLP消費なしで自由に試用できます。通常の観測モードでは「月光の海」を {LANDSCAPES.ocean.price} LP で解放できます。
-      </p>
+      <div className="landscape-experience-banner" role="note">
+        <strong>EXPERIENCE MODE · 体験中</strong>
+        <p>
+          「静寂の山岳」と「月光の海」をLP消費なしで自由に試用できます。通常の観測モードでは「月光の海」を {LANDSCAPES.ocean.price} LP で解放できます。
+        </p>
+      </div>
     ) : (
       <dl className="lunar-totals">
         <div><dt>保有LP</dt><dd>{balance} <span>LP</span></dd></div>
@@ -78,25 +81,43 @@ export function LandscapeCollection({
           ? id === (experienceSelected ?? 'mountain')
           : id === collection.landscapes.selected
         const missing = Math.max(0, price - balance)
+        const badgeState = experience
+          ? (selected ? 'active' : 'trial')
+          : (selected ? 'active' : unlocked ? 'unlocked' : 'locked')
         const badgeLabel = experience
-          ? (selected ? '体験中 · 選択中' : '試用可能')
-          : (selected ? '選択中' : unlocked ? '解放済み' : '未解放')
-        return <section key={id} className="landscape-card" data-landscape={id} aria-labelledby={`landscape-name-${id}`}>
-          <img className="landscape-preview" src={previews[id]} alt="" width="640" height="216" />
+          ? (selected ? '体験中 · 選択中' : '体験中 · 試用可能')
+          : (selected ? '✓ 選択中' : unlocked ? '✓ 解放済み' : '未解放')
+        return <section key={id} className="landscape-card" data-landscape={id} data-selected={selected} data-unlocked={unlocked} aria-labelledby={`landscape-name-${id}`}>
+          <div className="landscape-card-hero">
+            <img className="landscape-preview" src={previews[id]} alt="" width="640" height="216" />
+            <div className="landscape-card-badges">
+              <span className="landscape-state" data-state={badgeState} data-selected={selected}>{badgeLabel}</span>
+            </div>
+          </div>
           <div className="landscape-card-body">
             <div className="landscape-card-title">
               <h3 id={`landscape-name-${id}`}>{name}</h3>
-              <span className="landscape-state" data-selected={selected}>{badgeLabel}</span>
+              <span className="landscape-price">{experience ? '試用可能' : price === 0 ? '無料' : `${price} LP`}</span>
             </div>
-            <p>{description}</p>
+            <p className="landscape-desc">{description}</p>
             <div className="landscape-card-action">
-              <span>{experience ? '体験モード 試用可能' : <>解放価格 <strong>{price === 0 ? '無料' : `${price} LP`}</strong></>}</span>
-              {unlocked
-                ? <button type="button" disabled={busy || selected} onClick={() => change(id, false)}>この風景に切り替え</button>
-                : <button type="button" disabled={busy || missing > 0 || confirming === id}
-                  onClick={() => { setConfirming(id); setFeedback({ error: '', status: '' }) }}>解放する</button>}
+              {unlocked ? (
+                <>
+                  <span className="landscape-status-hint">{selected ? '現在表示中' : '表示に切り替え可能'}</span>
+                  <button type="button" className="landscape-select-btn" aria-pressed={selected} disabled={busy || selected} onClick={() => change(id, false)}>
+                    {selected ? '選択中' : 'この風景に切り替え'}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className={missing > 0 ? 'landscape-needed' : 'landscape-ready'}>
+                    {missing > 0 ? `LP不足 · あと ${missing} LP 必要` : '解放可能'}
+                  </span>
+                  <button type="button" className="landscape-unlock-btn" disabled={busy || missing > 0 || confirming === id}
+                    onClick={() => { setConfirming(id); setFeedback({ error: '', status: '' }) }}>解放する</button>
+                </>
+              )}
             </div>
-            {!experience && !unlocked && missing > 0 && <p className="landscape-needed">解放まであと {missing} LP</p>}
             {!experience && !unlocked && confirming === id && <div className="lunar-restore">
               <p>{price === 0 ? `「${name}」を無料で解放しますか？` : `${price} LPを使って「${name}」を解放しますか？`}</p>
               <div className="lunar-buttons">

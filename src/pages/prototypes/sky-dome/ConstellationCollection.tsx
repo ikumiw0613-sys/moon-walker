@@ -240,15 +240,11 @@ export function ConstellationCollection({
 
   return (
     <div className="constellation-collection">
-      <p className="constellation-subtitle">
-        {experience ? '星座コレクション（体験モード · 全12星座 試用可能）' : '星座コレクション'}
-      </p>
-
       {experience ? (
         <div className="constellation-experience-banner" role="note">
           <strong>EXPERIENCE MODE · 体験中</strong>
           <p>
-            体験モードでは全12星座を自由に試用できます。ここでの表示変更は通常観測データへ保存されません。
+            全12星座を自由に試用できます（通常観測データへ保存されません）。
             通常の観測モードでは、月を観測してLPを貯めて解放できます。
           </p>
           <div className="constellation-experience-counts">
@@ -312,8 +308,8 @@ export function ConstellationCollection({
         </label>
         <p className="constellation-display-hint">
           {experience
-            ? '体験中は全12星座のON/OFFとイラスト単体のON/OFFを自由に切り替えられます。'
-            : '解放済み星座の表示切り替えは無料です。イラストだけをOFFにして星座線と星強調のみ表示することもできます。'}
+            ? '星座ごと・イラスト単体の表示を切り替えられます。'
+            : '解放済み星座の表示切替は無料です（イラスト単体OFFも可）。'}
         </p>
         {!experience && debugOverride && onDisableDebugOverride && (
           <div className="constellation-debug-notice" role="status">
@@ -352,8 +348,8 @@ export function ConstellationCollection({
       </div>
       <p className="constellation-season-note">
         {experience
-          ? '季節分類は日本での代表的な観測時期の目安です。体験モードでは季節に関係なくすべて試用できます。'
-          : '季節分類は日本での代表的な観測時期の目安です。季節に関係なくどの星座も解放できます。'}
+          ? '季節分類は観測時期の目安です。全季節を試用できます。'
+          : '季節分類は観測時期の目安です。季節に関係なく解放できます。'}
       </p>
 
       <div
