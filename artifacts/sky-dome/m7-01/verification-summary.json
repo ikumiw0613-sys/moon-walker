@@ -1,0 +1,152 @@
+{
+  "pcFlow": {
+    "desktopGuide": {
+      "heading": "月を探しにいこう",
+      "firstLinkHref": "https://moon-walker.vercel.app/",
+      "pcButtonText": "PCで体験する"
+    },
+    "experienceInitial": {
+      "pathname": "/experience",
+      "skyMode": "experience",
+      "hudLabel": "EXPERIENCE MODE",
+      "hudTime": "2026/12/02 03:00",
+      "hudStatus": "DRAG MODE · 東京（サンプル地点） · ドラッグで見渡す探索中",
+      "moonTelemetry": [
+        "方位角116.2°",
+        "高度36.5°",
+        "輝面率44.2%"
+      ],
+      "hasDebugControls": false,
+      "dockButtons": [
+        "日時",
+        "風景",
+        "星座",
+        "通常観測",
+        "設定閉じる"
+      ]
+    },
+    "constellationTrial": {
+      "tabs": [
+        "風景",
+        "星座"
+      ],
+      "unlockButtonCount": 0,
+      "bannerText": "EXPERIENCE MODE · 体験中体験モードでは全12星座を自由に試用できます。ここでの表示変更は通常観測データへ保存されません。 通常の観測モードでは、月を観測してLPを貯めて解放できます。試用可能：12 / 12夜空に表示ON：12 / 12",
+      "cardBadges": [
+        "体験中 · 試用可能",
+        "体験中 · 試用可能",
+        "体験中 · 試用可能"
+      ]
+    },
+    "landscapeTrial": {
+      "note": "体験モードでは「静寂の山岳」と「月光の海」をLP消費なしで自由に試用できます。通常の観測モードでは「月光の海」を 30 LP で解放できます。",
+      "oceanBadge": "体験中 · 選択中",
+      "status": "月光の海に切り替えました（体験モード）。"
+    },
+    "returnToGuide": {
+      "pathname": "/ar",
+      "showsDesktopGuide": true,
+      "beforeSliderTime": "表示中の日時：2026/12/02 03:00",
+      "afterSliderTime": "表示中の日時：2026/12/02 07:00"
+    }
+  },
+  "mobileCalibrationFlow": {
+    "modeChooser": {
+      "pathname": "/calibration",
+      "choices": [
+        "観測モード今の空を観測する · 観測記録とLPを獲得できる",
+        "体験モード好きな日時の星空を楽しむ · 星座や風景を自由に試せる"
+      ]
+    },
+    "experienceSensorState": {
+      "hudStatus": "SENSOR MODE探索中",
+      "hasSampleSite": false,
+      "moonCoords": {
+        "az": 253.3,
+        "alt": 33.8
+      }
+    },
+    "viewingMode": {
+      "presentation": "VIEWING",
+      "viewingNotice": "通常の観測モードでは、月を観測してLunar Pointsを獲得できます。",
+      "hasStampControl": false
+    },
+    "returnedToObservation": {
+      "pathname": "/ar",
+      "skyMode": "observation",
+      "hudLabel": "LUNAR OBSERVATION"
+    }
+  },
+  "mobile320Check": {
+    "skyLayout": {
+      "viewportWidth": 320,
+      "docOverflow": false,
+      "minTouchHeight": 44,
+      "maxRight": 306,
+      "items": [
+        {
+          "text": "日時",
+          "w": 39,
+          "h": 44,
+          "right": 53
+        },
+        {
+          "text": "風景",
+          "w": 39,
+          "h": 44,
+          "right": 96
+        },
+        {
+          "text": "星座",
+          "w": 39,
+          "h": 44,
+          "right": 139
+        },
+        {
+          "text": "通常観測",
+          "w": 64,
+          "h": 44,
+          "right": 206
+        },
+        {
+          "text": "設定閉じる",
+          "w": 44,
+          "h": 44,
+          "right": 306
+        }
+      ]
+    },
+    "timePanelLayout": {
+      "panelWidth": 292,
+      "horizontalOverflow": false,
+      "buttonMinHeight": 44
+    },
+    "collectionLayout": {
+      "dialogWidth": 304,
+      "horizontalOverflow": false,
+      "tabs": [
+        {
+          "text": "風景",
+          "h": 44
+        },
+        {
+          "text": "星座",
+          "h": 44
+        }
+      ]
+    }
+  },
+  "localStorageComparison": {
+    "pc": {
+      "beforeBytes": 504,
+      "afterBytes": 504,
+      "byteForByteIdentical": true
+    },
+    "smartphone": {
+      "beforeBytes": 504,
+      "afterBytes": 504,
+      "byteForByteIdentical": true
+    }
+  },
+  "browserExceptions": []
+}
