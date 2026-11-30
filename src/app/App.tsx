@@ -85,7 +85,14 @@ function MoonWalker({ route, navigate, location }: { route: string; navigate: Na
       page = <HomePage navigate={navigate} {...location} />
   }
 
-  if (isDesktop && route !== '/experience') return <DesktopGuide navigate={navigate} />
+  if (isDesktop && route !== '/experience') {
+    return (
+      <>
+        <DesktopGuide navigate={navigate} />
+        <PWAUpdateNotice pathname="/" />
+      </>
+    )
+  }
 
   return (
     <ObservationTimeProvider>

@@ -18,7 +18,8 @@ vi.mock('../pages/calibration/CalibrationPage', () => ({ CalibrationPage: () => 
 vi.mock('../pages/moon-info/MoonInfoPage', () => ({ MoonInfoPage: () => <main>MOON_INFO_PAGE</main> }))
 vi.mock('../features/north-calibration/NorthCalibrationProvider', () => ({ NorthCalibrationProvider: ({ children }: { children: ReactNode }) => <>{children}</> }))
 vi.mock('../shared/time/ObservationTimeProvider', () => ({ ObservationTimeProvider: ({ children }: { children: ReactNode }) => <>{children}</> }))
-vi.mock('../pwa/PWAUpdateNotice', () => ({ PWAUpdateNotice: () => null }))
+const pwaUpdateNotice = vi.fn((_props: { pathname: string }) => null)
+vi.mock('../pwa/PWAUpdateNotice', () => ({ PWAUpdateNotice: (props: { pathname: string }) => pwaUpdateNotice(props) }))
 
 const listeners = new Set<EventListener>()
 let matches = false
@@ -53,6 +54,7 @@ afterEach(() => {
   root = undefined
   container = undefined
   listeners.clear()
+  pwaUpdateNotice.mockClear()
   vi.unstubAllGlobals()
   pathname = '/ar/legacy'
 })
@@ -72,6 +74,7 @@ describe('responsive desktop guide', () => {
     expect(qr?.getAttribute('data-qr-url')).toBe(window.location.href)
     expect(qr?.querySelector('path')?.getAttribute('d')).toBeTruthy()
     expect(view.querySelector('a')?.getAttribute('href')).toBe(window.location.href)
+    expect(pwaUpdateNotice).toHaveBeenCalledWith({ pathname: '/' })
   })
 
   it('switches the visible page when resizing across 768px', () => {
