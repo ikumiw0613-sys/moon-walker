@@ -1,5 +1,7 @@
 import artDefinitions from './constellationArtDefinitions.json'
-import definitions from './constellationDefinitions.json'
+import { CONSTELLATION_IDS } from './constellationCatalog'
+
+export { CONSTELLATION_IDS }
 
 export type ConstellationSettings = {
   enabled: boolean
@@ -28,7 +30,6 @@ export const CONSTELLATION_MODE_SCALE = {
   viewing: { star: 1, line: 1 },
 } as const
 
-export const CONSTELLATION_IDS = definitions.map(({ id }) => id)
 export const CONSTELLATION_ART_IDS = Object.keys(artDefinitions)
 export const DEFAULT_CONSTELLATION_SETTINGS: ConstellationSettings = {
   enabled: false,

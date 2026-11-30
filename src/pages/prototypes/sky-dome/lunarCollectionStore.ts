@@ -1,10 +1,12 @@
+import { CONSTELLATION_BY_ID, isConstellationId } from './constellationCatalog'
+import type { ConstellationId } from './constellationCatalog'
 import { DEFAULT_LANDSCAPE_ID, isLandscapeId, LANDSCAPES } from './landscapeDefinitions'
 import type { LandscapeId } from './landscapeDefinitions'
 
 export const COLLECTION_KEY = 'moon-walker.lunar-collection'
 export const MAX_BACKUP_BYTES = 1024 * 1024
 export const OBSERVATION_POINTS = 10
-const VERSION = 2
+const VERSION = 3
 
 export type LunarRecord = {
   date: string
@@ -14,14 +16,37 @@ export type LunarRecord = {
   points: typeof OBSERVATION_POINTS
 }
 
+export type ConstellationPurchase = {
+  id: ConstellationId
+  points: number
+}
+
+export type ConstellationProgress = {
+  purchases: ConstellationPurchase[]
+  visible: ConstellationId[]
+  enabled: boolean
+  artEnabled: boolean
+}
+
 export type LunarCollection = {
   version: typeof VERSION
   observations: LunarRecord[]
   landscapes: { purchases: { id: LandscapeId; points: number }[]; selected: LandscapeId }
+  constellations: ConstellationProgress
+}
+
+export const EMPTY_CONSTELLATIONS: ConstellationProgress = {
+  purchases: [],
+  visible: [],
+  enabled: true,
+  artEnabled: true,
 }
 
 export const EMPTY_COLLECTION: LunarCollection = {
-  version: VERSION, observations: [], landscapes: { purchases: [], selected: DEFAULT_LANDSCAPE_ID },
+  version: VERSION,
+  observations: [],
+  landscapes: { purchases: [], selected: DEFAULT_LANDSCAPE_ID },
+  constellations: EMPTY_CONSTELLATIONS,
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -42,8 +67,16 @@ export function earnedPoints(collection: LunarCollection) {
   return collection.observations.reduce((total, record) => total + record.points, 0)
 }
 
-export function spentPoints(collection: LunarCollection) {
+export function landscapeSpentPoints(collection: LunarCollection) {
   return collection.landscapes.purchases.reduce((total, purchase) => total + purchase.points, 0)
+}
+
+export function constellationSpentPoints(collection: LunarCollection) {
+  return collection.constellations.purchases.reduce((total, purchase) => total + purchase.points, 0)
+}
+
+export function spentPoints(collection: LunarCollection) {
+  return landscapeSpentPoints(collection) + constellationSpentPoints(collection)
 }
 
 export function availablePoints(collection: LunarCollection) {
@@ -52,6 +85,14 @@ export function availablePoints(collection: LunarCollection) {
 
 export function isLandscapeUnlocked(collection: LunarCollection, id: LandscapeId) {
   return id === DEFAULT_LANDSCAPE_ID || collection.landscapes.purchases.some(purchase => purchase.id === id)
+}
+
+export function isConstellationUnlocked(collection: LunarCollection, id: ConstellationId) {
+  return collection.constellations.purchases.some(purchase => purchase.id === id)
+}
+
+export function isConstellationVisible(collection: LunarCollection, id: ConstellationId) {
+  return isConstellationUnlocked(collection, id) && collection.constellations.visible.includes(id)
 }
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -76,7 +117,9 @@ function validRecord(value: unknown): value is LunarRecord {
 
 function decode(payload: unknown): LunarCollection {
   if (!object(payload)) throw new Error('観測データの形式が正しくありません。')
-  if (payload.version !== 1 && payload.version !== VERSION) throw new Error('観測データのバージョンに対応していません。')
+  if (payload.version !== 1 && payload.version !== 2 && payload.version !== VERSION) {
+    throw new Error('観測データのバージョンに対応していません。')
+  }
   const { observations, landscapes } = payload
   if (!Array.isArray(observations) || !observations.every(validRecord)
     || new Set(observations.map(record => record.date)).size !== observations.length) {
@@ -87,6 +130,7 @@ function decode(payload: unknown): LunarCollection {
     observations: observations.map(({ date, observedAt, fraction, phaseDegrees, points }) =>
       ({ date, observedAt, fraction, phaseDegrees, points })),
     landscapes: EMPTY_COLLECTION.landscapes,
+    constellations: EMPTY_CONSTELLATIONS,
   }
   const invalid = '風景の進捗データが正しくありません。'
   if (!object(landscapes)) throw new Error(invalid)
@@ -112,7 +156,54 @@ function decode(payload: unknown): LunarCollection {
     validated.push({ id, points })
   }
   collection.landscapes = { purchases: validated, selected }
-  if (!isLandscapeUnlocked(collection, selected) || availablePoints(collection) < 0) throw new Error(invalid)
+  if (!isLandscapeUnlocked(collection, selected) || earnedPoints(collection) - landscapeSpentPoints(collection) < 0) {
+    throw new Error(invalid)
+  }
+  if (payload.version === 2) {
+    // v2 shipped before constellation purchases. Migrate cleanly with empty constellation state.
+    return collection
+  }
+
+  const invalidConstellations = '星座の進捗データが正しくありません。'
+  const { constellations } = payload
+  if (!object(constellations)) throw new Error(invalidConstellations)
+  const { purchases: rawConstellationPurchases, visible: rawVisible, enabled, artEnabled } = constellations
+  if (!Array.isArray(rawConstellationPurchases) || !Array.isArray(rawVisible)
+    || typeof enabled !== 'boolean' || typeof artEnabled !== 'boolean') {
+    throw new Error(invalidConstellations)
+  }
+  const purchasedConstellations = new Set<ConstellationId>()
+  const validatedConstellations: ConstellationPurchase[] = []
+  for (const purchase of rawConstellationPurchases) {
+    if (!object(purchase) || !isConstellationId(purchase.id) || purchasedConstellations.has(purchase.id)
+      || typeof purchase.points !== 'number' || !Number.isSafeInteger(purchase.points)
+      || purchase.points < 0) {
+      throw new Error(invalidConstellations)
+    }
+    const { id, points } = purchase
+    const { price, pastPrices } = CONSTELLATION_BY_ID[id]
+    if (points !== price && !pastPrices.includes(points)) throw new Error(invalidConstellations)
+    purchasedConstellations.add(id)
+    validatedConstellations.push({ id, points })
+  }
+  const visibleIds = new Set<ConstellationId>()
+  const validatedVisible: ConstellationId[] = []
+  for (const id of rawVisible) {
+    if (!isConstellationId(id) || visibleIds.has(id) || !purchasedConstellations.has(id)) {
+      throw new Error(invalidConstellations)
+    }
+    visibleIds.add(id)
+    validatedVisible.push(id)
+  }
+  collection.constellations = {
+    purchases: validatedConstellations,
+    visible: validatedVisible,
+    enabled,
+    artEnabled,
+  }
+  if (availablePoints(collection) < 0) {
+    throw new Error('保有LPが不足しているため、風景と星座の進捗データに不整合があります。')
+  }
   return collection
 }
 
@@ -201,6 +292,62 @@ export function selectLandscape(id: LandscapeId) {
     if (!isLandscapeUnlocked(collection, id)) throw new Error('この風景はまだ解放されていません。')
     if (collection.landscapes.selected === id) return
     writeCollection({ ...collection, landscapes: { ...collection.landscapes, selected: id } })
+  })
+}
+
+export function unlockConstellation(id: ConstellationId) {
+  return withWriteLock(() => {
+    const { collection, error } = readCollection()
+    if (!collection) throw new Error(error)
+    if (!isConstellationId(id)) throw new Error('星座を確認できません。')
+    if (isConstellationUnlocked(collection, id)) return false
+    const points = CONSTELLATION_BY_ID[id].price
+    if (availablePoints(collection) < points) throw new Error('解放に必要なLPが足りません。')
+    const visible = collection.constellations.visible.includes(id)
+      ? collection.constellations.visible
+      : [...collection.constellations.visible, id]
+    writeCollection({
+      ...collection,
+      constellations: {
+        ...collection.constellations,
+        purchases: [...collection.constellations.purchases, { id, points }],
+        visible,
+        enabled: true,
+      },
+    })
+    return true
+  })
+}
+
+export function setConstellationVisible(id: ConstellationId, visible: boolean) {
+  return withWriteLock(() => {
+    const { collection, error } = readCollection()
+    if (!collection) throw new Error(error)
+    if (!isConstellationId(id)) throw new Error('星座を確認できません。')
+    if (!isConstellationUnlocked(collection, id)) throw new Error('この星座はまだ解放されていません。')
+    const currentlyVisible = collection.constellations.visible.includes(id)
+    if (currentlyVisible === visible) return
+    const nextVisible = visible
+      ? [...collection.constellations.visible, id]
+      : collection.constellations.visible.filter(item => item !== id)
+    writeCollection({
+      ...collection,
+      constellations: { ...collection.constellations, visible: nextVisible },
+    })
+  })
+}
+
+export function setConstellationDisplay(patch: { enabled?: boolean; artEnabled?: boolean }) {
+  return withWriteLock(() => {
+    const { collection, error } = readCollection()
+    if (!collection) throw new Error(error)
+    const enabled = patch.enabled ?? collection.constellations.enabled
+    const artEnabled = patch.artEnabled ?? collection.constellations.artEnabled
+    if (enabled === collection.constellations.enabled && artEnabled === collection.constellations.artEnabled) return
+    writeCollection({
+      ...collection,
+      constellations: { ...collection.constellations, enabled, artEnabled },
+    })
   })
 }
 

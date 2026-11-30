@@ -1,0 +1,435 @@
+.lunar-collection[data-section="constellations"] {
+  width: min(540px, calc(100% - max(16px, env(safe-area-inset-left) + env(safe-area-inset-right) + 12px)));
+}
+
+.lunar-collection h2:focus:not(:focus-visible),
+.constellation-confirm:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.constellation-collection {
+  margin-top: 6px;
+}
+
+.lunar-collection .constellation-subtitle {
+  margin: 0 0 6px;
+  color: #b7d7f4;
+  font-size: 12px;
+  letter-spacing: .04em;
+}
+
+.constellation-summary {
+  margin: 6px 0 8px;
+}
+
+.constellation-progress {
+  margin-bottom: 8px;
+  padding: 7px 9px;
+  border: 1px solid #355070;
+  border-radius: 5px;
+  background: #0c172b;
+}
+
+.constellation-progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin-bottom: 5px;
+  color: #cfe3f8;
+  font-size: 11px;
+}
+
+.constellation-progress-meta {
+  color: #9acdf5;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+.constellation-progress-track {
+  height: 7px;
+  overflow: hidden;
+  border: 1px solid #3c5d82;
+  border-radius: 999px;
+  background: #071020;
+}
+
+.constellation-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5da9e6, #bde7ff);
+  transition: width 180ms ease-out;
+}
+
+.constellation-display-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0 10px;
+  margin-bottom: 8px;
+  padding: 6px 10px 7px;
+  border: 1px solid #355070;
+  border-radius: 5px;
+  background: #0c172b;
+}
+
+.constellation-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: #e6f2ff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.constellation-switch input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #9ad8ff;
+  flex-shrink: 0;
+}
+
+.constellation-switch:has(input:disabled) {
+  opacity: .58;
+  cursor: default;
+}
+
+.lunar-collection .constellation-display-hint {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: #a9c0d9;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.constellation-debug-notice {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 1px solid #7aa6cc;
+  border-radius: 4px;
+  background: #12243d;
+  color: #d6ecff;
+  font-size: 11px;
+}
+
+.constellation-seasons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: 10px 0 6px;
+}
+
+.lunar-collection .constellation-season-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px 4px;
+  border: 1px solid #415c7a;
+  border-radius: 5px;
+  background: #0e1a2e;
+  color: #c8dcf2;
+  line-height: 1.2;
+}
+
+.lunar-collection .constellation-season-tab[aria-selected="true"] {
+  border-color: #9bd6ff;
+  background: #18304d;
+  color: #f0f8ff;
+  box-shadow: inset 0 0 0 1px #9bd6ff3d;
+}
+
+.constellation-season-count {
+  color: #9cc9ec;
+  font: 10px ui-monospace, Menlo, Consolas, monospace;
+}
+
+.lunar-collection .constellation-season-note {
+  margin: 0 0 10px;
+  color: #a9c0d9;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.constellation-cards {
+  display: grid;
+  gap: 10px;
+}
+
+.constellation-card {
+  overflow: hidden;
+  border: 1px solid #3c5878;
+  border-radius: 7px;
+  background: #0d182b;
+}
+
+.constellation-card[data-unlocked="true"] {
+  border-color: #6398c4;
+}
+
+.constellation-card[data-visible="true"] {
+  border-color: #8fd2ff;
+  box-shadow: 0 0 18px #6bb8f01f;
+}
+
+.constellation-card-hero {
+  position: relative;
+  border-bottom: 1px solid #2f4663;
+  background: #060d1b;
+}
+
+.constellation-preview-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 440 / 300;
+}
+
+.constellation-card-badges {
+  position: absolute;
+  inset: 8px 8px auto 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.constellation-badge {
+  padding: 2px 7px;
+  border: 1px solid #516d8d;
+  border-radius: 3px;
+  background: #081223d9;
+  color: #c7dbf0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.constellation-badge[data-state="unlocked"] {
+  border-color: #7cc4f5;
+  color: #d8f1ff;
+}
+
+.constellation-badge[data-state="active"] {
+  border-color: #7fd2c2;
+  color: #adf1df;
+}
+
+.constellation-badge[data-state="muted"] {
+  border-color: #4f647f;
+  color: #b5c6da;
+}
+
+.constellation-card-body {
+  padding: 9px 10px 10px;
+}
+
+.constellation-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.constellation-card-head h3 {
+  font-size: 15px;
+  color: #f0f7ff;
+}
+
+.lunar-collection .constellation-en {
+  margin: 2px 0 0;
+  color: #9cb7d4;
+  font: 11px ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: .04em;
+}
+
+.constellation-price {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border: 1px solid #4f7399;
+  border-radius: 4px;
+  background: #12233b;
+  color: #d7efff;
+  font: 600 12px ui-monospace, Menlo, Consolas, monospace;
+}
+
+.constellation-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid #263a54;
+}
+
+.constellation-sky-label {
+  color: #c2d9f0;
+  font-size: 12px;
+}
+
+.constellation-ready {
+  color: #b7e6ff;
+  font-size: 12px;
+}
+
+.lunar-collection .constellation-needed {
+  margin: 0;
+  color: #ffd2b3;
+  font-size: 12px;
+}
+
+.lunar-collection .constellation-status {
+  color: #adf1df;
+}
+
+.lunar-collection .constellation-unlock-btn,
+.lunar-collection .constellation-confirm-submit {
+  border-color: #8fd2ff;
+  background: #173352;
+  color: #f2f9ff;
+}
+
+.lunar-collection .constellation-toggle-btn[aria-pressed="true"] {
+  border-color: #7fd2c2;
+  background: #143241;
+  color: #d6fff4;
+}
+
+.constellation-confirm {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid #6fa7d4;
+  border-radius: 7px;
+  background: #0c172b;
+}
+
+.lunar-collection .constellation-confirm-eyebrow {
+  margin: 0 0 4px;
+  color: #9acdf5;
+  font: 600 11px ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: .08em;
+}
+
+.constellation-confirm h3 {
+  font-size: 16px;
+  color: #f0f8ff;
+}
+
+.lunar-collection .constellation-confirm-en {
+  margin: 3px 0 10px;
+  color: #a9c5e0;
+  font-size: 12px;
+}
+
+.constellation-confirm-preview {
+  overflow: hidden;
+  border: 1px solid #3c5b7d;
+  border-radius: 6px;
+  background: #060d1b;
+}
+
+.constellation-confirm-preview .constellation-preview-canvas {
+  aspect-ratio: 480 / 320;
+}
+
+.constellation-confirm-ledger {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.constellation-confirm-ledger > div {
+  padding: 7px 8px;
+  border: 1px solid #355070;
+  border-radius: 4px;
+  background: #091324;
+}
+
+.constellation-confirm-ledger dt {
+  color: #a8c0d9;
+  font-size: 10px;
+}
+
+.constellation-confirm-ledger dd {
+  margin: 3px 0 0;
+  color: #e9f5ff;
+  font: 600 14px ui-monospace, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.constellation-confirm-ledger dd span {
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.constellation-confirm-ledger dd.constellation-cost {
+  color: #a8dcff;
+}
+
+.constellation-confirm-ledger dd[data-insufficient="true"] {
+  color: #ffd2b3;
+  font-size: 12px;
+}
+
+.lunar-collection .constellation-confirm-note {
+  color: #b7cde4;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.constellation-confirm-actions {
+  margin-top: 10px;
+}
+
+.constellation-confirm-actions button {
+  flex: 1 1 110px;
+}
+
+@media (max-width: 380px) {
+  .constellation-confirm {
+    padding: 9px 10px;
+  }
+
+  .constellation-confirm-preview .constellation-preview-canvas {
+    aspect-ratio: 480 / 260;
+  }
+
+  .constellation-confirm-ledger {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    margin: 7px 0;
+  }
+
+  .constellation-confirm-ledger > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+  }
+
+  .constellation-confirm-ledger dd {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .constellation-card-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .constellation-card-footer button {
+    width: 100%;
+  }
+}
