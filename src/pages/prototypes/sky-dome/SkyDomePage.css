@@ -266,6 +266,7 @@
 .sky-dome-panorama-status:not(:empty) { margin-bottom: 6px; }
 
 .sky-dome-appearance { margin-top: 10px; border-top: 1px solid #2b3954; }
+.sky-dome-constellation-mode { padding: 6px 8px; border: 1px solid #355070; border-radius: 4px; background: #0c172b; color: #cfe3f8; }
 .sky-dome-constellation-grid,
 .sky-dome-constellation-art-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
 .sky-dome-constellation-grid fieldset,

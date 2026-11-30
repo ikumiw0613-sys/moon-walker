@@ -1,76 +1,28 @@
-.lunar-registration {
-  grid-column: 1 / -1;
-  padding: 6px 0 8px;
-  border-top: 1px solid #b4cfe34d;
+.lunar-section-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 8px;
 }
 
-.lunar-registration p,
-.lunar-collection p { margin: 6px 0; }
-.lunar-registration > button { width: 100%; }
-.lunar-registration .lunar-recorded { color: #adf1df; }
-.lunar-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
-
-.lunar-registration button,
-.lunar-collection button,
-.lunar-file {
-  display: inline-grid;
-  place-items: center;
-  min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid #607b96;
-  border-radius: 4px;
-  background: #152539;
-  color: #eff7ff;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
+.lunar-section-tabs button[aria-pressed="true"] {
+  border-color: #8fd2ff;
+  background: #18304d;
+  color: #f0f8ff;
 }
 
-.lunar-registration button:not(:disabled),
-.lunar-restore button:first-child { border-color: #7fd2c2; }
-.lunar-registration button:disabled,
-.lunar-collection button:disabled,
-.lunar-file:has(input:disabled) { opacity: .62; cursor: default; }
-.lunar-alert { color: #ffd2b3; }
-.lunar-error-collection { justify-self: start; align-self: end; }
-
-.lunar-collection {
-  position: fixed;
-  width: min(480px, calc(100% - max(16px, env(safe-area-inset-left) + env(safe-area-inset-right) + 12px)));
-  max-width: none;
-  max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 16px));
-  margin: auto;
-  padding: clamp(10px, 3vw, 18px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  border: 1px solid #587792;
-  border-radius: 9px;
-  background: linear-gradient(155deg, #15243a, #090f1d 65%);
-  box-shadow: 0 12px 60px #03070ebf;
-  color: #ecf4ff;
-  font-size: 13px;
-}
-
-.lunar-collection::backdrop { background: #040813bd; }
-.lunar-collection-header, .lunar-month {
+.lunar-month {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
 }
 
-.lunar-collection h2, .lunar-collection h3 { margin: 0; }
-.lunar-collection h2 {
-  color: #bdece6;
-  font: 600 clamp(14px, 4.5vw, 22px) ui-monospace, Menlo, Consolas, monospace;
-  letter-spacing: .08em;
-}
-
 .lunar-totals {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-  margin: 12px 0;
+  margin: 10px 0;
 }
 
 .lunar-totals > div {

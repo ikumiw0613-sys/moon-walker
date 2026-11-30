@@ -14,6 +14,7 @@ import type { PanoramaResolution, PanoramaStatus } from './skyPanorama'
 import type { CatalogStatus, MagnitudeLimit } from './starCatalog'
 import { ConstellationControls } from './ConstellationControls'
 import { DEFAULT_CONSTELLATION_SETTINGS } from './constellationSettings'
+import type { ConstellationSettings } from './constellationSettings'
 import { CATALOG_SKY_PRESETS, DEFAULT_STAR_APPEARANCE, ENHANCED_STAR_APPEARANCE } from './starMaterial'
 import type { CatalogSkyStyle, StarAppearance } from './starMaterial'
 import { SkyMoonControls } from './SkyMoonControls'
@@ -30,8 +31,10 @@ import { discoveryReasons, INITIAL_MOON_DISCOVERY, moonDiscoveryProgress } from 
 import type { DiscoveryPhase, MoonDiscovery } from './moonDiscovery'
 import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS, INITIAL_MOON_PRESENTATION,
   updateMoonPresentation, viewingMoonMagnification } from './moonPresentation'
-import { LunarCollectionDialog, ObservationStampControl } from './LunarCollection'
-import { addObservation, localDate, localObservationTime, OBSERVATION_POINTS, readCollection, subscribeCollection } from './lunarCollectionStore'
+import { ObservationStampControl } from './ObservationStampControl'
+import { LazyLunarCollectionDialog } from './CollectionDialogLoader'
+import type { CollectionSection } from './LunarCollection'
+import { addObservation, EMPTY_CONSTELLATIONS, localDate, localObservationTime, OBSERVATION_POINTS, readCollection, subscribeCollection } from './lunarCollectionStore'
 import type { LunarRecord } from './lunarCollectionStore'
 import { DEFAULT_LANDSCAPE_ID } from './landscapeDefinitions'
 import type { MoonAppearance, MoonObservation } from './moonObservation'
@@ -141,6 +144,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
   const [catalogStyle, setCatalogStyle] = useState<CatalogSkyStyle>(INITIAL_CATALOG_STYLE)
   const [catalogStatus, setCatalogStatus] = useState<CatalogStatus>('idle')
   const [constellations, setConstellations] = useState(DEFAULT_CONSTELLATION_SETTINGS)
+  const [constellationDebugOverride, setConstellationDebugOverride] = useState(false)
   const [constellationsFailed, setConstellationsFailed] = useState(false)
   const [atmosphere, setAtmosphere] = useState(DEFAULT_ATMOSPHERE_SETTINGS)
   const [landscape, setLandscape] = useState(DEFAULT_LANDSCAPE)
@@ -157,7 +161,8 @@ export default function SkyDomePage({ navigate, location, production = false }: 
   const [moonStatus, setMoonStatus] = useState<MoonTextureStatus>('hidden')
   const [collection, setCollection] = useState(readCollection)
   const landscapeId = collection.collection?.landscapes.selected ?? DEFAULT_LANDSCAPE_ID
-  const [collectionSection, setCollectionSection] = useState<'records' | 'landscapes' | null>(null)
+  const constellationProgress = collection.collection?.constellations ?? EMPTY_CONSTELLATIONS
+  const [collectionSection, setCollectionSection] = useState<CollectionSection | null>(null)
   const [today, setToday] = useState(() => localDate(new Date()))
   const [capture, setCapture] = useState<{ scope: string; record: LunarRecord } | null>(null)
   const activeRecord = useRef<LunarRecord | null>(null)
@@ -246,7 +251,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
       writeText(discoveryPercent.current, `${percent}%`)
       writeText(discoveryEligibility.current, next.reason ? `無効 · ${discoveryReasons[next.reason]}` : '有効')
       writeText(discoveryCount.current, String(next.finds))
-    }, !production)
+    }, true)
     if (view.current) setMaxTextureSize(view.current.maxTextureSize)
     else {
       setError('unsupported')
@@ -340,10 +345,26 @@ export default function SkyDomePage({ navigate, location, production = false }: 
     view.current?.setCatalog(usesCatalog ? magnitude : null, setCatalogStatus)
   }, [usesCatalog, magnitude])
 
+  const effectiveConstellations = useMemo<ConstellationSettings>(() => {
+    if (!production && constellationDebugOverride) return constellations
+    const unlocked = constellationProgress.purchases.map(purchase => purchase.id)
+    const unlockedSet = new Set<string>(unlocked)
+    const visible = constellationProgress.visible.filter(id => unlockedSet.has(id))
+    const enabled = constellationProgress.enabled && visible.length > 0
+    const base = production ? DEFAULT_CONSTELLATION_SETTINGS : constellations
+    return {
+      ...base,
+      enabled,
+      selected: visible,
+      artEnabled: enabled && constellationProgress.artEnabled,
+      artSelected: visible,
+      artUnlocked: unlocked,
+    }
+  }, [production, constellationDebugOverride, constellations, constellationProgress])
+
   useEffect(() => {
-    if (production) return
-    view.current?.setConstellationLines(constellations, () => setConstellationsFailed(true))
-  }, [production, constellations])
+    view.current?.setConstellationLines(effectiveConstellations, () => setConstellationsFailed(true))
+  }, [effectiveConstellations])
 
   useEffect(() => {
     view.current?.setAtmosphere(atmosphere)
@@ -403,7 +424,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
     }
   }
 
-  function openCollection(section: 'records' | 'landscapes') {
+  function openCollection(section: CollectionSection) {
     if (settingsPanel.current) settingsPanel.current.open = false
     refreshCollection()
     setCollectionSection(section)
@@ -426,7 +447,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
     const json = JSON.stringify({
       comparison, starAppearance, catalogStyle, panorama, atmosphere,
       landscape: { id: landscapeId, ...landscape },
-      moonAppearance, viewingMagnification, constellations,
+      moonAppearance, viewingMagnification, constellations: effectiveConstellations,
     }, null, 2)
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
     const link = document.createElement('a')
@@ -462,12 +483,26 @@ export default function SkyDomePage({ navigate, location, production = false }: 
         </p>
       )}
       {usesCatalog && (
-        <p className="sky-dome-credit">
-          <a href="https://github.com/astronexus/HYG-Database/tree/c7f7f883fe67/hyg/CURRENT" target="_blank" rel="noreferrer">HYG v4.1（David Nash / Astronexus）</a>
-          {' · '}
-          <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>
-          {' · 等級で抽出、配信用に変換'}
-        </p>
+        <>
+          <p className="sky-dome-credit">
+            <a href="https://github.com/astronexus/HYG-Database/tree/c7f7f883fe67/hyg/CURRENT" target="_blank" rel="noreferrer">HYG v4.1（David Nash / Astronexus）</a>
+            {' · '}
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>
+            {' · 等級で抽出、配信用に変換'}
+          </p>
+          <p className="sky-dome-credit">
+            星座線 · <a href="https://github.com/Stellarium/stellarium/blob/daace2add6a1bf886e8ee1934f51e9c69f818d18/skycultures/modern/description.md" target="_blank" rel="noreferrer">Stellarium team（Modern）</a>
+            {' · '}
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>
+            {' · 12星座を抽出、HYG恒星IDに変換 · '}
+            <a href="/sky-dome/constellation-lines-ATTRIBUTION.txt" target="_blank" rel="noreferrer">出典の詳細</a>
+          </p>
+          <p className="sky-dome-credit">
+            星座イラスト · moon-walkerオリジナル線画シルエット
+            {' · '}
+            <a href="/sky-dome/constellations/ATTRIBUTION.txt" target="_blank" rel="noreferrer">素材・ライセンスの詳細</a>
+          </p>
+        </>
       )}
       {!error && moonStatus === 'ready' && moonAppearance.visible && (
         <p className="sky-dome-credit">
@@ -542,6 +577,16 @@ export default function SkyDomePage({ navigate, location, production = false }: 
                 : <AppLink to="/ar/legacy" navigate={navigate} className="sky-dome-home">従来の月の案内を開く</AppLink>}
             </section>
           )}
+          {production && constellationsFailed && (
+            <section className="sky-dome-sensor-status" aria-label="星座の表示">
+              <p role="status">星座の素材を読み込めませんでした。月の観測はそのまま続けられます。</p>
+              <button type="button" onClick={() => {
+                setConstellationsFailed(false)
+                view.current?.retryConstellations?.()
+              }}>星座を再読み込み</button>
+              <button type="button" onClick={() => setConstellationsFailed(false)}>閉じる</button>
+            </section>
+          )}
           {viewing && (
             <section className="sky-dome-viewing-controls" aria-label="月の観賞">
               {production && !showHud && <p className="observation-viewing-status" role="status">
@@ -562,6 +607,8 @@ export default function SkyDomePage({ navigate, location, production = false }: 
             <button type="button" aria-haspopup="dialog" onClick={() => openCollection('records')}>観測記録</button>
             {production && <button type="button" aria-label="風景コレクション" aria-haspopup="dialog"
               onClick={() => openCollection('landscapes')}>風景</button>}
+            <button type="button" aria-label="星座コレクション" aria-haspopup="dialog"
+              onClick={() => openCollection('constellations')}>星座</button>
           </div>
           {production ? <details className="sky-dome-controls observation-panel" ref={settingsPanel}>
             <summary><span className="observation-panel-open">設定</span><span className="observation-panel-close">閉じる</span></summary>
@@ -693,11 +740,22 @@ export default function SkyDomePage({ navigate, location, production = false }: 
                   </label>
                 </>
               )}
-              <ConstellationControls settings={constellations} onChange={settings => {
-                setConstellations(settings)
-                if (!settings.enabled && !settings.artEnabled) setConstellationsFailed(false)
-              }}
-                catalogAvailable={usesCatalog} failed={constellationsFailed} />
+              <ConstellationControls
+                settings={constellations}
+                onChange={settings => {
+                  setConstellations(settings)
+                  if (!settings.enabled && !settings.artEnabled) setConstellationsFailed(false)
+                }}
+                debugOverride={constellationDebugOverride}
+                onDebugOverrideChange={enabled => {
+                  setConstellationDebugOverride(enabled)
+                  if (!enabled) setConstellationsFailed(false)
+                }}
+                unlockedCount={constellationProgress.purchases.length}
+                catalogAvailable={usesCatalog}
+                failed={constellationsFailed}
+                onOpenCollection={() => openCollection('constellations')}
+              />
               <div role="status" className="sky-dome-panorama-status">
                 {comparison === 'C' && !panorama.visible ? '天の川は非表示です。' :
                   panoramaStatus === 'failed' && comparison !== 'A' ? '天の川の画像を読み込めませんでした。' :
@@ -815,6 +873,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
                 setComparison(INITIAL_COMPARISON)
                 setCatalogStyle(INITIAL_CATALOG_STYLE)
                 setConstellations(DEFAULT_CONSTELLATION_SETTINGS)
+                setConstellationDebugOverride(false)
                 setMoonAppearance(current => viewing || animating
                   ? { ...DEFAULT_MOON_APPEARANCE, size: current.size, magnification: current.magnification }
                   : DEFAULT_MOON_APPEARANCE)
@@ -836,8 +895,11 @@ export default function SkyDomePage({ navigate, location, production = false }: 
       )}
       {!production && error && <button className="sky-dome-home lunar-error-collection" type="button" aria-haspopup="dialog"
         onClick={() => openCollection('records')}>観測記録</button>}
-      {collectionSection && <LunarCollectionDialog today={today} snapshot={collection} refresh={refreshCollection}
-        initialSection={collectionSection} close={() => setCollectionSection(null)} />}
+      {collectionSection && <LazyLunarCollectionDialog today={today} snapshot={collection} refresh={refreshCollection}
+        initialSection={collectionSection}
+        debugOverride={!production && constellationDebugOverride}
+        onDisableDebugOverride={production ? undefined : () => setConstellationDebugOverride(false)}
+        close={() => setCollectionSection(null)} />}
     </main>
   )
 }

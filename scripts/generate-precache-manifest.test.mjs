@@ -213,6 +213,7 @@ it('does not claim offline success if both the saved file and network are unavai
 it.each([
   ['/api/location', 'cors', {}], ['/api/moon', 'navigate', {}], ['/unknown', 'navigate', {}],
   ['/assets/other-build.js', 'cors', {}], ['/sw.js', 'cors', {}], ['/precache-manifest.json', 'cors', {}],
+  ['/sky-dome/constellations/orion.webp', 'cors', {}],
   ['/ar', 'cors', {}], ['https://other.test/moon-image.png', 'cors', {}],
   ['/moon-image.png', 'cors', { method: 'POST' }],
   ['/moon-image.png', 'cors', { headers: new Headers({ Range: 'bytes=0-10' }) }],

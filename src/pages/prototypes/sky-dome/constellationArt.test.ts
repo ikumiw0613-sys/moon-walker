@@ -212,4 +212,43 @@ describe('constellation layered line-art silhouettes', () => {
 
     layer.dispose()
   })
+
+  it('reports texture load failures without crashing and recovers via retryFailed', async () => {
+    const { ids, positions } = decodeStarCatalog(binary, true)
+    const points = new Points(new BufferGeometry().setAttribute('position', new BufferAttribute(positions, 3)))
+    const requestRender = vi.fn()
+    const onStatusChange = vi.fn()
+    let fail = true
+    const loadSpy = vi.spyOn(TextureLoader.prototype, 'loadAsync').mockImplementation(async () => {
+      if (fail) throw new Error('Network offline')
+      return new Texture<HTMLImageElement>()
+    })
+
+    const layer = createConstellationArt(points.geometry, ids!, 2048, requestRender, onStatusChange)
+    layer.update({
+      ...DEFAULT_CONSTELLATION_SETTINGS,
+      artEnabled: true,
+      artSelected: ['orion'],
+      artUnlocked: ['orion'],
+    }, true, false)
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(loadSpy).toHaveBeenCalledTimes(1)
+    expect(layer.slots.get('orion')!.status).toBe('failed')
+    expect(layer.slots.get('orion')!.mesh.visible).toBe(false)
+    expect(onStatusChange).toHaveBeenLastCalledWith(true)
+
+    fail = false
+    layer.retryFailed()
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(loadSpy).toHaveBeenCalledTimes(2)
+    expect(layer.slots.get('orion')!.status).toBe('ready')
+    expect(layer.slots.get('orion')!.mesh.visible).toBe(true)
+    expect(onStatusChange).toHaveBeenLastCalledWith(false)
+    expect(requestRender).toHaveBeenCalled()
+    layer.dispose()
+  })
 })

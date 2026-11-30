@@ -540,6 +540,13 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       onConstellationError = onError
       syncConstellationLines()
     },
+    retryConstellations() {
+      if (!allowConstellationLines) return
+      constellationFailed = false
+      constellationArtFailed = false
+      constellationArtLayer?.retryFailed()
+      syncConstellationLines()
+    },
     setHudVisible(visible: boolean) {
       if (hudVisible === visible) return
       hudVisible = visible

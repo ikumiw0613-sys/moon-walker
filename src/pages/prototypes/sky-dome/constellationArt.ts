@@ -460,6 +460,13 @@ export function createConstellationArt(
       latestHudVisible = hudVisible
       applyVisibility()
     },
+    retryFailed() {
+      for (const slot of slots.values()) {
+        if (slot.status === 'failed') slot.status = 'idle'
+      }
+      syncFailureState()
+      applyVisibility()
+    },
     dispose() {
       disposed = true
       group.removeFromParent()

@@ -1,54 +1,119 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Component, createElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { availablePoints, createBackup, earnedPoints, parseBackup, restoreCollection, spentPoints } from './lunarCollectionStore'
 import type { LunarCollection, LunarRecord, readCollection } from './lunarCollectionStore'
 import { calendarMonth } from './lunarCalendar'
 import { LandscapeCollection } from './LandscapeCollection'
 import './LunarCollection.css'
 
+export { ObservationStampControl } from './ObservationStampControl'
+export type CollectionSection = 'records' | 'landscapes' | 'constellations'
+
+export type ConstellationCollectionProps = {
+  collection: LunarCollection
+  refresh: () => void
+  debugOverride?: boolean
+  onDisableDebugOverride?: () => void
+}
+
+export type ConstellationLoaderFn = () => Promise<{ default: ComponentType<ConstellationCollectionProps> }>
+
+const defaultConstellationLoader: ConstellationLoaderFn = () =>
+  import('./ConstellationCollection').then(module => ({ default: module.ConstellationCollection }))
+
+export type LunarCollectionDialogProps = {
+  today: string
+  snapshot: ReturnType<typeof readCollection>
+  refresh: () => void
+  close: () => void
+  initialSection?: CollectionSection
+  debugOverride?: boolean
+  onDisableDebugOverride?: () => void
+  constellationLoader?: ConstellationLoaderFn
+}
+
 function messageFor(error: unknown) {
   return error instanceof Error ? error.message : '操作を完了できませんでした。'
 }
 
-export function ObservationStampControl({ record, register, recorded, storageError, unavailableMessage }: {
-  record: LunarRecord | null
-  register: (record: LunarRecord) => Promise<boolean>
-  recorded: boolean
-  storageError: string
-  unavailableMessage?: string
-}) {
-  const [confirming, setConfirming] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [earned, setEarned] = useState(false)
-  const [error, setError] = useState('')
+class SectionErrorBoundary extends Component<
+  { fallback: (retry: () => void) => ReactNode; onRetry: () => void; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false }
 
-  async function confirm() {
-    if (!record || busy) return
-    setBusy(true)
-    setError('')
-    try {
-      setEarned(await register(record))
-      setConfirming(false)
-    } catch (error) {
-      setError(messageFor(error))
-    } finally {
-      setBusy(false)
-    }
+  static getDerivedStateFromError() {
+    return { failed: true }
   }
 
-  return <div className="lunar-registration">
-    {recorded ? <p className="lunar-recorded" role="status">今日の観測は記録済み{earned && ` · +${record?.points} LP`}</p>
-      : confirming && record && !storageError ? <>
-        <p>今日の月を実際に肉眼で見ましたか？ 観測は自己申告で記録します。</p>
+  private handleRetry = () => {
+    this.setState({ failed: false })
+    this.props.onRetry()
+  }
+
+  render() {
+    if (this.state.failed) return this.props.fallback(this.handleRetry)
+    return this.props.children
+  }
+}
+
+type ConstellationLoadState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; component: ComponentType<ConstellationCollectionProps> }
+
+function LazyConstellationPanel({
+  loader = defaultConstellationLoader,
+  onBack,
+  ...props
+}: ConstellationCollectionProps & {
+  loader?: ConstellationLoaderFn
+  onBack: () => void
+}) {
+  const [attempt, setAttempt] = useState(0)
+  const [state, setState] = useState<ConstellationLoadState>({ status: 'loading' })
+
+  useEffect(() => {
+    let cancelled = false
+    void loader().then(
+      module => { if (!cancelled) setState({ status: 'ready', component: module.default }) },
+      () => { if (!cancelled) setState({ status: 'error' }) },
+    )
+    return () => { cancelled = true }
+  }, [loader, attempt])
+
+  function retry() {
+    setState({ status: 'loading' })
+    setAttempt(count => count + 1)
+  }
+
+  function renderError(onRetry: () => void) {
+    return (
+      <div className="lunar-collection-fallback">
+        <p className="lunar-alert" role="alert">
+          星座コレクションを読み込めませんでした。通信状態を確認して再試行してください。
+        </p>
         <div className="lunar-buttons">
-          <button type="button" disabled={busy} onClick={confirm}>肉眼で見た・登録</button>
-          <button type="button" disabled={busy} onClick={() => { setConfirming(false); setError('') }}>キャンセル</button>
+          <button type="button" onClick={onRetry}>再試行</button>
+          <button type="button" onClick={onBack}>観測記録に戻る</button>
         </div>
-      </> : <>
-        <button type="button" disabled={!record || !!storageError} onClick={() => setConfirming(true)}>今日の月を観測した</button>
-        {!record && <p>{unavailableMessage ?? '現在地の Live Observation と Sensor Mode で月を捕捉すると記録できます。'}</p>}
-      </>}
-    {(error || storageError) && <p className="lunar-alert" role="alert">{error || storageError}</p>}
-  </div>
+      </div>
+    )
+  }
+
+  if (state.status === 'loading') {
+    return <p role="status">星座コレクションを読み込んでいます…</p>
+  }
+
+  if (state.status === 'error') {
+    return renderError(retry)
+  }
+
+  return (
+    <SectionErrorBoundary onRetry={retry} fallback={renderError}>
+      {createElement(state.component, props)}
+    </SectionErrorBoundary>
+  )
 }
 
 function MoonStamp({ record }: { record: LunarRecord }) {
@@ -69,16 +134,13 @@ function MoonStamp({ record }: { record: LunarRecord }) {
 
 const weekdays = ['日', '月', '火', '水', '木', '金', '土']
 
-export function LunarCollectionDialog({ today, snapshot, refresh, close, initialSection = 'records' }: {
-  today: string
-  snapshot: ReturnType<typeof readCollection>
-  refresh: () => void
-  close: () => void
-  initialSection?: 'records' | 'landscapes'
-}) {
+export function LunarCollectionDialog({
+  today, snapshot, refresh, close, initialSection = 'records',
+  debugOverride = false, onDisableDebugOverride, constellationLoader,
+}: LunarCollectionDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const [showLandscapes, setShowLandscapes] = useState(initialSection === 'landscapes')
+  const [section, setSection] = useState<CollectionSection>(initialSection)
   const [calendar, setCalendar] = useState(() => calendarMonth(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1))
   const [pending, setPending] = useState<{ data: LunarCollection; raw: typeof snapshot.raw } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -98,7 +160,7 @@ export function LunarCollectionDialog({ today, snapshot, refresh, close, initial
   useLayoutEffect(() => {
     if (dialog.current) dialog.current.scrollTop = 0
     heading.current?.focus({ preventScroll: true })
-  }, [showLandscapes])
+  }, [section])
 
   async function exportBackup() {
     const { collection, error } = snapshot
@@ -156,24 +218,41 @@ export function LunarCollectionDialog({ today, snapshot, refresh, close, initial
     }
   }
 
-  return <dialog ref={dialog} className="lunar-collection" aria-labelledby="lunar-collection-title"
+  return <dialog ref={dialog} className="lunar-collection" data-section={section} aria-labelledby="lunar-collection-title"
     onCancel={event => { event.preventDefault(); close() }}>
     <header className="lunar-collection-header">
       <h2 id="lunar-collection-title" ref={heading} tabIndex={-1}>
-        {showLandscapes ? 'LANDSCAPE COLLECTION' : 'LUNAR COLLECTION'}
+        {section === 'constellations' ? 'CONSTELLATION COLLECTION'
+          : section === 'landscapes' ? 'LANDSCAPE COLLECTION'
+            : 'LUNAR COLLECTION'}
       </h2>
       <button type="button" onClick={close}>閉じる</button>
     </header>
+    <nav className="lunar-section-tabs" aria-label="コレクション切り替え">
+      <button type="button" aria-pressed={section === 'records'} disabled={busy}
+        onClick={() => setSection('records')}>観測記録</button>
+      <button type="button" aria-pressed={section === 'landscapes'} disabled={busy}
+        onClick={() => setSection('landscapes')}>風景</button>
+      <button type="button" aria-pressed={section === 'constellations'} disabled={busy}
+        onClick={() => setSection('constellations')}>星座</button>
+    </nav>
     {snapshot.error && <p className="lunar-alert" role="alert">{snapshot.error} 既存の保存データは保持されています。</p>}
-    {showLandscapes ? <>
-      <button type="button" className="lunar-landscape-back" onClick={() => setShowLandscapes(false)}>‹ 観測記録に戻る</button>
-      {snapshot.collection && <LandscapeCollection collection={snapshot.collection} refresh={refresh} />}
-    </> : <>
+    {section === 'landscapes' ? (
+      snapshot.collection && <LandscapeCollection collection={snapshot.collection} refresh={refresh} />
+    ) : section === 'constellations' ? (
+      snapshot.collection && <LazyConstellationPanel
+        collection={snapshot.collection}
+        refresh={refresh}
+        debugOverride={debugOverride}
+        onDisableDebugOverride={onDisableDebugOverride}
+        loader={constellationLoader}
+        onBack={() => setSection('records')}
+      />
+    ) : <>
       <dl className="lunar-totals">
         <div><dt>累計観測日数</dt><dd>{snapshot.collection ? observations.length : '—'} <span>日</span></dd></div>
         <div><dt>累計獲得ポイント</dt><dd>{total} <span>LP</span></dd></div>
       </dl>
-      <button type="button" className="lunar-landscape-link" disabled={busy} onClick={() => setShowLandscapes(true)}>風景コレクション</button>
       <section aria-label="月間カレンダー">
         <div className="lunar-month">
           <button type="button" aria-label="前月" disabled={year === 1 && month === 0}
@@ -211,7 +290,8 @@ export function LunarCollectionDialog({ today, snapshot, refresh, close, initial
         {pending && <div className="lunar-restore">
           <p>復元するファイルには観測 {pending.data.observations.length} 日、累計 {earnedPoints(pending.data)} LP、
             消費 {spentPoints(pending.data)} LP、保有 {availablePoints(pending.data)} LP、
-            解放済み風景 {1 + pending.data.landscapes.purchases.length} 件が含まれます。</p>
+            解放済み風景 {1 + pending.data.landscapes.purchases.length} 件、
+            解放済み星座 {pending.data.constellations.purchases.length} 件が含まれます。</p>
           <p>復元すると、現在このブラウザにある観測記録と進捗が置き換わります。</p>
           <div className="lunar-buttons">
             <button type="button" disabled={busy} onClick={restoreBackup}>置き換えて復元</button>

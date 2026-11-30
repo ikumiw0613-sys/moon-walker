@@ -5,19 +5,54 @@ import type { ConstellationSettings } from './constellationSettings'
 const seasons = [...new Set(definitions.map(({ season }) => season))]
 const artEntries = definitions.filter(({ id }) => CONSTELLATION_ART_IDS.includes(id))
 
-export function ConstellationControls({ settings, onChange, catalogAvailable, failed }: {
+export function ConstellationControls({
+  settings,
+  onChange,
+  debugOverride,
+  onDebugOverrideChange,
+  unlockedCount,
+  catalogAvailable,
+  failed,
+  onOpenCollection,
+}: {
   settings: ConstellationSettings
   onChange: (settings: ConstellationSettings) => void
+  debugOverride: boolean
+  onDebugOverrideChange: (enabled: boolean) => void
+  unlockedCount: number
   catalogAvailable: boolean
   failed: boolean
+  onOpenCollection: () => void
 }) {
   return (
     <details className="sky-dome-appearance" id="sky-dome-constellations">
       <summary>星座線</summary>
+      <p className="sky-dome-constellation-mode" role="status">
+        {debugOverride
+          ? 'デバッグ仮表示中（LP・購入状態・保存データには影響しません）'
+          : `通常表示中（解放済み ${unlockedCount} / ${definitions.length} 星座を反映）`}
+      </p>
+      <div className="lunar-buttons">
+        <button type="button" onClick={onOpenCollection}>星座コレクションを開く</button>
+      </div>
       <label className="sky-dome-color-toggle">
-        <input id="sky-dome-constellation-enabled" type="checkbox" checked={settings.enabled} onChange={event =>
-          onChange({ ...settings, enabled: event.currentTarget.checked })} />
-        星座線を表示
+        <input
+          id="sky-dome-constellation-debug-override"
+          type="checkbox"
+          checked={debugOverride}
+          onChange={event => onDebugOverrideChange(event.currentTarget.checked)}
+        />
+        デバッグ仮表示で上書き（未解放の星座も検証）
+      </label>
+      <label className="sky-dome-color-toggle">
+        <input
+          id="sky-dome-constellation-enabled"
+          type="checkbox"
+          checked={settings.enabled}
+          disabled={!debugOverride}
+          onChange={event => onChange({ ...settings, enabled: event.currentTarget.checked })}
+        />
+        星座線を表示（デバッグ）
       </label>
       <label className="sky-dome-color-toggle">
         <input id="sky-dome-constellation-star-highlight" type="checkbox" checked={settings.starHighlight} onChange={event =>
@@ -27,8 +62,10 @@ export function ConstellationControls({ settings, onChange, catalogAvailable, fa
       {!catalogAvailable && <p>実恒星を使う比較モード B・D で表示できます。</p>}
       {failed && <p role="status">星座線を読み込めませんでした。</p>}
       <div className="lunar-buttons">
-        <button type="button" onClick={() => onChange({ ...settings, enabled: true, selected: CONSTELLATION_IDS })}>すべて表示</button>
-        <button type="button" onClick={() => onChange({ ...settings, selected: [] })}>すべて非表示</button>
+        <button type="button" disabled={!debugOverride}
+          onClick={() => onChange({ ...settings, enabled: true, selected: CONSTELLATION_IDS })}>すべて表示</button>
+        <button type="button" disabled={!debugOverride}
+          onClick={() => onChange({ ...settings, selected: [] })}>すべて非表示</button>
         <button type="button" onClick={() => onChange(DEFAULT_CONSTELLATION_SETTINGS)}>星座設定をリセット</button>
       </div>
       <div className="sky-dome-fov">
@@ -63,10 +100,15 @@ export function ConstellationControls({ settings, onChange, catalogAvailable, fa
           <legend>{season}</legend>
           {definitions.filter(item => item.season === season).map(({ id, ja }) =>
             <label className="sky-dome-color-toggle" key={id}>
-              <input type="checkbox" checked={settings.selected.includes(id)} onChange={event => onChange({
-                ...settings,
-                selected: event.currentTarget.checked ? [...settings.selected, id] : settings.selected.filter(item => item !== id),
-              })} />
+              <input
+                type="checkbox"
+                disabled={!debugOverride}
+                checked={settings.selected.includes(id)}
+                onChange={event => onChange({
+                  ...settings,
+                  selected: event.currentTarget.checked ? [...settings.selected, id] : settings.selected.filter(item => item !== id),
+                })}
+              />
               {ja}
             </label>)}
         </fieldset>)}
@@ -74,15 +116,22 @@ export function ConstellationControls({ settings, onChange, catalogAvailable, fa
       <div className="sky-dome-constellation-art">
         <p className="sky-dome-constellation-art-title">星座イラスト（線画シルエット・12星座）</p>
         <label className="sky-dome-color-toggle">
-          <input id="sky-dome-constellation-art-enabled" type="checkbox" checked={settings.artEnabled} onChange={event =>
-            onChange({ ...settings, artEnabled: event.currentTarget.checked })} />
-          星座イラストを表示
+          <input
+            id="sky-dome-constellation-art-enabled"
+            type="checkbox"
+            disabled={!debugOverride}
+            checked={settings.artEnabled}
+            onChange={event => onChange({ ...settings, artEnabled: event.currentTarget.checked })}
+          />
+          星座イラストを表示（デバッグ）
         </label>
         <div className="lunar-buttons">
-          <button type="button" onClick={() => onChange({ ...settings, artEnabled: true, artSelected: CONSTELLATION_ART_IDS })}>
+          <button type="button" disabled={!debugOverride}
+            onClick={() => onChange({ ...settings, artEnabled: true, artSelected: CONSTELLATION_ART_IDS })}>
             イラストをすべて表示
           </button>
-          <button type="button" onClick={() => onChange({ ...settings, artSelected: [] })}>
+          <button type="button" disabled={!debugOverride}
+            onClick={() => onChange({ ...settings, artSelected: [] })}>
             イラストをすべて非表示
           </button>
           <button type="button" onClick={() => onChange({
@@ -162,13 +211,17 @@ export function ConstellationControls({ settings, onChange, catalogAvailable, fa
               const unlocked = settings.artUnlocked.includes(id)
               return (
                 <label className="sky-dome-color-toggle" key={id}>
-                  <input type="checkbox" disabled={!unlocked} checked={unlocked && settings.artSelected.includes(id)}
+                  <input
+                    type="checkbox"
+                    disabled={!debugOverride || !unlocked}
+                    checked={unlocked && settings.artSelected.includes(id)}
                     onChange={event => onChange({
                       ...settings,
                       artSelected: event.currentTarget.checked
                         ? [...settings.artSelected, id]
                         : settings.artSelected.filter(item => item !== id),
-                    })} />
+                    })}
+                  />
                   {ja}
                 </label>
               )
