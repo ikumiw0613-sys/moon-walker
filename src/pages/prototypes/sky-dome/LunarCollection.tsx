@@ -1,9 +1,12 @@
 import { Component, createElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
-import { availablePoints, createBackup, earnedPoints, parseBackup, restoreCollection, spentPoints } from './lunarCollectionStore'
+import { availablePoints, createBackup, earnedPoints, EMPTY_COLLECTION, parseBackup, restoreCollection, spentPoints } from './lunarCollectionStore'
 import type { LunarCollection, LunarRecord, readCollection } from './lunarCollectionStore'
 import { calendarMonth } from './lunarCalendar'
+import type { ExperienceConstellationState } from './ConstellationCollection'
+import type { LandscapeId } from './landscapeDefinitions'
 import { LandscapeCollection } from './LandscapeCollection'
+import type { SkyMode } from './skyMode'
 import './LunarCollection.css'
 
 export { ObservationStampControl } from './ObservationStampControl'
@@ -12,6 +15,9 @@ export type CollectionSection = 'records' | 'landscapes' | 'constellations'
 export type ConstellationCollectionProps = {
   collection: LunarCollection
   refresh: () => void
+  skyMode?: SkyMode
+  experienceState?: ExperienceConstellationState
+  onExperienceChange?: (next: ExperienceConstellationState) => void
   debugOverride?: boolean
   onDisableDebugOverride?: () => void
 }
@@ -27,6 +33,11 @@ export type LunarCollectionDialogProps = {
   refresh: () => void
   close: () => void
   initialSection?: CollectionSection
+  skyMode?: SkyMode
+  experienceConstellations?: ExperienceConstellationState
+  onExperienceConstellationsChange?: (next: ExperienceConstellationState) => void
+  experienceLandscapeId?: LandscapeId
+  onExperienceLandscapeSelect?: (id: LandscapeId) => void
   debugOverride?: boolean
   onDisableDebugOverride?: () => void
   constellationLoader?: ConstellationLoaderFn
@@ -136,11 +147,17 @@ const weekdays = ['日', '月', '火', '水', '木', '金', '土']
 
 export function LunarCollectionDialog({
   today, snapshot, refresh, close, initialSection = 'records',
+  skyMode = 'observation',
+  experienceConstellations, onExperienceConstellationsChange,
+  experienceLandscapeId, onExperienceLandscapeSelect,
   debugOverride = false, onDisableDebugOverride, constellationLoader,
 }: LunarCollectionDialogProps) {
+  const experience = skyMode === 'experience'
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const [section, setSection] = useState<CollectionSection>(initialSection)
+  const [section, setSection] = useState<CollectionSection>(
+    experience && initialSection === 'records' ? 'constellations' : initialSection,
+  )
   const [calendar, setCalendar] = useState(() => calendarMonth(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1))
   const [pending, setPending] = useState<{ data: LunarCollection; raw: typeof snapshot.raw } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -203,11 +220,11 @@ export function LunarCollectionDialog({
   }
 
   async function restoreBackup() {
-    if (!pending || busy) return
+    if (experience || !pending || busy) return
     setBusy(true)
     setError('')
     try {
-      await restoreCollection(pending.data, pending.raw)
+      await restoreCollection(pending.data, pending.raw, skyMode)
       setPending(null)
       setStatus('観測記録と進捗を復元しました。')
     } catch (error) {
@@ -228,25 +245,34 @@ export function LunarCollectionDialog({
       </h2>
       <button type="button" onClick={close}>閉じる</button>
     </header>
-    <nav className="lunar-section-tabs" aria-label="コレクション切り替え">
-      <button type="button" aria-pressed={section === 'records'} disabled={busy}
-        onClick={() => setSection('records')}>観測記録</button>
+    <nav className="lunar-section-tabs" data-experience={experience} aria-label="コレクション切り替え">
+      {!experience && <button type="button" aria-pressed={section === 'records'} disabled={busy}
+        onClick={() => setSection('records')}>観測記録</button>}
       <button type="button" aria-pressed={section === 'landscapes'} disabled={busy}
         onClick={() => setSection('landscapes')}>風景</button>
       <button type="button" aria-pressed={section === 'constellations'} disabled={busy}
         onClick={() => setSection('constellations')}>星座</button>
     </nav>
-    {snapshot.error && <p className="lunar-alert" role="alert">{snapshot.error} 既存の保存データは保持されています。</p>}
+    {!experience && snapshot.error && <p className="lunar-alert" role="alert">{snapshot.error} 既存の保存データは保持されています。</p>}
     {section === 'landscapes' ? (
-      snapshot.collection && <LandscapeCollection collection={snapshot.collection} refresh={refresh} />
-    ) : section === 'constellations' ? (
-      snapshot.collection && <LazyConstellationPanel
-        collection={snapshot.collection}
+      (experience || snapshot.collection) && <LandscapeCollection
+        collection={snapshot.collection ?? EMPTY_COLLECTION}
         refresh={refresh}
-        debugOverride={debugOverride}
-        onDisableDebugOverride={onDisableDebugOverride}
+        skyMode={skyMode}
+        experienceSelected={experienceLandscapeId}
+        onExperienceSelect={onExperienceLandscapeSelect}
+      />
+    ) : (experience || section === 'constellations') ? (
+      (experience || snapshot.collection) && <LazyConstellationPanel
+        collection={snapshot.collection ?? EMPTY_COLLECTION}
+        refresh={refresh}
+        skyMode={skyMode}
+        experienceState={experienceConstellations}
+        onExperienceChange={onExperienceConstellationsChange}
+        debugOverride={!experience && debugOverride}
+        onDisableDebugOverride={experience ? undefined : onDisableDebugOverride}
         loader={constellationLoader}
-        onBack={() => setSection('records')}
+        onBack={() => setSection(experience ? 'landscapes' : 'records')}
       />
     ) : <>
       <dl className="lunar-totals">

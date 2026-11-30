@@ -3,6 +3,7 @@ import { MoonPhase } from 'astronomy-engine'
 import { AppLink } from '../../../app/navigation/AppNavigation'
 import type { Navigate } from '../../../app/navigation/AppNavigation'
 import type { GeolocationAccess } from '../../../features/geolocation/types'
+import { isObservationLocation } from '../../../features/geolocation/geolocation'
 import { createSkyDome, INITIAL_FOV, INITIAL_PITCH, MAX_FOV, MIN_FOV, MIN_MOON_FOV } from './createSkyDome'
 import type { SkyDomeReadout } from './createSkyDome'
 import { DEFAULT_LANDSCAPE } from './skyLandscape'
@@ -12,14 +13,16 @@ import { SkyAtmosphereControls } from './SkyAtmosphereControls'
 import { DEFAULT_PANORAMA_SETTINGS } from './skyPanorama'
 import type { PanoramaResolution, PanoramaStatus } from './skyPanorama'
 import type { CatalogStatus, MagnitudeLimit } from './starCatalog'
+import { CONSTELLATION_IDS } from './constellationCatalog'
 import { ConstellationControls } from './ConstellationControls'
+import type { ExperienceConstellationState } from './ConstellationCollection'
 import { DEFAULT_CONSTELLATION_SETTINGS } from './constellationSettings'
 import type { ConstellationSettings } from './constellationSettings'
 import { CATALOG_SKY_PRESETS, DEFAULT_STAR_APPEARANCE, ENHANCED_STAR_APPEARANCE } from './starMaterial'
 import type { CatalogSkyStyle, StarAppearance } from './starMaterial'
 import { SkyMoonControls } from './SkyMoonControls'
 import { DEFAULT_MOON_LIGHTING, ENHANCED_MOON_LIGHTING } from './moonLighting'
-import { DEFAULT_MOON_APPEARANCE } from './moonObservation'
+import { DEFAULT_MOON_APPEARANCE, observeMoon } from './moonObservation'
 import { SkyObservationControls } from './SkyObservationControls'
 import { subscribeVisibleTicks, useSkyObservation } from './useSkyObservation'
 import { useSkySensor } from './useSkySensor'
@@ -27,6 +30,11 @@ import type { MoonTextureStatus } from './skyMoon'
 import { ACTUAL_MOON_RENDER_SCALE, moonSizeFactor } from './skyMoon'
 import { LunarHud } from './LunarHud'
 import { ObservationSettings } from './ObservationUi'
+import { ExperienceTimeControls } from './ExperienceTimeControls'
+import { formatExperienceDateTime } from './experienceTime'
+import { findRecommendedExperienceDate } from './experienceRecommendations'
+import { EXPERIENCE_SAMPLE_LOCATION } from './skyMode'
+import type { SkyMode } from './skyMode'
 import { discoveryReasons, INITIAL_MOON_DISCOVERY, moonDiscoveryProgress } from './moonDiscovery'
 import type { DiscoveryPhase, MoonDiscovery } from './moonDiscovery'
 import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS, INITIAL_MOON_PRESENTATION,
@@ -34,9 +42,11 @@ import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS, INI
 import { ObservationStampControl } from './ObservationStampControl'
 import { LazyLunarCollectionDialog } from './CollectionDialogLoader'
 import type { CollectionSection } from './LunarCollection'
-import { addObservation, EMPTY_CONSTELLATIONS, localDate, localObservationTime, OBSERVATION_POINTS, readCollection, subscribeCollection } from './lunarCollectionStore'
+import { addObservation, EMPTY_CONSTELLATIONS, localDate, localObservationTime, OBSERVATION_POINTS, readCollection,
+  setCollectionWriteMode, subscribeCollection } from './lunarCollectionStore'
 import type { LunarRecord } from './lunarCollectionStore'
 import { DEFAULT_LANDSCAPE_ID } from './landscapeDefinitions'
+import type { LandscapeId } from './landscapeDefinitions'
 import type { MoonAppearance, MoonObservation } from './moonObservation'
 import './SkyDomePage.css'
 
@@ -102,9 +112,11 @@ function productionMoonSizing(moonScale: number): Pick<MoonAppearance, 'size' | 
     : { size: 'actual', magnification: DEFAULT_MOON_APPEARANCE.magnification }
 }
 
-export default function SkyDomePage({ navigate, location, production = false }: {
-  navigate: Navigate; location: GeolocationAccess; production?: boolean
+export default function SkyDomePage({ navigate, location, production = false, skyMode = 'observation' }: {
+  navigate: Navigate; location: GeolocationAccess; production?: boolean; skyMode?: SkyMode
 }) {
+  const experience = production && skyMode === 'experience'
+  const effectiveSkyMode: SkyMode = experience ? 'experience' : 'observation'
   const surface = useRef<HTMLDivElement>(null)
   const settingsPanel = useRef<HTMLDetailsElement>(null)
   const view = useRef<ReturnType<typeof createSkyDome>>(null)
@@ -160,14 +172,61 @@ export default function SkyDomePage({ navigate, location, production = false }: 
     : DEFAULT_MOON_APPEARANCE)
   const [moonStatus, setMoonStatus] = useState<MoonTextureStatus>('hidden')
   const [collection, setCollection] = useState(readCollection)
-  const landscapeId = collection.collection?.landscapes.selected ?? DEFAULT_LANDSCAPE_ID
+  const [experienceConstellations, setExperienceConstellations] = useState<ExperienceConstellationState>(() => ({
+    enabled: true,
+    artEnabled: true,
+    visible: [...CONSTELLATION_IDS],
+  }))
+  const [experienceLandscapeId, setExperienceLandscapeId] = useState<LandscapeId>(DEFAULT_LANDSCAPE_ID)
+  const [timePanelOpen, setTimePanelOpen] = useState(false)
+  const [experienceReferenceTime] = useState(() => new Date())
+  const validRealLocation = location.state.status === 'success' && isObservationLocation(location.state.location)
+    ? location.state.location : null
+  const experienceSite = useMemo(() => validRealLocation
+    ? {
+      latitude: validRealLocation.latitude,
+      longitude: validRealLocation.longitude,
+      altitudeMeters: validRealLocation.altitude ?? 0,
+    }
+    : {
+      latitude: EXPERIENCE_SAMPLE_LOCATION.latitude,
+      longitude: EXPERIENCE_SAMPLE_LOCATION.longitude,
+      altitudeMeters: EXPERIENCE_SAMPLE_LOCATION.altitude,
+    }, [validRealLocation])
+  const sampleLocationLabel = experience && !validRealLocation ? EXPERIENCE_SAMPLE_LOCATION.label : null
+  const recommendedSky = useMemo(
+    () => experience ? findRecommendedExperienceDate(experienceSite, experienceReferenceTime) : null,
+    [experience, experienceSite, experienceReferenceTime],
+  )
+  const [experienceAnchorDate, setExperienceAnchorDate] = useState<Date | null>(null)
+  const [experienceSliderOffset, setExperienceSliderOffset] = useState(0)
+  const baseExperienceDate = experienceAnchorDate ?? recommendedSky?.date ?? experienceReferenceTime
+  const experienceDate = useMemo(
+    () => new Date(baseExperienceDate.getTime() + experienceSliderOffset * 60_000),
+    [baseExperienceDate, experienceSliderOffset],
+  )
+  const experienceMoonObservation = useMemo(() => experience ? observeMoon({
+    date: experienceDate,
+    latitude: experienceSite.latitude,
+    longitude: experienceSite.longitude,
+    altitudeMeters: experienceSite.altitudeMeters,
+  }) : null, [experience, experienceDate, experienceSite])
+
+  useLayoutEffect(() => {
+    setCollectionWriteMode(effectiveSkyMode)
+    return () => setCollectionWriteMode('observation')
+  }, [effectiveSkyMode])
+
+  const landscapeId = experience
+    ? experienceLandscapeId
+    : (collection.collection?.landscapes.selected ?? DEFAULT_LANDSCAPE_ID)
   const constellationProgress = collection.collection?.constellations ?? EMPTY_CONSTELLATIONS
   const [collectionSection, setCollectionSection] = useState<CollectionSection | null>(null)
   const [today, setToday] = useState(() => localDate(new Date()))
   const [capture, setCapture] = useState<{ scope: string; record: LunarRecord } | null>(null)
   const activeRecord = useRef<LunarRecord | null>(null)
   const refreshCollection = useCallback(() => setCollection(readCollection()), [])
-  const moonObservation = observationState.sample?.observation ?? null
+  const moonObservation = experience ? experienceMoonObservation : (observationState.sample?.observation ?? null)
   const viewing = presentation.phase === 'VIEWING'
   const animating = presentation.phase === 'DISCOVERY_ANIMATION'
   const viewingTarget = viewingMoonMagnification(moonSizeFactor(moonAppearance))
@@ -182,16 +241,18 @@ export default function SkyDomePage({ navigate, location, production = false }: 
     preset.style.magnitude === magnitude && Object.entries(preset.appearance)
       .every(([key, value]) => starAppearance[key as keyof StarAppearance] === value))?.[0] ?? ''
   const enhancedAppearance = distribution < DEFAULT_STAR_APPEARANCE.distribution || minimumSize > 0
-  const sensor = useSkySensor(view, production)
+  const sensor = useSkySensor(view, production, experience)
   const { mode, manualSite, location: observerLocation } = observationState
   // The live celestial clock changes every ten seconds. Only the selected site
-  // (or an explicit manual date) identifies a new observation.
-  const discoveryContext = JSON.stringify(mode === 'manual'
-    ? [mode, manualSite.latitude, manualSite.longitude, manualSite.utc]
-    : [mode, observerLocation?.latitude, observerLocation?.longitude, observerLocation?.altitude ?? 0])
+  // (or an explicit manual/experience date) identifies a new observation.
+  const discoveryContext = JSON.stringify(experience
+    ? ['experience', experienceSite.latitude, experienceSite.longitude, experienceDate.getTime()]
+    : mode === 'manual'
+      ? [mode, manualSite.latitude, manualSite.longitude, manualSite.utc]
+      : [mode, observerLocation?.latitude, observerLocation?.longitude, observerLocation?.altitude ?? 0])
   const automatic = preview === 'auto'
   const discoveryEnabled = automatic && (!production || sensor.enabled || !sensor.requested)
-  const captureScope = mode === 'live' && sensor.enabled && discoveryEnabled && !error && moonAppearance.visible
+  const captureScope = !experience && mode === 'live' && sensor.enabled && discoveryEnabled && !error && moonAppearance.visible
     && !moonAppearance.debug && moonObservation && moonObservation.altitude >= 0
     ? JSON.stringify([discoveryContext, sensor.correction, sensor.calibration.absoluteOrientation]) : null
   const startCapturePresentation = useEffectEvent((sensorCapture?: { context: string; moon: MoonObservation }) => {
@@ -262,7 +323,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
       view.current = null
     }
   }, [production])
-  const record = viewing && presentation.source === 'capture' && capture?.scope === captureScope
+  const record = !experience && viewing && presentation.source === 'capture' && capture?.scope === captureScope
     && capture.record.date === today ? capture.record : null
 
   useLayoutEffect(() => {
@@ -276,8 +337,9 @@ export default function SkyDomePage({ navigate, location, production = false }: 
   useEffect(() => subscribeCollection(refreshCollection), [refreshCollection])
 
   async function registerObservation(record: LunarRecord) {
+    if (experience) throw new Error('体験モードでは観測記録を登録できません。')
     try {
-      return await addObservation(record, () => activeRecord.current === record)
+      return await addObservation(record, () => activeRecord.current === record, effectiveSkyMode)
     } finally {
       refreshCollection()
     }
@@ -346,6 +408,17 @@ export default function SkyDomePage({ navigate, location, production = false }: 
   }, [usesCatalog, magnitude])
 
   const effectiveConstellations = useMemo<ConstellationSettings>(() => {
+    if (experience) {
+      const enabled = experienceConstellations.enabled && experienceConstellations.visible.length > 0
+      return {
+        ...DEFAULT_CONSTELLATION_SETTINGS,
+        enabled,
+        selected: experienceConstellations.visible,
+        artEnabled: enabled && experienceConstellations.artEnabled,
+        artSelected: experienceConstellations.visible,
+        artUnlocked: [...CONSTELLATION_IDS],
+      }
+    }
     if (!production && constellationDebugOverride) return constellations
     const unlocked = constellationProgress.purchases.map(purchase => purchase.id)
     const unlockedSet = new Set<string>(unlocked)
@@ -360,7 +433,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
       artSelected: visible,
       artUnlocked: unlocked,
     }
-  }, [production, constellationDebugOverride, constellations, constellationProgress])
+  }, [experience, experienceConstellations, production, constellationDebugOverride, constellations, constellationProgress])
 
   useEffect(() => {
     view.current?.setConstellationLines(effectiveConstellations, () => setConstellationsFailed(true))
@@ -426,8 +499,14 @@ export default function SkyDomePage({ navigate, location, production = false }: 
 
   function openCollection(section: CollectionSection) {
     if (settingsPanel.current) settingsPanel.current.open = false
-    refreshCollection()
-    setCollectionSection(section)
+    setTimePanelOpen(false)
+    if (!experience) refreshCollection()
+    setCollectionSection(experience && section === 'records' ? 'constellations' : section)
+  }
+
+  function toggleTimePanel() {
+    if (settingsPanel.current) settingsPanel.current.open = false
+    setTimePanelOpen(open => !open)
   }
 
   function returnToSearch() {
@@ -462,11 +541,15 @@ export default function SkyDomePage({ navigate, location, production = false }: 
   const skyDescription = (
     <div>
       {production && <p>仮想の星空を表示しています。カメラ映像は使用していません。</p>}
-      {observationState.mode === 'live'
+      {experience ? (
+        <p>{sampleLocationLabel ? `${sampleLocationLabel}と指定日時に基づく体験用の星空です。`
+          : '現在地と指定日時に基づく体験用の星空です。'}</p>
+      ) : observationState.mode === 'live'
         ? <p>{moonObservation ? '現在地と端末時刻に基づく天体配置です。'
           : '現在地の取得まで、参照用の固定天球を表示します。'}</p>
         : <p>手動で指定した日時・地点の検証用の空です。</p>}
-      {production && <p>観測画面では現在地を端末内の天体計算に使います。緯度・経度は観測記録やバックアップに含まれません。</p>}
+      {production && !experience && <p>観測画面では現在地を端末内の天体計算に使います。緯度・経度は観測記録やバックアップに含まれません。</p>}
+      {experience && <p>体験モードでは観測記録の登録やLunar Pointsの増減、解放状態の保存は行われません。</p>}
       {comparison === 'A' && <p>比較モード A の恒星と天の川には固定の配置を使用します。</p>}
       {landscape.terrain && <p>{production ? '風景と薄雲は仮想的な演出です。' : '表示中の風景は演出用です。実際の観測地点の地形は反映していません。'}</p>}
       {atmosphere.enabled && <p>大気は観賞用の表現です。実際の天候や昼夜は反映していません。</p>}
@@ -527,9 +610,14 @@ export default function SkyDomePage({ navigate, location, production = false }: 
 
   return (
     <main className={production ? 'sky-dome-page observation-page' : 'sky-dome-page'}
-      data-presentation={presentation.phase} aria-label={production ? '3D天体観測' : undefined}>
+      data-sky-mode={effectiveSkyMode}
+      data-presentation={presentation.phase}
+      aria-label={experience ? '体験モード 3D星空' : production ? '3D天体観測' : undefined}>
       <div ref={surface} className="sky-dome-surface" aria-hidden="true" />
-      <LunarHud production={production} productionStatus={observationStatus}
+      <LunarHud production={production} skyMode={effectiveSkyMode}
+        experienceDate={experience ? experienceDate : null}
+        sampleLocationLabel={sampleLocationLabel}
+        productionStatus={observationStatus}
         visible={showHud} phase={hudPhase} preview={!automatic} progressArc={progressArc}
         animating={animating} viewing={viewing}
         moon={moonObservation} moonVisible={moonAppearance.visible}
@@ -537,7 +625,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
       {(production ? waitingForSensor || error : !hudEnabled && !viewing) && (
         <header className="sky-dome-header">
           <div>
-            <h1>{production ? '3D天体観測' : '3D天球'}</h1>
+            <h1>{experience ? '体験モード' : production ? '3D天体観測' : '3D天球'}</h1>
             {!production && skyDescription}
           </div>
           {(!production || error) && <AppLink to="/" navigate={navigate} className="sky-dome-home">ホームへ</AppLink>}
@@ -546,13 +634,14 @@ export default function SkyDomePage({ navigate, location, production = false }: 
       {error ? (
         <section className="sky-dome-error" role="alert">
           <h2>{production ? '星空を表示できませんでした' : '3D天球を表示できません'}</h2>
-          <p>{production ? (error === 'unsupported' ? '別のブラウザか端末で開くか、従来の月の案内をご利用ください。'
+          <p>{production ? (error === 'unsupported' ? (experience ? 'WebGL 2に対応したブラウザまたはスマートフォンでご利用ください。' : '別のブラウザか端末で開くか、従来の月の案内をご利用ください。')
             : '表示が中断されました。ページを開き直してください。') : error === 'unsupported'
             ? 'WebGL 2に対応したブラウザで開き、グラフィックアクセラレーションの設定を確認してください。'
             : '描画が中断されました。復帰しない場合は、ページを開き直してください。'}</p>
           {production && <div className="observation-error-actions">
-            <AppLink to="/ar/legacy" navigate={navigate} className="sky-dome-home">従来の月の案内を開く</AppLink>
-            <button type="button" className="sky-dome-home" aria-haspopup="dialog" onClick={() => openCollection('records')}>観測記録</button>
+            {!experience && <AppLink to="/ar/legacy" navigate={navigate} className="sky-dome-home">従来の月の案内を開く</AppLink>}
+            {!experience && <button type="button" className="sky-dome-home" aria-haspopup="dialog" onClick={() => openCollection('records')}>観測記録</button>}
+            {experience && <AppLink to="/" navigate={navigate} className="sky-dome-home">ホームへ</AppLink>}
           </div>}
         </section>
       ) : (
@@ -566,7 +655,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
               {sensor.status === 'unavailable' && <button type="button" onClick={sensor.retryConnection}>向きセンサーに再接続</button>}
               {['idle', 'denied', 'error'].includes(sensor.status) &&
                 <button type="button" onClick={sensor.start}>向きセンサーを許可する</button>}
-              {sensorBlocked && <button type="button" onClick={sensor.drag}>ドラッグで見る</button>}
+              {(sensorBlocked || experience) && <button type="button" onClick={sensor.drag}>ドラッグで見る</button>}
             </section>
           )}
           {production && (moonStatus === 'failed' || moonStatus === 'unsupported') && (
@@ -574,7 +663,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
               <p role="status">{moonStatus === 'failed' ? '月の画像を読み込めませんでした。' : 'この端末では月の画像を表示できません。'}</p>
               {moonStatus === 'failed'
                 ? <button type="button" onClick={() => view.current?.retryMoon()}>月の画像を再読み込み</button>
-                : <AppLink to="/ar/legacy" navigate={navigate} className="sky-dome-home">従来の月の案内を開く</AppLink>}
+                : !experience && <AppLink to="/ar/legacy" navigate={navigate} className="sky-dome-home">従来の月の案内を開く</AppLink>}
             </section>
           )}
           {production && constellationsFailed && (
@@ -587,36 +676,80 @@ export default function SkyDomePage({ navigate, location, production = false }: 
               <button type="button" onClick={() => setConstellationsFailed(false)}>閉じる</button>
             </section>
           )}
+          {experience && (!showHud || viewing) && (
+            <div className="experience-mode-banner" role="status">
+              <strong>EXPERIENCE MODE · 体験モード</strong>
+              <span>{formatExperienceDateTime(experienceDate)}{sampleLocationLabel ? ` · ${sampleLocationLabel}` : ''}</span>
+            </div>
+          )}
+          {experience && timePanelOpen && (
+            <ExperienceTimeControls
+              date={experienceDate}
+              sliderOffsetMinutes={experienceSliderOffset}
+              sampleLocationLabel={sampleLocationLabel}
+              onSetDate={next => {
+                setExperienceAnchorDate(next)
+                setExperienceSliderOffset(0)
+              }}
+              onSlideOffset={setExperienceSliderOffset}
+              onResetNow={() => {
+                const now = new Date()
+                now.setSeconds(0, 0)
+                setExperienceAnchorDate(now)
+                setExperienceSliderOffset(0)
+              }}
+              onResetRecommended={() => {
+                setExperienceAnchorDate(null)
+                setExperienceSliderOffset(0)
+              }}
+              onClose={() => setTimePanelOpen(false)}
+            />
+          )}
           {viewing && (
             <section className="sky-dome-viewing-controls" aria-label="月の観賞">
               {production && !showHud && <p className="observation-viewing-status" role="status">
                 {observationStatus}{!sensor.requested && ' · ドラッグ'}
               </p>}
               {!production && viewingScale}
-              <ObservationStampControl key={record?.observedAt ?? today} record={record} register={registerObservation}
-                recorded={collection.collection?.observations.some(item => item.date === today) ?? false}
-                storageError={collection.error}
-                unavailableMessage={production ? '記録するには向きセンサーで月を探し直してください。' : undefined} />
+              {experience ? (
+                <p className="experience-viewing-notice" role="status">
+                  通常の観測モードでは、月を観測してLunar Pointsを獲得できます。
+                </p>
+              ) : (
+                <ObservationStampControl key={record?.observedAt ?? today} record={record} register={registerObservation}
+                  recorded={collection.collection?.observations.some(item => item.date === today) ?? false}
+                  storageError={collection.error}
+                  unavailableMessage={production ? '記録するには向きセンサーで月を探し直してください。' : undefined} />
+              )}
             </section>
           )}
           <div className={production ? 'sky-dome-hud-actions observation-actions' : 'sky-dome-hud-actions'}>
-            {production && <AppLink to="/" navigate={navigate} className="sky-dome-home">ホーム</AppLink>}
+            {production && !experience && <AppLink to="/" navigate={navigate} className="sky-dome-home">ホーム</AppLink>}
             {!production && <button type="button" aria-label="観測HUD" aria-controls="lunar-hud" aria-pressed={showHud}
               onClick={toggleHud}>{viewing ? (showHud ? 'HUDを隠す' : 'HUDを表示') : hudVisible ? 'HUD ON' : 'HUD OFF'}</button>}
             {viewing && <button id="sky-dome-return-search" type="button" onClick={returnToSearch}>探索に戻る</button>}
-            <button type="button" aria-haspopup="dialog" onClick={() => openCollection('records')}>観測記録</button>
+            {experience ? (
+              <button type="button" aria-label="体験日時を設定" aria-controls="experience-time-panel"
+                aria-expanded={timePanelOpen} aria-pressed={timePanelOpen} onClick={toggleTimePanel}>日時</button>
+            ) : (
+              <button type="button" aria-haspopup="dialog" onClick={() => openCollection('records')}>観測記録</button>
+            )}
             {production && <button type="button" aria-label="風景コレクション" aria-haspopup="dialog"
               onClick={() => openCollection('landscapes')}>風景</button>}
             <button type="button" aria-label="星座コレクション" aria-haspopup="dialog"
               onClick={() => openCollection('constellations')}>星座</button>
+            {experience && <button type="button" onClick={() => navigate('/ar')}>通常観測</button>}
           </div>
-          {production ? <details className="sky-dome-controls observation-panel" ref={settingsPanel}>
+          {production ? <details className="sky-dome-controls observation-panel" ref={settingsPanel}
+            onToggle={event => { if (event.currentTarget.open) setTimePanelOpen(false) }}>
             <summary><span className="observation-panel-open">設定</span><span className="observation-panel-close">閉じる</span></summary>
             <ObservationSettings navigate={navigate} sensor={sensor} preset={selectedPreset} selectPreset={selectSkyPreset}
               clouds={landscape.clouds} setClouds={clouds => setLandscape(current => ({ ...current, clouds }))}
               hud={viewing ? presentation.showHud : hudVisible} toggleHud={toggleHud}
               effects={presentation.enabled} setEffects={enabled => dispatchPresentation({ type: 'enable', enabled })}
               magnification={viewing && <div className="sky-dome-viewing-controls">{viewingScale}</div>}
+              skyMode={effectiveSkyMode}
+              onSwitchMode={() => navigate(experience ? '/ar' : '/experience')}
               credits={skyDescription} />
           </details> : <details className="sky-dome-controls" ref={settingsPanel}>
             <summary>視点・描画設定</summary>
@@ -897,6 +1030,11 @@ export default function SkyDomePage({ navigate, location, production = false }: 
         onClick={() => openCollection('records')}>観測記録</button>}
       {collectionSection && <LazyLunarCollectionDialog today={today} snapshot={collection} refresh={refreshCollection}
         initialSection={collectionSection}
+        skyMode={effectiveSkyMode}
+        experienceConstellations={experience ? experienceConstellations : undefined}
+        onExperienceConstellationsChange={experience ? setExperienceConstellations : undefined}
+        experienceLandscapeId={experience ? experienceLandscapeId : undefined}
+        onExperienceLandscapeSelect={experience ? setExperienceLandscapeId : undefined}
         debugOverride={!production && constellationDebugOverride}
         onDisableDebugOverride={production ? undefined : () => setConstellationDebugOverride(false)}
         close={() => setCollectionSection(null)} />}

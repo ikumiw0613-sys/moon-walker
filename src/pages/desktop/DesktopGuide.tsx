@@ -1,8 +1,9 @@
+import type { Navigate } from '../../app/navigation/AppNavigation'
 import './DesktopGuide.css'
 
 const APP_URL = 'https://moon-walker.vercel.app/'
 
-export function DesktopGuide() {
+export function DesktopGuide({ navigate }: { navigate?: Navigate }) {
   return <main className="desktop-guide">
     <section className="desktop-guide-card" aria-labelledby="desktop-guide-title">
       <p className="desktop-guide-brand">MOON WALKER</p>
@@ -22,6 +23,18 @@ export function DesktopGuide() {
       </div>
       <p className="desktop-guide-scan">スマートフォンで読み取ってください</p>
       <a className="desktop-guide-url" href={APP_URL}>moon-walker.vercel.app</a>
+      <div className="desktop-guide-experience">
+        <p className="desktop-guide-experience-copy">
+          PCブラウザでもドラッグ操作で星空や12星座、風景を体験できます。
+        </p>
+        <button
+          type="button"
+          className="desktop-guide-experience-btn"
+          onClick={() => navigate?.('/experience')}
+        >
+          PCで体験する
+        </button>
+      </div>
     </section>
   </main>
 }

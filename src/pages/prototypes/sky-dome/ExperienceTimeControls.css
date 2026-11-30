@@ -1,0 +1,166 @@
+.experience-time-panel {
+  flex: 0 0 100%;
+  padding: 10px 12px;
+  border: 1px solid #6fa7d4;
+  border-radius: 7px;
+  background: #081122fc;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 34px #02060ee0;
+  color: #ecf4ff;
+  font-size: 12px;
+  pointer-events: auto;
+}
+
+.experience-time-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.experience-time-eyebrow {
+  margin: 0;
+  color: #9acdf5;
+  font: 600 10px ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: .09em;
+}
+
+.experience-time-header h2 {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: #f0f8ff;
+}
+
+.experience-time-panel button {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #607b96;
+  border-radius: 4px;
+  background: #152539;
+  color: #eff7ff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.experience-time-current {
+  margin: 4px 0;
+  color: #cfe3f8;
+}
+
+.experience-time-current strong {
+  color: #adf1df;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+.experience-time-site {
+  margin: 2px 0 6px;
+  color: #ffd9b8;
+  font-size: 11px;
+}
+
+.experience-time-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.experience-time-field {
+  display: grid;
+  gap: 3px;
+  color: #bfcee1;
+  font-size: 11px;
+}
+
+.experience-time-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 6px;
+  box-sizing: border-box;
+  border: 1px solid #4f6f94;
+  border-radius: 4px;
+  background: #081224;
+  color: #f0f8ff;
+  color-scheme: dark;
+  font: 14px ui-monospace, Menlo, Consolas, monospace;
+}
+
+.experience-time-slider-wrap {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 8px;
+}
+
+.experience-time-slider-wrap label {
+  color: #bfcee1;
+  font-size: 11px;
+}
+
+.experience-time-slider-wrap output {
+  color: #bde7ff;
+  font: 12px ui-monospace, Menlo, Consolas, monospace;
+}
+
+.experience-time-slider-wrap input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  accent-color: #9ad8ff;
+}
+
+.experience-time-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.experience-time-actions button:first-child {
+  border-color: #8fd2ff;
+  background: #173352;
+}
+
+.experience-viewing-notice {
+  grid-column: 1 / -1;
+  margin: 4px 0 6px;
+  color: #c8e5fb;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.experience-mode-banner {
+  flex: 0 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 4px 9px;
+  border: 1px solid #6fa7d478;
+  border-radius: 4px;
+  background: #081223de;
+  color: #d6ecff;
+  font-size: 11px;
+  pointer-events: auto;
+}
+
+.experience-mode-banner strong {
+  color: #9ad8ff;
+  font: 600 11px ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: .06em;
+}
+
+@media (max-width: 360px) {
+  .experience-time-fields,
+  .experience-time-actions {
+    grid-template-columns: 1fr;
+  }
+}

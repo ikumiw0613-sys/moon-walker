@@ -2,11 +2,29 @@ import { CONSTELLATION_BY_ID, isConstellationId } from './constellationCatalog'
 import type { ConstellationId } from './constellationCatalog'
 import { DEFAULT_LANDSCAPE_ID, isLandscapeId, LANDSCAPES } from './landscapeDefinitions'
 import type { LandscapeId } from './landscapeDefinitions'
+import type { SkyMode } from './skyMode'
 
 export const COLLECTION_KEY = 'moon-walker.lunar-collection'
 export const MAX_BACKUP_BYTES = 1024 * 1024
 export const OBSERVATION_POINTS = 10
 const VERSION = 3
+
+const EXPERIENCE_WRITE_ERROR = '体験モードでは通常観測データを変更できません。'
+let activeStoreWriteMode: SkyMode = 'observation'
+
+export function setCollectionWriteMode(mode: SkyMode) {
+  activeStoreWriteMode = mode
+}
+
+export function getCollectionWriteMode(): SkyMode {
+  return activeStoreWriteMode
+}
+
+function assertObservationWritable(mode: SkyMode = 'observation') {
+  if (mode !== 'observation' || activeStoreWriteMode !== 'observation') {
+    throw new Error(EXPERIENCE_WRITE_ERROR)
+  }
+}
 
 export type LunarRecord = {
   date: string
@@ -258,8 +276,9 @@ async function withWriteLock<T>(write: () => T): Promise<T> {
   return navigator.locks ? navigator.locks.request(COLLECTION_KEY, write) : write()
 }
 
-export function addObservation(record: LunarRecord, eligible: () => boolean) {
+export function addObservation(record: LunarRecord, eligible: () => boolean, mode: SkyMode = 'observation') {
   return withWriteLock(() => {
+    assertObservationWritable(mode)
     if (!eligible() || localDate(new Date()) !== record.date) throw new Error('観測条件が変わりました。月をもう一度捕捉してください。')
     if (!validRecord(record)) throw new Error('観測記録の値が正しくありません。')
     const current = readCollection()
@@ -270,8 +289,9 @@ export function addObservation(record: LunarRecord, eligible: () => boolean) {
   })
 }
 
-export function unlockLandscape(id: LandscapeId) {
+export function unlockLandscape(id: LandscapeId, mode: SkyMode = 'observation') {
   return withWriteLock(() => {
+    assertObservationWritable(mode)
     const { collection, error } = readCollection()
     if (!collection) throw new Error(error)
     if (!isLandscapeId(id)) throw new Error('風景を確認できません。')
@@ -285,8 +305,9 @@ export function unlockLandscape(id: LandscapeId) {
   })
 }
 
-export function selectLandscape(id: LandscapeId) {
+export function selectLandscape(id: LandscapeId, mode: SkyMode = 'observation') {
   return withWriteLock(() => {
+    assertObservationWritable(mode)
     const { collection, error } = readCollection()
     if (!collection) throw new Error(error)
     if (!isLandscapeUnlocked(collection, id)) throw new Error('この風景はまだ解放されていません。')
@@ -295,8 +316,9 @@ export function selectLandscape(id: LandscapeId) {
   })
 }
 
-export function unlockConstellation(id: ConstellationId) {
+export function unlockConstellation(id: ConstellationId, mode: SkyMode = 'observation') {
   return withWriteLock(() => {
+    assertObservationWritable(mode)
     const { collection, error } = readCollection()
     if (!collection) throw new Error(error)
     if (!isConstellationId(id)) throw new Error('星座を確認できません。')
@@ -319,8 +341,9 @@ export function unlockConstellation(id: ConstellationId) {
   })
 }
 
-export function setConstellationVisible(id: ConstellationId, visible: boolean) {
+export function setConstellationVisible(id: ConstellationId, visible: boolean, mode: SkyMode = 'observation') {
   return withWriteLock(() => {
+    assertObservationWritable(mode)
     const { collection, error } = readCollection()
     if (!collection) throw new Error(error)
     if (!isConstellationId(id)) throw new Error('星座を確認できません。')
@@ -337,8 +360,9 @@ export function setConstellationVisible(id: ConstellationId, visible: boolean) {
   })
 }
 
-export function setConstellationDisplay(patch: { enabled?: boolean; artEnabled?: boolean }) {
+export function setConstellationDisplay(patch: { enabled?: boolean; artEnabled?: boolean }, mode: SkyMode = 'observation') {
   return withWriteLock(() => {
+    assertObservationWritable(mode)
     const { collection, error } = readCollection()
     if (!collection) throw new Error(error)
     const enabled = patch.enabled ?? collection.constellations.enabled
@@ -371,8 +395,13 @@ export async function parseBackup(file: File) {
   return collection
 }
 
-export function restoreCollection(collection: LunarCollection, expectedRaw: string | null | undefined) {
+export function restoreCollection(
+  collection: LunarCollection,
+  expectedRaw: string | null | undefined,
+  mode: SkyMode = 'observation',
+) {
   return withWriteLock(() => {
+    assertObservationWritable(mode)
     const current = readCollection()
     if (current.raw === undefined) throw new Error(current.error)
     if (current.raw !== expectedRaw) throw new Error('保存データが更新されました。ファイルを選び直してください。')

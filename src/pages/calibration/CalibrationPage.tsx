@@ -34,7 +34,7 @@ export function CalibrationPage({ navigate, completionPath = '/ar', production =
   }, [requiresPermission, state.status, requestPermission])
 
   useEffect(() => {
-    if (!complete) return
+    if (!complete || production) return
     const timer = window.setTimeout(() => {
       if (isCurrentCompletion() && document.visibilityState !== 'hidden') {
         if (!absoluteOrientation) holdOrientationDuringTransition()
@@ -43,7 +43,12 @@ export function CalibrationPage({ navigate, completionPath = '/ar', production =
       }
     }, CALIBRATION_COMPLETE_DISPLAY_MS)
     return () => window.clearTimeout(timer)
-  }, [complete, absoluteOrientation, navigate, isCurrentCompletion, completionPath])
+  }, [complete, production, absoluteOrientation, navigate, isCurrentCompletion, completionPath])
+
+  function proceedTo(target: '/ar' | '/experience') {
+    if (!absoluteOrientation) holdOrientationDuringTransition()
+    navigate(target)
+  }
 
   return <main className={`mw-screen mw-calibration${complete ? ' is-complete' : ''}`}>
     <section className="mw-calibration-content" aria-labelledby="calibration-title">
@@ -58,8 +63,22 @@ export function CalibrationPage({ navigate, completionPath = '/ar', production =
         {!complete && ['idle', 'denied', 'error'].includes(state.status) && <button type="button" className="mw-primary" onClick={() => void requestPermission()}>向きセンサーを許可する</button>}
         <p role="status"><span className="mw-calibration-status-dot" aria-hidden="true" />{state.status === 'active' ? measurement.message : state.message || '向きセンサーを取得中です'}</p>
         {state.status === 'active' && <progress className="mw-calibration-progress" aria-label="向きの測定" max={1} value={measurement.progress} />}
-        {production && ['unsupported', 'denied', 'error', 'unavailable'].includes(state.status) &&
-          <AppLink to="/moon-info" navigate={navigate} className="mw-secondary">月の情報を見る</AppLink>}
+        {production && complete && (
+          <div className="mw-calibration-mode-choices" role="group" aria-label="モードを選択">
+            <button type="button" className="mw-primary mw-mode-choice" onClick={() => proceedTo('/ar')}>
+              <span className="mw-mode-choice-title">観測モード</span>
+              <span className="mw-mode-choice-desc">今の空を観測する · 観測記録とLPを獲得できる</span>
+            </button>
+            <button type="button" className="mw-secondary mw-mode-choice" onClick={() => proceedTo('/experience')}>
+              <span className="mw-mode-choice-title">体験モード</span>
+              <span className="mw-mode-choice-desc">好きな日時の星空を楽しむ · 星座や風景を自由に試せる</span>
+            </button>
+          </div>
+        )}
+        {production && !complete && ['unsupported', 'denied', 'error', 'unavailable'].includes(state.status) && <>
+          <AppLink to="/experience" navigate={navigate} className="mw-secondary">体験モードで星空を見る</AppLink>
+          <AppLink to="/moon-info" navigate={navigate} className="mw-secondary">月の情報を見る</AppLink>
+        </>}
         {completionPath === '/prototypes/sky-dome' && <AppLink to="/prototypes/sky-dome" navigate={navigate} className="mw-secondary">3D天球に戻る</AppLink>}
       </div>
     </section>

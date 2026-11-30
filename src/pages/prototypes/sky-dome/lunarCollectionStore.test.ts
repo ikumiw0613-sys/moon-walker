@@ -5,10 +5,10 @@ import type { ConstellationId } from './constellationCatalog'
 import { LANDSCAPES } from './landscapeDefinitions'
 import {
   addObservation, availablePoints, COLLECTION_KEY, constellationSpentPoints, createBackup, earnedPoints,
-  EMPTY_COLLECTION, EMPTY_CONSTELLATIONS, isConstellationUnlocked, isConstellationVisible, isLandscapeUnlocked,
-  landscapeSpentPoints, localDate, localObservationTime, MAX_BACKUP_BYTES, OBSERVATION_POINTS, parseBackup,
-  readCollection, restoreCollection, selectLandscape, setConstellationDisplay, setConstellationVisible, spentPoints,
-  unlockConstellation, unlockLandscape,
+  EMPTY_COLLECTION, EMPTY_CONSTELLATIONS, getCollectionWriteMode, isConstellationUnlocked, isConstellationVisible,
+  isLandscapeUnlocked, landscapeSpentPoints, localDate, localObservationTime, MAX_BACKUP_BYTES, OBSERVATION_POINTS,
+  parseBackup, readCollection, restoreCollection, selectLandscape, setCollectionWriteMode, setConstellationDisplay,
+  setConstellationVisible, spentPoints, unlockConstellation, unlockLandscape,
 } from './lunarCollectionStore'
 import type { LunarRecord } from './lunarCollectionStore'
 import { calendarMonth } from './lunarCalendar'
@@ -24,6 +24,7 @@ function backup(payload: unknown) {
 const observations = (count: number) => Array.from({ length: count }, (_, index) => record(new Date(2024, 0, index + 1, 12)))
 
 beforeEach(() => {
+  setCollectionWriteMode('observation')
   localStorage.clear()
   vi.useFakeTimers()
   vi.setSystemTime(new Date(2024, 1, 28, 23, 59, 59))
@@ -377,4 +378,49 @@ it('computes Gregorian month lengths and rollover', () => {
   expect(calendarMonth(2025, 1).days).toBe(28)
   expect(calendarMonth(2024, 12)).toEqual({ year: 2025, month: 0, firstWeekday: 3, days: 31 })
   expect(calendarMonth(2025, -1)).toEqual({ year: 2024, month: 11, firstWeekday: 0, days: 31 })
+})
+
+it('blocks all store mutations in experience mode via both explicit mode parameter and active write mode guard', async () => {
+  await restoreCollection({
+    ...EMPTY_COLLECTION,
+    observations: observations(6),
+    landscapes: { purchases: [{ id: 'ocean', points: 30 }], selected: 'mountain' },
+    constellations: {
+      purchases: [{ id: 'orion', points: 20 }],
+      visible: ['orion'],
+      enabled: true,
+      artEnabled: true,
+    },
+  }, null)
+  const beforeRaw = localStorage.getItem(COLLECTION_KEY)
+  expect(beforeRaw).not.toBeNull()
+
+  // 1. Explicit mode='experience' parameter must block every single mutator even when global mode is 'observation'.
+  expect(getCollectionWriteMode()).toBe('observation')
+  await expect(addObservation(record(new Date(2024, 5, 1, 20)), () => true, 'experience')).rejects.toThrow('体験モードでは通常観測データを変更できません')
+  await expect(unlockLandscape('ocean', 'experience')).rejects.toThrow('体験モードでは通常観測データを変更できません')
+  await expect(selectLandscape('ocean', 'experience')).rejects.toThrow('体験モードでは通常観測データを変更できません')
+  await expect(unlockConstellation('leo', 'experience')).rejects.toThrow('体験モードでは通常観測データを変更できません')
+  await expect(setConstellationVisible('orion', false, 'experience')).rejects.toThrow('体験モードでは通常観測データを変更できません')
+  await expect(setConstellationDisplay({ enabled: false }, 'experience')).rejects.toThrow('体験モードでは通常観測データを変更できません')
+  await expect(restoreCollection(EMPTY_COLLECTION, beforeRaw, 'experience')).rejects.toThrow('体験モードでは通常観測データを変更できません')
+  expect(localStorage.getItem(COLLECTION_KEY)).toBe(beforeRaw)
+
+  // 2. Global active write mode='experience' must block every mutator even if caller omits the mode parameter.
+  setCollectionWriteMode('experience')
+  expect(getCollectionWriteMode()).toBe('experience')
+  try {
+    await expect(addObservation(record(new Date(2024, 5, 1, 20)), () => true)).rejects.toThrow('体験モードでは通常観測データを変更できません')
+    await expect(unlockLandscape('ocean')).rejects.toThrow('体験モードでは通常観測データを変更できません')
+    await expect(selectLandscape('ocean')).rejects.toThrow('体験モードでは通常観測データを変更できません')
+    await expect(unlockConstellation('leo')).rejects.toThrow('体験モードでは通常観測データを変更できません')
+    await expect(setConstellationVisible('orion', false)).rejects.toThrow('体験モードでは通常観測データを変更できません')
+    await expect(setConstellationDisplay({ artEnabled: false })).rejects.toThrow('体験モードでは通常観測データを変更できません')
+    await expect(restoreCollection(EMPTY_COLLECTION, beforeRaw)).rejects.toThrow('体験モードでは通常観測データを変更できません')
+  } finally {
+    setCollectionWriteMode('observation')
+  }
+
+  // Raw localStorage payload must remain byte-for-byte identical.
+  expect(localStorage.getItem(COLLECTION_KEY)).toBe(beforeRaw)
 })

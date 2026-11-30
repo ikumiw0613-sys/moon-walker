@@ -17,7 +17,14 @@ import {
   unlockConstellation,
 } from './lunarCollectionStore'
 import type { LunarCollection } from './lunarCollectionStore'
+import type { SkyMode } from './skyMode'
 import './ConstellationCollection.css'
+
+export type ExperienceConstellationState = {
+  visible: ConstellationId[]
+  enabled: boolean
+  artEnabled: boolean
+}
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
@@ -26,14 +33,21 @@ function errorMessage(error: unknown, fallback: string) {
 export function ConstellationCollection({
   collection,
   refresh,
+  skyMode = 'observation',
+  experienceState,
+  onExperienceChange,
   debugOverride = false,
   onDisableDebugOverride,
 }: {
   collection: LunarCollection
   refresh: () => void
+  skyMode?: SkyMode
+  experienceState?: ExperienceConstellationState
+  onExperienceChange?: (next: ExperienceConstellationState) => void
   debugOverride?: boolean
   onDisableDebugOverride?: () => void
 }) {
+  const experience = skyMode === 'experience'
   const [season, setSeason] = useState<ConstellationSeason>('春')
   const [confirmingId, setConfirmingId] = useState<ConstellationId | null>(null)
   const [busy, setBusy] = useState(false)
@@ -43,18 +57,25 @@ export function ConstellationCollection({
 
   const balance = availablePoints(collection)
   const spent = spentPoints(collection)
-  const unlockedCount = collection.constellations.purchases.length
   const totalCount = CONSTELLATIONS.length
+  const unlockedCount = collection.constellations.purchases.length
   const progressPercent = Math.round((unlockedCount / totalCount) * 100)
-  const globalEnabled = collection.constellations.enabled
-  const artEnabled = collection.constellations.artEnabled
-  const confirming = confirmingId ? CONSTELLATION_BY_ID[confirmingId] : null
+  const globalEnabled = experience
+    ? (experienceState?.enabled ?? true)
+    : collection.constellations.enabled
+  const artEnabled = experience
+    ? (experienceState?.artEnabled ?? true)
+    : collection.constellations.artEnabled
+  const experienceVisibleSet = experience
+    ? new Set<ConstellationId>(experienceState?.visible ?? [])
+    : null
+  const confirming = !experience && confirmingId ? CONSTELLATION_BY_ID[confirmingId] : null
 
   useEffect(() => {
-    if (confirmingId) {
+    if (confirmingId && !experience) {
       confirmRef.current?.focus({ preventScroll: true })
     }
-  }, [confirmingId])
+  }, [confirmingId, experience])
 
   async function runExclusive(action: () => Promise<void>, fallbackError: string) {
     if (inFlight.current) return
@@ -73,9 +94,10 @@ export function ConstellationCollection({
   }
 
   function handleConfirmUnlock(id: ConstellationId) {
+    if (experience) return
     const entry = CONSTELLATION_BY_ID[id]
     void runExclusive(async () => {
-      const unlocked = await unlockConstellation(id)
+      const unlocked = await unlockConstellation(id, skyMode)
       setConfirmingId(null)
       setFeedback({
         error: '',
@@ -88,8 +110,22 @@ export function ConstellationCollection({
 
   function handleToggleVisibility(id: ConstellationId, nextVisible: boolean) {
     const entry = CONSTELLATION_BY_ID[id]
+    if (experience) {
+      if (!experienceState || !onExperienceChange) return
+      const nextList = nextVisible
+        ? (experienceState.visible.includes(id) ? experienceState.visible : [...experienceState.visible, id])
+        : experienceState.visible.filter(item => item !== id)
+      onExperienceChange({ ...experienceState, visible: nextList })
+      setFeedback({
+        error: '',
+        status: nextVisible
+          ? `「${entry.ja}」を夜空に表示しました（体験モード）。`
+          : `「${entry.ja}」を夜空から非表示にしました（体験モード）。`,
+      })
+      return
+    }
     void runExclusive(async () => {
-      await setConstellationVisible(id, nextVisible)
+      await setConstellationVisible(id, nextVisible, skyMode)
       setFeedback({
         error: '',
         status: nextVisible
@@ -100,8 +136,28 @@ export function ConstellationCollection({
   }
 
   function handleDisplaySetting(patch: { enabled?: boolean; artEnabled?: boolean }) {
+    if (experience) {
+      if (!experienceState || !onExperienceChange) return
+      onExperienceChange({
+        ...experienceState,
+        enabled: patch.enabled ?? experienceState.enabled,
+        artEnabled: patch.artEnabled ?? experienceState.artEnabled,
+      })
+      if (patch.enabled !== undefined) {
+        setFeedback({
+          error: '',
+          status: patch.enabled ? '夜空への星座表示をONにしました（体験モード）。' : '夜空への星座表示をOFFにしました（体験モード）。',
+        })
+      } else if (patch.artEnabled !== undefined) {
+        setFeedback({
+          error: '',
+          status: patch.artEnabled ? '星座イラストの表示をONにしました（体験モード）。' : '星座イラストのみOFFにしました（体験モード）。',
+        })
+      }
+      return
+    }
     void runExclusive(async () => {
-      await setConstellationDisplay(patch)
+      await setConstellationDisplay(patch, skyMode)
       if (patch.enabled !== undefined) {
         setFeedback({
           error: '',
@@ -184,36 +240,54 @@ export function ConstellationCollection({
 
   return (
     <div className="constellation-collection">
-      <p className="constellation-subtitle">星座コレクション</p>
+      <p className="constellation-subtitle">
+        {experience ? '星座コレクション（体験モード · 全12星座 試用可能）' : '星座コレクション'}
+      </p>
 
-      <dl className="lunar-totals constellation-summary">
-        <div>
-          <dt>保有LP</dt>
-          <dd data-testid="constellation-balance">{balance} <span>LP</span></dd>
+      {experience ? (
+        <div className="constellation-experience-banner" role="note">
+          <strong>EXPERIENCE MODE · 体験中</strong>
+          <p>
+            体験モードでは全12星座を自由に試用できます。ここでの表示変更は通常観測データへ保存されません。
+            通常の観測モードでは、月を観測してLPを貯めて解放できます。
+          </p>
+          <div className="constellation-experience-counts">
+            <span>試用可能：{totalCount} / {totalCount}</span>
+            <span>夜空に表示ON：{experienceVisibleSet?.size ?? 0} / {totalCount}</span>
+          </div>
         </div>
-        <div>
-          <dt>解放済み星座</dt>
-          <dd data-testid="constellation-unlocked-count">{unlockedCount} <span>/ {totalCount}</span></dd>
-        </div>
-      </dl>
+      ) : (
+        <>
+          <dl className="lunar-totals constellation-summary">
+            <div>
+              <dt>保有LP</dt>
+              <dd data-testid="constellation-balance">{balance} <span>LP</span></dd>
+            </div>
+            <div>
+              <dt>解放済み星座</dt>
+              <dd data-testid="constellation-unlocked-count">{unlockedCount} <span>/ {totalCount}</span></dd>
+            </div>
+          </dl>
 
-      <div className="constellation-progress">
-        <div className="constellation-progress-head">
-          <span>コレクション進捗</span>
-          <span className="constellation-progress-meta">{progressPercent}% · 累計消費 {spent} LP</span>
-        </div>
-        <div
-          className="constellation-progress-track"
-          role="progressbar"
-          aria-label="星座コレクション進捗"
-          aria-valuemin={0}
-          aria-valuemax={totalCount}
-          aria-valuenow={unlockedCount}
-          aria-valuetext={`${totalCount}星座中 ${unlockedCount}星座解放済み`}
-        >
-          <div className="constellation-progress-fill" style={{ width: `${progressPercent}%` }} />
-        </div>
-      </div>
+          <div className="constellation-progress">
+            <div className="constellation-progress-head">
+              <span>コレクション進捗</span>
+              <span className="constellation-progress-meta">{progressPercent}% · 累計消費 {spent} LP</span>
+            </div>
+            <div
+              className="constellation-progress-track"
+              role="progressbar"
+              aria-label="星座コレクション進捗"
+              aria-valuemin={0}
+              aria-valuemax={totalCount}
+              aria-valuenow={unlockedCount}
+              aria-valuetext={`${totalCount}星座中 ${unlockedCount}星座解放済み`}
+            >
+              <div className="constellation-progress-fill" style={{ width: `${progressPercent}%` }} />
+            </div>
+          </div>
+        </>
+      )}
 
       <section className="constellation-display-controls" aria-label="夜空への星座表示設定">
         <label className="constellation-switch">
@@ -237,9 +311,11 @@ export function ConstellationCollection({
           <span>星座イラストを重ねて表示</span>
         </label>
         <p className="constellation-display-hint">
-          解放済み星座の表示切り替えは無料です。イラストだけをOFFにして星座線と星強調のみ表示することもできます。
+          {experience
+            ? '体験中は全12星座のON/OFFとイラスト単体のON/OFFを自由に切り替えられます。'
+            : '解放済み星座の表示切り替えは無料です。イラストだけをOFFにして星座線と星強調のみ表示することもできます。'}
         </p>
-        {debugOverride && onDisableDebugOverride && (
+        {!experience && debugOverride && onDisableDebugOverride && (
           <div className="constellation-debug-notice" role="status">
             <span>現在、設定パネルのデバッグ仮表示が有効です。</span>
             <button type="button" onClick={onDisableDebugOverride}>通常表示に戻す</button>
@@ -253,7 +329,9 @@ export function ConstellationCollection({
       <div className="constellation-seasons" role="tablist" aria-label="季節別の星座">
         {CONSTELLATION_SEASONS.map(entrySeason => {
           const items = CONSTELLATIONS_BY_SEASON[entrySeason]
-          const seasonUnlocked = items.filter(item => isConstellationUnlocked(collection, item.id)).length
+          const seasonCount = experience
+            ? items.filter(item => experienceVisibleSet?.has(item.id)).length
+            : items.filter(item => isConstellationUnlocked(collection, item.id)).length
           const selected = entrySeason === season
           return (
             <button
@@ -267,13 +345,15 @@ export function ConstellationCollection({
               onClick={() => setSeason(entrySeason)}
             >
               <span>{entrySeason}</span>
-              <span className="constellation-season-count">{seasonUnlocked}/{items.length}</span>
+              <span className="constellation-season-count">{seasonCount}/{items.length}</span>
             </button>
           )
         })}
       </div>
       <p className="constellation-season-note">
-        季節分類は日本での代表的な観測時期の目安です。季節に関係なくどの星座も解放できます。
+        {experience
+          ? '季節分類は日本での代表的な観測時期の目安です。体験モードでは季節に関係なくすべて試用できます。'
+          : '季節分類は日本での代表的な観測時期の目安です。季節に関係なくどの星座も解放できます。'}
       </p>
 
       <div
@@ -283,11 +363,14 @@ export function ConstellationCollection({
         className="constellation-cards"
       >
         {seasonEntries.map(entry => {
-          const unlocked = isConstellationUnlocked(collection, entry.id)
-          const visible = isConstellationVisible(collection, entry.id)
-          const visibleOnSky = unlocked && globalEnabled && visible
+          const unlocked = experience ? false : isConstellationUnlocked(collection, entry.id)
+          const visible = experience
+            ? (experienceVisibleSet?.has(entry.id) ?? false)
+            : isConstellationVisible(collection, entry.id)
+          const canToggle = experience || unlocked
+          const visibleOnSky = canToggle && globalEnabled && visible
           const missing = Math.max(0, entry.price - balance)
-          const skyLabel = !unlocked
+          const skyLabel = !canToggle
             ? '未解放（非表示）'
             : !globalEnabled
               ? '全体表示OFF'
@@ -301,16 +384,17 @@ export function ConstellationCollection({
               className="constellation-card"
               data-constellation={entry.id}
               data-unlocked={unlocked}
+              data-trial={experience}
               data-visible={visibleOnSky}
               aria-labelledby={`constellation-name-${entry.id}`}
             >
               <div className="constellation-card-hero">
-                <ConstellationPreview id={entry.id} tone={unlocked ? 'unlocked' : 'locked'} />
+                <ConstellationPreview id={entry.id} tone={canToggle ? 'unlocked' : 'locked'} />
                 <div className="constellation-card-badges">
-                  <span className="constellation-badge" data-state={unlocked ? 'unlocked' : 'locked'}>
-                    {unlocked ? '✓ 解放済み' : '未解放'}
+                  <span className="constellation-badge" data-state={experience ? 'trial' : unlocked ? 'unlocked' : 'locked'}>
+                    {experience ? '体験中 · 試用可能' : unlocked ? '✓ 解放済み' : '未解放'}
                   </span>
-                  {unlocked && (
+                  {canToggle && (
                     <span className="constellation-badge" data-state={visibleOnSky ? 'active' : 'muted'}>
                       {skyLabel}
                     </span>
@@ -324,11 +408,13 @@ export function ConstellationCollection({
                     <h3 id={`constellation-name-${entry.id}`}>{entry.ja}</h3>
                     <p className="constellation-en">{entry.en}</p>
                   </div>
-                  <span className="constellation-price">{entry.price} LP</span>
+                  <span className="constellation-price">
+                    {experience ? '試用可能' : `${entry.price} LP`}
+                  </span>
                 </div>
 
                 <div className="constellation-card-footer">
-                  {unlocked ? (
+                  {canToggle ? (
                     <>
                       <span className="constellation-sky-label">表示状態：{skyLabel}</span>
                       <button

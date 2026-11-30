@@ -46,5 +46,7 @@ describe('HomePage moon status', () => {
     expect(html).toContain('class="mw-description">現在地・時刻・スマートフォンの向きから')
     expect(html).toContain('次に見えるのは')
     expect(html).toContain('月の情報を見る')
+    expect(html).toContain('体験モードで星空を見る')
+    expect(html).toContain('href="/experience"')
   })
 })

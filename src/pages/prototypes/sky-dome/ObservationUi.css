@@ -12,6 +12,9 @@
 .observation-panel:not([open]) .observation-panel-close,
 .observation-panel[open] .observation-panel-open { display: none; }
 .observation-page .sky-dome-viewing-controls .lunar-registration { border-top: 0; }
+.observation-page .lunar-hud-telemetry {
+  bottom: calc(var(--sky-bottom) + 70px);
+}
 .observation-page .lunar-hud[data-viewing="true"] .lunar-hud-telemetry {
   bottom: calc(var(--sky-bottom) + 155px);
 }
@@ -43,6 +46,9 @@
 }
 .observation-setting-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: #adf1df; }
 .observation-settings .sky-dome-viewing-controls { margin-block: 8px; }
-.observation-settings > .sky-dome-home { margin-top: 8px; }
+.observation-settings-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.observation-settings-links > .sky-dome-home,
+.observation-settings-links > .observation-mode-switch { margin-top: 0; }
+.observation-mode-switch { border-color: #6fa7d4; background: #142a44; color: #e8f5ff; }
 .observation-credits { margin-top: 8px; color: #c0cadc; }
 .observation-panorama-credit { flex-basis: 100%; margin: 0; text-align: right; font: 11px system-ui, sans-serif; }

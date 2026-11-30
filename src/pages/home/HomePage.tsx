@@ -43,6 +43,7 @@ export function HomePage({ navigate, state, requestLocation }: { navigate: Navig
         {state.status === 'error' && <p className="mw-location-error-help" role="alert">位置情報を取得できませんでした。ブラウザの設定で位置情報を許可して、もう一度お試しください。</p>}
         <LocationRefreshControl state={state} requestLocation={requestLocation} showSuccessMessage={false} showAccuracy={false} showTimestamp={false} />
         <AppLink to="/moon-info" navigate={navigate} className="mw-primary mw-waiting-link">月の情報を見る</AppLink>
+        {!moon?.isAboveHorizon && <AppLink to="/experience" navigate={navigate} className="mw-secondary mw-waiting-experience-link">体験モードで星空を見る</AppLink>}
         {!moon?.isAboveHorizon && state.status === 'success' && <>
           <button
             type="button"

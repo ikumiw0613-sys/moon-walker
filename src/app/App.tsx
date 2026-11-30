@@ -41,11 +41,20 @@ function MoonWalker({ route, navigate, location }: { route: string; navigate: Na
         <ObservationCalibrationGate navigate={navigate}>
           <ObservationLoadBoundary navigate={navigate}>
             <Suspense fallback={<main role="status">3D天体観測を読み込んでいます…</main>}>
-              <SkyDomePage navigate={navigate} location={location} production />
+              <SkyDomePage key="observation" navigate={navigate} location={location} production skyMode="observation" />
             </Suspense>
           </ObservationLoadBoundary>
         </ObservationCalibrationGate>
       </ObservationLocationGate>
+      break
+    case '/experience':
+      page = (
+        <ObservationLoadBoundary navigate={navigate}>
+          <Suspense fallback={<main role="status">体験モードを読み込んでいます…</main>}>
+            <SkyDomePage key="experience" navigate={navigate} location={location} production skyMode="experience" />
+          </Suspense>
+        </ObservationLoadBoundary>
+      )
       break
     case '/ar/legacy':
       page = <ARPage navigate={navigate} {...location} />
@@ -57,7 +66,7 @@ function MoonWalker({ route, navigate, location }: { route: string; navigate: Na
       page = <HomePage navigate={navigate} {...location} />
   }
 
-  if (isDesktop) return <DesktopGuide />
+  if (isDesktop && route !== '/experience') return <DesktopGuide navigate={navigate} />
 
   return (
     <ObservationTimeProvider>

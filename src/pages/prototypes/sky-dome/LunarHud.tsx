@@ -9,6 +9,8 @@ import { compassHeading, compassUnavailable, directionSector, guidanceText, guid
 import { MOON_ACQUIRE_DEGREES } from './moonDiscovery'
 import type { DiscoveryPhase } from './moonDiscovery'
 import { DISCOVERY_CONFIRM_MS, DISCOVERY_FADE_MS, DISCOVERY_LOCK_MS } from './moonPresentation'
+import { formatExperienceDateTime } from './experienceTime'
+import type { SkyMode } from './skyMode'
 import './LunarHud.css'
 
 const clockFormat = new Intl.DateTimeFormat('en-GB', {
@@ -60,6 +62,9 @@ function writeSvg(element: SVGElement | null, attribute: string, value: string) 
 
 type Props = {
   production?: boolean
+  skyMode?: SkyMode
+  experienceDate?: Date | null
+  sampleLocationLabel?: string | null
   productionStatus?: string
   visible: boolean
   phase: DiscoveryPhase
@@ -74,8 +79,25 @@ type Props = {
   subscribeFrame: (listener: (readout: SkyDomeReadout) => void) => () => void
 }
 
-export function LunarHud({ production = false, productionStatus, visible, phase, preview, animating, viewing, progressArc, moon, moonVisible,
-  observation, sensor, subscribeFrame }: Props) {
+export function LunarHud({
+  production = false,
+  skyMode = 'observation',
+  experienceDate = null,
+  sampleLocationLabel = null,
+  productionStatus,
+  visible,
+  phase,
+  preview,
+  animating,
+  viewing,
+  progressArc,
+  moon,
+  moonVisible,
+  observation,
+  sensor,
+  subscribeFrame,
+}: Props) {
+  const experience = skyMode === 'experience'
   const hud = useRef<HTMLElement>(null)
   const offset = useRef<HTMLElement>(null)
   const correction = useRef<HTMLElement>(null)
@@ -234,16 +256,24 @@ export function LunarHud({ production = false, productionStatus, visible, phase,
       <header className="lunar-hud-header">
         <div className="lunar-hud-heading">
             <div>
-              <p className="lunar-hud-label">LUNAR OBSERVATION</p>
+              <p className="lunar-hud-label">{experience ? 'EXPERIENCE MODE' : 'LUNAR OBSERVATION'}</p>
               <h1>MOON WALKER</h1>
             </div>
             <div className="lunar-hud-clock">
-              <span className="lunar-hud-label">LOCAL TIME</span>
-              <time dateTime={now.toISOString()}>{clockFormat.format(now)}</time>
+              <span className="lunar-hud-label">{experience ? '体験モード' : 'LOCAL TIME'}</span>
+              {experience && experienceDate ? (
+                <time dateTime={experienceDate.toISOString()}>{formatExperienceDateTime(experienceDate)}</time>
+              ) : (
+                <time dateTime={now.toISOString()}>{clockFormat.format(now)}</time>
+              )}
             </div>
         </div>
         <div className="lunar-hud-status">
-            <span>{sensor.enabled ? 'SENSOR MODE' : 'DRAG MODE'}</span>
+            <span>
+              {sensor.enabled ? 'SENSOR MODE' : 'DRAG MODE'}
+              {experience && sampleLocationLabel && <span className="lunar-hud-sample-site"> · {sampleLocationLabel}</span>}
+              {experience && !sensor.enabled && <span className="lunar-hud-drag-hint"> · ドラッグで見渡す</span>}
+            </span>
             {production ? <b role="status">{productionStatus}</b> : <span>SENSOR <b>{sensorLabels[sensor.status]}</b></span>}
         </div>
         <div className="lunar-hud-compass" aria-label="視線の方位">
@@ -291,8 +321,9 @@ export function LunarHud({ production = false, productionStatus, visible, phase,
           <div className="lunar-hud-lock" role="status" hidden={!found}>
             <span>MOON FOUND</span>
             {animating && <span className="lunar-hud-confirm">月を捕捉しました</span>}
-            <small>{production ? drag ? 'ドラッグで見る · 観測記録の対象外' : '月に照準が合いました'
-              : preview ? 'PREVIEW' : manual || drag ? 'SIMULATION · 描画上の月を捕捉' : '描画上の月を捕捉'}</small>
+            <small>{experience ? '体験モード · 観賞モードへ移行します'
+              : production ? drag ? 'ドラッグで見る · 観測記録の対象外' : '月に照準が合いました'
+                : preview ? 'PREVIEW' : manual || drag ? 'SIMULATION · 描画上の月を捕捉' : '描画上の月を捕捉'}</small>
             {animating && <small>観賞用の拡大表示へ</small>}
           </div>
           <div className="lunar-hud-offset" hidden={found}>

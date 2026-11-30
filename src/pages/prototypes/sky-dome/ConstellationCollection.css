@@ -218,6 +218,39 @@
   color: #d8f1ff;
 }
 
+.constellation-badge[data-state="trial"] {
+  border-color: #9ad8ff;
+  background: #10243fe6;
+  color: #e4f4ff;
+}
+
+.constellation-experience-banner {
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border: 1px solid #6fa7d4;
+  border-radius: 5px;
+  background: #102138;
+  color: #dceeff;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.constellation-experience-banner strong {
+  display: block;
+  color: #9ad8ff;
+  font: 600 11px ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: .08em;
+}
+
+.constellation-experience-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 6px;
+  color: #adf1df;
+  font: 12px ui-monospace, Menlo, Consolas, monospace;
+}
+
 .constellation-badge[data-state="active"] {
   border-color: #7fd2c2;
   color: #adf1df;

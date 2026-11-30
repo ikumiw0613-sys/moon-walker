@@ -5,6 +5,10 @@
   margin: 10px 0 8px;
 }
 
+.lunar-section-tabs[data-experience="true"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .lunar-section-tabs button[aria-pressed="true"] {
   border-color: #8fd2ff;
   background: #18304d;

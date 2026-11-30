@@ -165,7 +165,7 @@ it('cleans older app caches only at activation and preserves the current and unr
   expect(cacheStorage.delete).toHaveBeenCalledExactlyOnceWith(oldCache)
 })
 
-it.each(['/', '/index.html', '/ar', '/ar/', '/ar/legacy', '/ar/legacy/', '/observe', '/calibration', '/calibration/', '/moon-info', '/moon-info/', '/debug', '/debug/',
+it.each(['/', '/index.html', '/ar', '/ar/', '/ar/legacy', '/ar/legacy/', '/observe', '/experience', '/experience/', '/calibration', '/calibration/', '/moon-info', '/moon-info/', '/debug', '/debug/',
   '/ar?arDebug=projection&arProjection=full-screen'])('opens the saved app shell offline at %s without redirecting', async path => {
   const { match, networkFetch, fetchRequest } = await workerFixture()
   const saved = new Response('<html>Offline app</html>', { headers: { 'Content-Type': 'text/html' } })

@@ -7,22 +7,23 @@ import { useNorthCalibration } from '../../../features/north-calibration/useNort
 import type { createSkyDome } from './createSkyDome'
 import { DEFAULT_SENSOR_SMOOTHING } from './skySensor'
 
-export function useSkySensor(view: RefObject<ReturnType<typeof createSkyDome>>, production = false) {
-  const [requested, setRequested] = useState(production)
-  const [smoothingMs, setSmoothingMs] = useState(DEFAULT_SENSOR_SMOOTHING)
+export function useSkySensor(view: RefObject<ReturnType<typeof createSkyDome>>, production = false, experience = false) {
   const calibration = useNorthCalibration()
+  const correction = calibration.calibrated && !calibration.needsRecalibration ? calibration.northCorrection : null
+  const startWithSensor = production && (!experience || (correction !== null && Number.isFinite(correction)))
+  const [requested, setRequested] = useState(startWithSensor)
+  const [smoothingMs, setSmoothingMs] = useState(DEFAULT_SENSOR_SMOOTHING)
   const latestSample = useRef<RawOrientationEvent | null>(null)
   const onSample = useCallback((sample: RawOrientationEvent | null) => {
     if (production) latestSample.current = sample
     view.current?.setSensorSample(sample)
   }, [production, view])
   const { state, requestPermission, retryConnection, stop } = useDeviceOrientation({
-    autoStart: production,
+    autoStart: startWithSensor,
     requireAbsolute: calibration.absoluteOrientation,
     requireRelative: production && !calibration.absoluteOrientation,
     onSample,
   })
-  const correction = calibration.calibrated && !calibration.needsRecalibration ? calibration.northCorrection : null
   const enabled = requested && (production
     ? state.status === 'active' && correction !== null && Number.isFinite(correction)
     : !['unsupported', 'denied', 'error'].includes(state.status))

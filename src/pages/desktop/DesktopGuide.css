@@ -80,3 +80,45 @@
   outline: 2px solid #dcd3ae;
   outline-offset: 5px;
 }
+
+.desktop-guide-experience {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid #cbd2da24;
+}
+
+.desktop-guide-experience-copy {
+  margin: 0 0 14px;
+  color: #aeb8c7;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.desktop-guide-experience-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 220px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1px solid #88b8de99;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1b3453, #11233a);
+  color: #f0f7ff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: .05em;
+  cursor: pointer;
+  transition: border-color .2s, background-color .2s, transform .15s;
+}
+
+.desktop-guide-experience-btn:hover {
+  border-color: #b7dcf7;
+  background: linear-gradient(180deg, #24456d, #162e4c);
+}
+
+.desktop-guide-experience-btn:focus-visible {
+  outline: 2px solid #dcd3ae;
+  outline-offset: 4px;
+}

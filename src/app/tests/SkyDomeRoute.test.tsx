@@ -11,9 +11,10 @@ import { DEFAULT_MOON_LIGHTING, ENHANCED_MOON_LIGHTING, MOON_LIGHTING_PRESETS } 
 import { INITIAL_MOON_DISCOVERY, updateMoonDiscovery } from '../../pages/prototypes/sky-dome/moonDiscovery'
 import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS } from '../../pages/prototypes/sky-dome/moonPresentation'
 import {
-  COLLECTION_KEY, earnedPoints, EMPTY_COLLECTION, localDate, localObservationTime, OBSERVATION_POINTS,
-  readCollection, restoreCollection,
+  COLLECTION_KEY, earnedPoints, EMPTY_COLLECTION, getCollectionWriteMode, localDate, localObservationTime,
+  OBSERVATION_POINTS, readCollection, restoreCollection,
 } from '../../pages/prototypes/sky-dome/lunarCollectionStore'
+import { CONSTELLATION_IDS } from '../../pages/prototypes/sky-dome/constellationCatalog'
 import { getMagneticDeclination } from '../../shared/geo/magneticDeclination'
 
 const mocks = vi.hoisted(() => ({
@@ -59,6 +60,7 @@ beforeEach(() => {
   mocks.setAppearance.mockClear()
   mocks.setConstellationLines.mockClear()
   mocks.retryConstellations.mockClear()
+  mocks.setSensorSettings.mockClear()
   mocks.reset.mockClear()
   container = document.createElement('div')
   root = createRoot(container)
@@ -109,7 +111,11 @@ it('hands a completed production calibration to the shared sky and waits for a n
 
   await act(async () => sendOrientation(true))
   const calibrationHistoryLength = window.history.length
-  await act(async () => vi.advanceTimersByTime(600))
+  const modeChoices = [...container.querySelectorAll<HTMLButtonElement>('.mw-calibration-mode-choices button')]
+  expect(modeChoices).toHaveLength(2)
+  expect(modeChoices[0].textContent).toContain('観測モード')
+  expect(modeChoices[1].textContent).toContain('体験モード')
+  await act(async () => modeChoices[0].click())
   await act(async () => vi.dynamicImportSettled())
   expect(window.location.pathname).toBe('/ar')
   expect(window.history.length).toBe(calibrationHistoryLength + 1)
@@ -231,7 +237,7 @@ it('integrates constellation unlocking, display toggles, non-blocking asset fail
     alpha: 270, beta: 90, gamma: 0, absolute: true,
   }))
   await act(async () => sendOrientation())
-  await act(async () => vi.advanceTimersByTime(600))
+  await act(async () => container.querySelector<HTMLButtonElement>('.mw-calibration-mode-choices button')!.click())
   await act(async () => vi.dynamicImportSettled())
   expect(window.location.pathname).toBe('/ar')
   await act(async () => sendOrientation())
@@ -322,8 +328,8 @@ it('converts a WebKit magnetic compass reading to true north once for production
       sendMagneticPose()
     })
   }
-  await act(async () => vi.advanceTimersByTime(600))
-  await showPrototype()
+  await act(async () => container.querySelector<HTMLButtonElement>('.mw-calibration-mode-choices button')!.click())
+  await act(async () => vi.dynamicImportSettled())
   expect(window.location.pathname).toBe('/ar')
   expect(container.querySelector('.observation-page')).not.toBeNull()
   expect(mocks.setSensorSample).not.toHaveBeenCalled()
@@ -1175,4 +1181,231 @@ it('applies presets, allows custom atmosphere settings, and resets the complete 
   expect(preset.value).toBe('Deep Night')
   expect(blue.disabled).toBe(false)
   expect(mocks.setAtmosphere).toHaveBeenLastCalledWith(DEFAULT_ATMOSPHERE_SETTINGS)
+})
+
+it('runs full smartphone calibration -> experience mode flow with date/time controls, trial constellations & ocean, viewing notice, mode switch, and byte-for-byte localStorage isolation', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-11-30T03:00:00Z')) // daytime JST
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) { this.open = true })
+  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) { this.open = false })
+  vi.stubGlobal('isSecureContext', true)
+  vi.stubGlobal('DeviceOrientationEvent', class extends Event {})
+
+  // Seed normal v3 observation data: 30 LP earned, 0 unlocked constellations, mountain landscape selected.
+  localStorage.removeItem(COLLECTION_KEY)
+  const seeded = Array.from({ length: 3 }, (_, index) => {
+    const d = new Date(2026, 0, index + 1, 12)
+    return {
+      date: localDate(d),
+      observedAt: localObservationTime(d),
+      fraction: 0.5,
+      phaseDegrees: 90,
+      points: OBSERVATION_POINTS as typeof OBSERVATION_POINTS,
+    }
+  })
+  await restoreCollection({ ...EMPTY_COLLECTION, observations: seeded }, null)
+  const beforeRaw = localStorage.getItem(COLLECTION_KEY)!
+  expect(beforeRaw).not.toBeNull()
+
+  const location = { latitude: 35.68, longitude: 139.76, accuracy: 5, timestamp: Date.now() }
+  const requestLocation = vi.fn()
+  mocks.geolocation.mockReturnValue({ state: { status: 'success', location }, requestLocation })
+  window.history.replaceState(null, '', '/calibration')
+  await showPrototype()
+
+  const sendOrientation = () => window.dispatchEvent(Object.assign(new Event('deviceorientationabsolute'), {
+    alpha: 270, beta: 90, gamma: 0, absolute: true,
+  }))
+  await act(async () => sendOrientation())
+
+  // Choose Experience Mode after calibration completes.
+  const modeChoices = [...container.querySelectorAll<HTMLButtonElement>('.mw-calibration-mode-choices button')]
+  expect(modeChoices).toHaveLength(2)
+  expect(modeChoices[1].textContent).toContain('体験モード')
+  await act(async () => modeChoices[1].click())
+  await act(async () => vi.dynamicImportSettled())
+  expect(window.location.pathname).toBe('/experience')
+  expect(requestLocation).not.toHaveBeenCalled()
+  expect(getCollectionWriteMode()).toBe('experience')
+
+  // Calibrated smartphone stays in Sensor Mode once orientation arrives.
+  await act(async () => sendOrientation())
+  expect(mocks.setSensorSettings).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true }))
+  expect(container.querySelector('.lunar-hud-label')?.textContent).toBe('EXPERIENCE MODE')
+  expect(container.querySelector('.lunar-hud-clock .lunar-hud-label')?.textContent).toBe('体験モード')
+  expect(container.querySelector('.lunar-hud-sample-site')).toBeNull() // Reused real location!
+  expect(container.querySelector('main')?.getAttribute('data-sky-mode')).toBe('experience')
+
+  // All 12 constellations ON by default, initial landscape is mountain, no prototype debug tools.
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      enabled: true,
+      selected: CONSTELLATION_IDS,
+      artEnabled: true,
+      artSelected: CONSTELLATION_IDS,
+      artUnlocked: CONSTELLATION_IDS,
+    }),
+    expect.any(Function),
+  )
+  expect(mocks.setLandscape).toHaveBeenLastCalledWith(DEFAULT_LANDSCAPE, 'mountain')
+  expect(container.querySelector('#sky-dome-constellations')).toBeNull()
+  expect(container.querySelector('#sky-dome-discovery-debug')).toBeNull()
+  expect(container.querySelector('#sky-dome-preview-viewing')).toBeNull()
+
+  const createCount = mocks.create.mock.calls.length
+
+  // Open Date/Time controls and adjust date, time, ±12h slider crossing midnight, Now, Recommended.
+  await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="体験日時を設定"]')!.click())
+  const dateInput = container.querySelector<HTMLInputElement>('#experience-date')!
+  const timeInput = container.querySelector<HTMLInputElement>('#experience-time')!
+  const slider = container.querySelector<HTMLInputElement>('#experience-time-slider')!
+  const initialDateText = container.querySelector('[data-testid="experience-current-datetime"]')?.textContent
+
+  const setInput = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+  await act(async () => {
+    setInput.call(dateInput, '2026-12-20')
+    dateInput.dispatchEvent(new Event('change', { bubbles: true }))
+    setInput.call(timeInput, '22:30')
+    timeInput.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(container.querySelector('[data-testid="experience-current-datetime"]')?.textContent).toContain('2026/12/20 22:30')
+
+  // Scrub +180 min across midnight -> 2026/12/21 01:30 without recreating WebGL or losing Sensor Mode.
+  await act(async () => {
+    setInput.call(slider, '180')
+    slider.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  expect(container.querySelector('[data-testid="experience-current-datetime"]')?.textContent).toContain('2026/12/21 01:30')
+  expect(mocks.create).toHaveBeenCalledTimes(createCount)
+  expect(mocks.setSensorSettings).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true }))
+
+  // Reset to Now and back to Recommended sky.
+  const timeButtons = [...container.querySelectorAll<HTMLButtonElement>('.experience-time-actions button')]
+  await act(async () => timeButtons.find(b => b.textContent === '現在日時に戻す')!.click())
+  await act(async () => timeButtons.find(b => b.textContent === 'おすすめの星空に戻す')!.click())
+  expect(container.querySelector('[data-testid="experience-current-datetime"]')?.textContent).toBe(initialDateText)
+  expect(mocks.create).toHaveBeenCalledTimes(createCount)
+
+  // Capture Moon -> Viewing Mode -> shows LP notice instead of observation registration button.
+  const publishDiscovery = mocks.create.mock.lastCall![5]
+  await act(async () => {
+    publishDiscovery({ ...INITIAL_MOON_DISCOVERY, phase: 'ACQUIRING', reason: null })
+    publishDiscovery({ ...INITIAL_MOON_DISCOVERY, phase: 'FOUND', reason: null, finds: 1 })
+  })
+  await act(async () => vi.advanceTimersByTime(DISCOVERY_TOTAL_MS))
+  expect(container.querySelector('main')?.getAttribute('data-presentation')).toBe('VIEWING')
+  expect(container.querySelector('.experience-viewing-notice')?.textContent).toBe('通常の観測モードでは、月を観測してLunar Pointsを獲得できます。')
+  expect(container.querySelector('.lunar-registration')).toBeNull()
+
+  // Changing date/time while in Viewing Mode safely cancels capture so user can re-find the Moon.
+  await act(async () => {
+    setInput.call(slider, '120')
+    slider.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  expect(container.querySelector('main')?.getAttribute('data-presentation')).toBe('IDLE')
+  expect(mocks.create).toHaveBeenCalledTimes(createCount)
+
+  // Open Constellation trial dialog -> no 観測記録 tab, no unlock button, toggle Orion off in memory.
+  await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="星座コレクション"]')!.click())
+  await act(async () => vi.dynamicImportSettled())
+  await act(async () => vi.dynamicImportSettled())
+  const dialogTabs = [...container.querySelectorAll<HTMLButtonElement>('.lunar-section-tabs button')].map(b => b.textContent)
+  expect(dialogTabs).toEqual(['風景', '星座'])
+  expect(container.querySelector('.constellation-unlock-btn')).toBeNull()
+  await act(async () => container.querySelector<HTMLButtonElement>('#constellation-tab-冬')!.click())
+  await act(async () => container.querySelector<HTMLButtonElement>('[data-constellation="orion"] .constellation-toggle-btn')!.click())
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      enabled: true,
+      selected: expect.not.arrayContaining(['orion']),
+    }),
+    expect.any(Function),
+  )
+
+  // Switch to Landscape tab and select Ocean strictly in memory (no LP cost / confirmation).
+  await act(async () => container.querySelector<HTMLButtonElement>('.lunar-section-tabs button')!.click())
+  expect(container.querySelector('#lunar-collection-title')?.textContent).toBe('LANDSCAPE COLLECTION')
+  expect(container.querySelector('.lunar-confirm')).toBeNull()
+  const oceanSelect = container.querySelector<HTMLButtonElement>('[data-landscape="ocean"] button')!
+  await act(async () => oceanSelect.click())
+  expect(mocks.setLandscape).toHaveBeenLastCalledWith(DEFAULT_LANDSCAPE, 'ocean')
+  await act(async () => container.querySelector<HTMLButtonElement>('.lunar-collection-header button')!.click())
+
+  // Return to Normal Observation Mode -> discards all experience state, restores mountain & 0 unlocked constellations,
+  // and leaves localStorage byte-for-byte identical!
+  const returnToObs = [...container.querySelectorAll<HTMLButtonElement>('.observation-actions button')]
+    .find(b => b.textContent === '通常観測')!
+  await act(async () => returnToObs.click())
+  await act(async () => vi.dynamicImportSettled())
+  expect(window.location.pathname).toBe('/ar')
+  expect(getCollectionWriteMode()).toBe('observation')
+  expect(localStorage.getItem(COLLECTION_KEY)).toBe(beforeRaw)
+  expect(mocks.setLandscape).toHaveBeenLastCalledWith(DEFAULT_LANDSCAPE, 'mountain')
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      enabled: false, selected: [], artEnabled: false, artSelected: [], artUnlocked: [],
+    }),
+    expect.any(Function),
+  )
+  localStorage.removeItem(COLLECTION_KEY)
+})
+
+it('lets PC users launch Experience Mode in Drag Mode from DesktopGuide with Tokyo sample location fallback and return to DesktopGuide', async () => {
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  // Emulate PC viewport (>= 768px) and geolocation denied.
+  vi.stubGlobal('matchMedia', vi.fn(() => ({
+    media: '(min-width: 768px)',
+    matches: true,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })))
+  const requestLocation = vi.fn()
+  mocks.geolocation.mockReturnValue({
+    state: { status: 'error', message: '位置情報が拒否されました。' },
+    requestLocation,
+  })
+  window.history.replaceState(null, '', '/')
+  await showPrototype()
+
+  // DesktopGuide shows QR guide, smartphone link first, AND 「PCで体験する」 button.
+  expect(container.textContent).toContain('月を探しにいこう')
+  expect(container.querySelector('a')?.getAttribute('href')).toBe('https://moon-walker.vercel.app/')
+  const pcButton = container.querySelector<HTMLButtonElement>('.desktop-guide-experience-btn')!
+  expect(pcButton.textContent).toBe('PCで体験する')
+
+  await act(async () => pcButton.click())
+  await act(async () => vi.dynamicImportSettled())
+  expect(window.location.pathname).toBe('/experience')
+  expect(requestLocation).not.toHaveBeenCalled()
+  // Starts immediately in Drag Mode with discovery enabled, Tokyo sample site shown on HUD.
+  expect(mocks.create).toHaveBeenCalledTimes(1)
+  expect(mocks.setSensorSettings).not.toHaveBeenCalledWith(expect.objectContaining({ enabled: true }))
+  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), true, false)
+  expect(container.querySelector('#lunar-hud')?.hasAttribute('hidden')).toBe(false)
+  expect(container.textContent).toContain('EXPERIENCE MODE')
+  expect(container.textContent).toContain('DRAG MODE')
+  expect(container.textContent).toContain('東京（サンプル地点）')
+  expect(container.textContent).toContain('ドラッグで見渡す')
+
+  // Simulate non-blocking constellation asset failure in Experience Mode.
+  const onConstellationError = mocks.setConstellationLines.mock.lastCall![1] as () => void
+  await act(async () => onConstellationError())
+  expect(container.querySelector('[aria-label="星座の表示"]')?.textContent).toContain('月の観測はそのまま続けられます')
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="星座の表示"] button')!.click())
+  expect(mocks.retryConstellations).toHaveBeenCalledOnce()
+
+  // Returning to Observation Mode on PC navigates to /ar which displays DesktopGuide QR screen.
+  const returnToObs = [...container.querySelectorAll<HTMLButtonElement>('.observation-actions button')]
+    .find(b => b.textContent === '通常観測')!
+  await act(async () => returnToObs.click())
+  expect(window.location.pathname).toBe('/ar')
+  expect(container.textContent).toContain('月を探しにいこう')
+  expect(container.querySelector('.desktop-guide-experience-btn')).not.toBeNull()
+  expect(getCollectionWriteMode()).toBe('observation')
 })

@@ -3,8 +3,9 @@ import { act, useCallback, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { CONSTELLATION_SEASONS, CONSTELLATIONS, CONSTELLATIONS_BY_SEASON } from './constellationCatalog'
+import { CONSTELLATION_IDS, CONSTELLATION_SEASONS, CONSTELLATIONS, CONSTELLATIONS_BY_SEASON } from './constellationCatalog'
 import { ConstellationCollection } from './ConstellationCollection'
+import type { ExperienceConstellationState } from './ConstellationCollection'
 import {
   availablePoints, COLLECTION_KEY, EMPTY_COLLECTION, localDate, localObservationTime,
   OBSERVATION_POINTS, readCollection, restoreCollection,
@@ -191,4 +192,60 @@ it('re-validates balance on confirmation if another tab spent LP while the confi
   expect(container.querySelector('[role="alert"]')?.textContent).toContain('不足')
   expect(readCollection().collection!.constellations.purchases).toEqual([{ id: 'orion', points: 20 }])
   expect(availablePoints(readCollection().collection!)).toBe(0)
+})
+
+it('runs experience mode strictly in memory with all 12 constellations trialable, no purchase buttons, and zero localStorage writes', async () => {
+  await restoreCollection({ ...EMPTY_COLLECTION, observations: observations(3) }, null)
+  const beforeRaw = localStorage.getItem(COLLECTION_KEY)
+  let latestState: ExperienceConstellationState = { enabled: true, artEnabled: true, visible: [...CONSTELLATION_IDS] }
+
+  function ExperienceHarness() {
+    const [state, setState] = useState<ExperienceConstellationState>(latestState)
+    return (
+      <ConstellationCollection
+        collection={readCollection().collection!}
+        refresh={vi.fn()}
+        skyMode="experience"
+        experienceState={state}
+        onExperienceChange={next => {
+          latestState = next
+          setState(next)
+        }}
+      />
+    )
+  }
+
+  await act(async () => root.render(<ExperienceHarness />))
+  expect(container.textContent).toContain('EXPERIENCE MODE · 体験中')
+  expect(container.textContent).toContain('通常の観測モードでは、月を観測してLPを貯めて解放できます。')
+  expect(container.querySelector('.constellation-unlock-btn')).toBeNull()
+  expect(container.querySelector('.constellation-confirm')).toBeNull()
+
+  // All 4 seasons have 3 trialable constellations marked 体験中 · 試用可能 with zero unlock buttons.
+  for (const season of CONSTELLATION_SEASONS) {
+    await act(async () => container.querySelector<HTMLButtonElement>(`#constellation-tab-${season}`)!.click())
+    const cards = container.querySelectorAll('.constellation-card')
+    expect(cards).toHaveLength(3)
+    expect(container.querySelector('.constellation-unlock-btn')).toBeNull()
+    for (const card of cards) {
+      expect(card.textContent).toContain('体験中 · 試用可能')
+    }
+  }
+
+  // Toggle Orion off, toggle art off, toggle global off -> updates memory only, localStorage untouched!
+  await act(async () => container.querySelector<HTMLButtonElement>('#constellation-tab-冬')!.click())
+  const orionToggle = container.querySelector<HTMLButtonElement>('[data-constellation="orion"] .constellation-toggle-btn')!
+  expect(orionToggle.getAttribute('aria-pressed')).toBe('true')
+  await act(async () => orionToggle.click())
+  expect(latestState.visible).not.toContain('orion')
+  expect(latestState.visible).toHaveLength(11)
+
+  const artToggle = container.querySelector<HTMLInputElement>('#constellation-art-enabled')!
+  const globalToggle = container.querySelector<HTMLInputElement>('#constellation-global-enabled')!
+  await act(async () => artToggle.click()) // artEnabled -> false
+  expect(latestState.artEnabled).toBe(false)
+  await act(async () => globalToggle.click()) // enabled -> false
+  expect(latestState.enabled).toBe(false)
+
+  expect(localStorage.getItem(COLLECTION_KEY)).toBe(beforeRaw)
 })
