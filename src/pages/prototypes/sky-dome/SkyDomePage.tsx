@@ -435,6 +435,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
         ? <p>{moonObservation ? '現在地と端末時刻に基づく天体配置です。'
           : '現在地の取得まで、参照用の固定天球を表示します。'}</p>
         : <p>手動で指定した日時・地点の検証用の空です。</p>}
+      {production && <p>観測画面では現在地を端末内の天体計算に使います。緯度・経度は観測記録やバックアップに含まれません。</p>}
       {comparison === 'A' && <p>比較モード A の恒星と天の川には固定の配置を使用します。</p>}
       {landscape.terrain && <p>{production ? '風景と薄雲は仮想的な演出です。' : '表示中の風景は演出用です。実際の観測地点の地形は反映していません。'}</p>}
       {atmosphere.enabled && <p>大気は観賞用の表現です。実際の天候や昼夜は反映していません。</p>}
@@ -521,6 +522,14 @@ export default function SkyDomePage({ navigate, location, production = false }: 
               {['idle', 'denied', 'error'].includes(sensor.status) &&
                 <button type="button" onClick={sensor.start}>向きセンサーを許可する</button>}
               {sensorBlocked && <button type="button" onClick={sensor.drag}>ドラッグで見る</button>}
+            </section>
+          )}
+          {production && (moonStatus === 'failed' || moonStatus === 'unsupported') && (
+            <section className="sky-dome-sensor-status" aria-label="月の表示">
+              <p role="status">{moonStatus === 'failed' ? '月の画像を読み込めませんでした。' : 'この端末では月の画像を表示できません。'}</p>
+              {moonStatus === 'failed'
+                ? <button type="button" onClick={() => view.current?.retryMoon()}>月の画像を再読み込み</button>
+                : <AppLink to="/ar/legacy" navigate={navigate} className="sky-dome-home">従来の月の案内を開く</AppLink>}
             </section>
           )}
           {viewing && (
@@ -802,6 +811,11 @@ export default function SkyDomePage({ navigate, location, production = false }: 
               )}
             </div>
           </details>}
+          {production && panoramaStatus === 'ready' && (
+            <p className="sky-dome-credit observation-panorama-credit">
+              <a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noreferrer">ESO/S. Brunier</a>
+            </p>
+          )}
         </div>
       )}
       {!production && error && <button className="sky-dome-home lunar-error-collection" type="button" aria-haspopup="dialog"

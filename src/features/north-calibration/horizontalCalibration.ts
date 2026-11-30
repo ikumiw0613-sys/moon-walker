@@ -14,7 +14,12 @@ type CalibrationInput = {
   webkitCompassHeading?: number | null
 }
 
-export type NorthCalibration = { northCorrection: number; calibratedAt: number; absoluteOrientation?: true }
+export type NorthCalibration = {
+  northCorrection: number
+  calibratedAt: number
+  absoluteOrientation?: true
+  magneticReference?: true
+}
 
 export function getHorizontalCalibration(input: CalibrationInput | null) {
   const { alpha = null, beta = null, gamma = null } = input ?? {}

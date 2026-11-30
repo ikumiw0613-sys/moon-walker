@@ -40,7 +40,7 @@ export type RawOrientationEvent = {
 }
 
 function getInitialState(): OrientationState {
-  if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) {
+  if (typeof window === 'undefined' || window.DeviceOrientationEvent == null) {
     return { ...EMPTY_VALUES, status: 'unsupported', message: 'このブラウザは向きセンサーに対応していません。' }
   }
   if (!window.isSecureContext) {

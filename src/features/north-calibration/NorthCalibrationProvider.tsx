@@ -21,7 +21,7 @@ export function NorthCalibrationProvider({ children, location = null }: {
   // 画面遷移では保持するが、バックグラウンド移行時には古い方位基準を無効にする。
   const [state, setState] = useState<CalibrationState>(INITIAL_STATE)
   const { calibration, requiredReason, recommendations, dismissed } = state
-  const magneticDeclination = useMemo(() => calibration?.absoluteOrientation
+  const magneticDeclination = useMemo(() => calibration && (calibration.absoluteOrientation || calibration.magneticReference)
     ? getMagneticDeclination(location, new Date(calibration.calibratedAt)).magneticDeclination : null,
   [calibration, location])
   // 東偏が正の偏角を方位に足す。Rzの正回転は方位を減らすため、符号を反転する。
@@ -82,7 +82,7 @@ export function NorthCalibrationProvider({ children, location = null }: {
     <NorthCalibrationContext.Provider value={{
       northCorrection,
       absoluteOrientation: calibration?.absoluteOrientation === true,
-      absoluteDeclinationApplied: magneticDeclination !== null,
+      absoluteDeclinationApplied: calibration?.absoluteOrientation === true && magneticDeclination !== null,
       calibrated: calibration !== null,
       calibratedAt: calibration?.calibratedAt ?? null,
       needsRecalibration: requiredReason !== null,

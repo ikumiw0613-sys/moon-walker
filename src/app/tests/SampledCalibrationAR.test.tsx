@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
 import { NorthCalibrationProvider } from '../../features/north-calibration/NorthCalibrationProvider'
 import { useNorthCalibration } from '../../features/north-calibration/useNorthCalibration'
+import { CALIBRATION_SAMPLING_LIMITS as limits } from '../../features/north-calibration/calibrationSampling'
 import { ObservationTimeProvider } from '../../shared/time/ObservationTimeProvider'
 import { CalibrationPage } from '../../pages/calibration/CalibrationPage'
 import { ARPage } from '../../pages/ar/ARPage'
@@ -59,7 +60,8 @@ it('passes only the aggregated correction into the unchanged real AR transform a
       }))
     })
   }
-  for (let i = 0; i < 30; i++) await sensor()
+  // The first event starts settling. Stop one sample before the stable interval ends.
+  for (let elapsed = 0; elapsed < limits.settlingMs + limits.durationMs; elapsed += 100) await sensor()
   expect(JSON.parse(container.querySelector('output')!.textContent!).northCorrection).toBeNull()
   await sensor(313) // Last candidate differs by 2 degrees; the stored median must remain -45.
   const saved = JSON.parse(container.querySelector('output')!.textContent!)

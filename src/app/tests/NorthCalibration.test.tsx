@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { useNorthCalibration } from '../../features/north-calibration/useNorthCalibration'
+import { CALIBRATION_SAMPLING_LIMITS as limits } from '../../features/north-calibration/calibrationSampling'
 
 const sensor = vi.hoisted(() => ({ alpha: 315, heading: 90 }))
 
@@ -61,7 +62,8 @@ describe('app-wide north calibration lifetime', () => {
         expect(button.disabled).toBe(false)
         await act(async () => button.click())
         expect(container.textContent).toContain('calibratedfalse')
-        for (let i = 0; i < 30; i++) {
+        const calibrationDuration = limits.settlingMs + limits.durationMs
+        for (let elapsed = 0; elapsed < calibrationDuration; elapsed += 100) {
           await act(async () => vi.advanceTimersByTime(100))
           await act(async () => root.render(<App />))
         }
@@ -69,7 +71,7 @@ describe('app-wide north calibration lifetime', () => {
 
         await navigate('/')
         expect(JSON.parse(container.querySelector('output')!.textContent!)).toEqual({
-          northCorrection: expected, calibrated: true, calibratedAt: 123459789,
+          northCorrection: expected, calibrated: true, calibratedAt: 123456789 + calibrationDuration,
         })
         await navigate('/debug')
         expect(container.textContent).toContain(`saved northCorrection${expected.toFixed(1)}°`)

@@ -37,6 +37,16 @@ describe('stable north calibration sampling', () => {
     expect(circularMedianAndRange([1, 2, 2, 2, 5])!.median).toBeCloseTo(2)
   })
 
+  it('completes when stable relative events arrive every 90 ms', () => {
+    let state = createCalibrationCollection(start)
+    for (let at = first; at <= first + limits.maximumDurationMs; at += 90) {
+      state = collectCalibrationEvent(state, event(at), at, 0)
+    }
+    expect(state.phase).toBe('complete')
+    expect(state.samples).toHaveLength(limits.minimumSamples)
+    expect(state.northCorrection).toBeCloseTo(-45)
+  })
+
   it('excludes a single large spike and does not use the rejected spike as the next baseline', () => {
     const values = Array.from({ length: 26 }, (_, i) => i === 12 ? 80 : -45)
     const result = collect(values)

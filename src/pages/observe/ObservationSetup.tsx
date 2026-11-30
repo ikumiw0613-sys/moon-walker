@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Component, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { AppLink } from '../../app/navigation/AppNavigation'
 import type { Navigate } from '../../app/navigation/AppNavigation'
@@ -45,4 +45,28 @@ export function ObservationCalibrationGate({ navigate, children }: SetupProps) {
       </section>
     </main>
   )
+}
+
+export class ObservationLoadBoundary extends Component<SetupProps, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children
+    const { navigate } = this.props
+    return (
+      <main className="mw-screen mw-calibration">
+        <section className="mw-calibration-content" aria-labelledby="observation-load-title">
+          <h1 id="observation-load-title">星空を表示できませんでした</h1>
+          <p role="alert">通信環境を確認して、もう一度お試しください。</p>
+          <button type="button" className="mw-primary" onClick={() => window.location.reload()}>ページを再読み込み</button>
+          <AppLink to="/ar/legacy" navigate={navigate} className="mw-secondary">従来の月の案内を開く</AppLink>
+          <AppLink to="/" navigate={navigate} className="mw-secondary">ホームへ</AppLink>
+        </section>
+      </main>
+    )
+  }
 }

@@ -1,9 +1,10 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import type { Navigate } from '../../app/navigation/AppNavigation'
 import { AppLink } from '../../app/navigation/AppNavigation'
 import { holdOrientationDuringTransition } from '../../features/device-orientation/orientationTransitionBridge'
 import { useDeviceOrientation } from '../../features/device-orientation/useDeviceOrientation'
 import { useNorthCalibration } from '../../features/north-calibration/useNorthCalibration'
+import type { NorthCalibration } from '../../features/north-calibration/horizontalCalibration'
 import { useNorthCalibrationSampling } from '../../features/north-calibration/useNorthCalibrationSampling'
 import { useCurrentObservationTime } from '../../shared/time/useCurrentObservationTime'
 
@@ -17,9 +18,13 @@ export function CalibrationPage({ navigate, completionPath = '/ar', production =
 }) {
   const { state, requestPermission, retryConnection, diagnostics } = useDeviceOrientation({ autoStart: production })
   const { saveNorthCalibration, absoluteOrientation } = useNorthCalibration()
+  const saveCalibration = useCallback((value: NorthCalibration) => {
+    // The relative calibration uses WebKit's compass heading, which is magnetic north.
+    saveNorthCalibration(production && !value.absoluteOrientation ? { ...value, magneticReference: true } : value)
+  }, [production, saveNorthCalibration])
   const { now: currentTime } = useCurrentObservationTime(true, 1000)
   const { measurement, isCurrentCompletion } = useNorthCalibrationSampling(
-    diagnostics.lastAccepted, state.status === 'active', saveNorthCalibration,
+    diagnostics.lastAccepted, state.status === 'active', saveCalibration,
   )
   const complete = measurement.phase === 'complete'
   const requiresPermission = typeof window !== 'undefined'
@@ -53,6 +58,8 @@ export function CalibrationPage({ navigate, completionPath = '/ar', production =
         {!complete && ['idle', 'denied', 'error'].includes(state.status) && <button type="button" className="mw-primary" onClick={() => void requestPermission()}>向きセンサーを許可する</button>}
         <p role="status"><span className="mw-calibration-status-dot" aria-hidden="true" />{state.status === 'active' ? measurement.message : state.message || '向きセンサーを取得中です'}</p>
         {state.status === 'active' && <progress className="mw-calibration-progress" aria-label="向きの測定" max={1} value={measurement.progress} />}
+        {production && ['unsupported', 'denied', 'error', 'unavailable'].includes(state.status) &&
+          <AppLink to="/moon-info" navigate={navigate} className="mw-secondary">月の情報を見る</AppLink>}
         {completionPath === '/prototypes/sky-dome' && <AppLink to="/prototypes/sky-dome" navigate={navigate} className="mw-secondary">3D天球に戻る</AppLink>}
       </div>
     </section>

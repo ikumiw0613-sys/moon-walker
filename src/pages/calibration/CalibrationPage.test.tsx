@@ -73,6 +73,16 @@ afterEach(async () => {
 })
 
 describe('automatic multi-sample calibration', () => {
+  it('offers existing moon information when production calibration cannot get a sensor', async () => {
+    for (const status of ['denied', 'unsupported']) {
+      mocks.state = { ...mocks.state, status }
+      await act(async () => root.render(<ObservationTimeProvider><CalibrationPage navigate={navigate} production /></ObservationTimeProvider>))
+      expect(container.querySelector('a[href="/moon-info"]')?.textContent).toBe('月の情報を見る')
+      expect(container.querySelector('a[href="/"]')).toBeNull()
+    }
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it('keeps permission and reconnection controls for unavailable, waiting, denied and error states', async () => {
     for (const api of [{}, { requestPermission: vi.fn() }]) {
       vi.stubGlobal('DeviceOrientationEvent', api)

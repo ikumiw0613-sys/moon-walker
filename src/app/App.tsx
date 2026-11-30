@@ -11,7 +11,7 @@ import { ObservationTimeProvider } from '../shared/time/ObservationTimeProvider'
 import { PWAUpdateNotice } from '../pwa/PWAUpdateNotice'
 import { useDesktopViewport } from './useDesktopViewport'
 import { DesktopGuide } from '../pages/desktop/DesktopGuide'
-import { ObservationCalibrationGate, ObservationLocationGate } from '../pages/observe/ObservationSetup'
+import { ObservationCalibrationGate, ObservationLoadBoundary, ObservationLocationGate } from '../pages/observe/ObservationSetup'
 import type { Navigate } from './navigation/AppNavigation'
 import type { GeolocationAccess } from '../features/geolocation/types'
 
@@ -39,9 +39,11 @@ function MoonWalker({ route, navigate, location }: { route: string; navigate: Na
       page = route === '/ar' && projectionDiagnostic ? <ARPage navigate={navigate} {...location} />
         : <ObservationLocationGate navigate={navigate} location={location}>
         <ObservationCalibrationGate navigate={navigate}>
-          <Suspense fallback={<main role="status">3D天体観測を読み込んでいます…</main>}>
-            <SkyDomePage navigate={navigate} location={location} production />
-          </Suspense>
+          <ObservationLoadBoundary navigate={navigate}>
+            <Suspense fallback={<main role="status">3D天体観測を読み込んでいます…</main>}>
+              <SkyDomePage navigate={navigate} location={location} production />
+            </Suspense>
+          </ObservationLoadBoundary>
         </ObservationCalibrationGate>
       </ObservationLocationGate>
       break

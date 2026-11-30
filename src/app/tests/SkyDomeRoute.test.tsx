@@ -160,9 +160,54 @@ it('hands a completed production calibration to the shared sky and waits for a n
   expect(container.querySelector('.observation-actions a[href="/"]')).not.toBeNull()
   expect(container.querySelector('#sky-dome-return-search')).not.toBeNull()
 
+  const publishMoonStatus = mocks.create.mock.calls[0][4]
+  mocks.retryMoon.mockClear()
+  await act(async () => publishMoonStatus('failed'))
+  const moonStatus = container.querySelector('[aria-label="月の表示"]')!
+  expect(moonStatus.textContent).toContain('月の画像を読み込めませんでした')
+  await act(async () => moonStatus.querySelector('button')!.click())
+  expect(mocks.retryMoon).toHaveBeenCalledOnce()
+  await act(async () => publishMoonStatus('ready'))
+  expect(container.querySelector('[aria-label="月の表示"]')).toBeNull()
+
   await act(async () => window.dispatchEvent(new Event('pagehide')))
   expect(mocks.dispose).toHaveBeenCalledOnce()
   expect(container.textContent).toContain('スマホの向きを合わせ直す')
+})
+
+it('converts a WebKit magnetic compass reading to true north once for production', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-11-29T14:40:00Z'))
+  vi.stubGlobal('isSecureContext', true)
+  vi.stubGlobal('DeviceOrientationEvent', class extends Event {})
+  const location = { latitude: 35.68, longitude: 139.76, accuracy: 5, timestamp: Date.now() }
+  const declination = getMagneticDeclination(location, new Date()).magneticDeclination!
+  expect(declination).toBeLessThan(-5)
+  mocks.geolocation.mockReturnValue({ state: { status: 'success', location }, requestLocation: vi.fn() })
+  mocks.setSensorSample.mockClear()
+  window.history.replaceState(null, '', '/calibration')
+  await showPrototype()
+
+  const sendMagneticPose = () => window.dispatchEvent(Object.assign(new Event('deviceorientation'), {
+    alpha: 315, beta: 90, gamma: 0, absolute: false,
+    webkitCompassHeading: 90 - declination, webkitCompassAccuracy: 5,
+  }))
+  for (let i = 0; i < 30; i++) {
+    await act(async () => {
+      vi.advanceTimersByTime(90)
+      sendMagneticPose()
+    })
+  }
+  await act(async () => vi.advanceTimersByTime(600))
+  await showPrototype()
+  expect(window.location.pathname).toBe('/ar')
+  expect(container.querySelector('.observation-page')).not.toBeNull()
+  expect(mocks.setSensorSample).not.toHaveBeenCalled()
+  expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), false, false)
+  await act(async () => sendMagneticPose())
+  const lastSettings = mocks.setSensorSettings.mock.lastCall?.[0]
+  expect(lastSettings).toMatchObject({ enabled: true, absoluteCalibration: false })
+  expect(lastSettings.northCorrection).toBeCloseTo(-45, 4)
 })
 
 it('keeps auto capture active when hiding the HUD and keeps preview out of the event count', async () => {

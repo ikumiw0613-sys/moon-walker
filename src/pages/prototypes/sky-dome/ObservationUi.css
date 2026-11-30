@@ -45,3 +45,4 @@
 .observation-settings .sky-dome-viewing-controls { margin-block: 8px; }
 .observation-settings > .sky-dome-home { margin-top: 8px; }
 .observation-credits { margin-top: 8px; color: #c0cadc; }
+.observation-panorama-credit { flex-basis: 100%; margin: 0; text-align: right; font: 11px system-ui, sans-serif; }
