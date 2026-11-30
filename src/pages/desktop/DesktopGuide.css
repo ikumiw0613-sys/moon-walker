@@ -66,10 +66,13 @@
 }
 
 .desktop-guide-url {
+  display: inline-block;
+  max-width: 100%;
   color: #8f9bae;
   font-size: 12px;
   letter-spacing: .04em;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .desktop-guide-url:hover {

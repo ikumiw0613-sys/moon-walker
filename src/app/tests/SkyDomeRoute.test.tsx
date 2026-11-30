@@ -1373,9 +1373,10 @@ it('lets PC users launch Experience Mode in Drag Mode from DesktopGuide with Tok
   window.history.replaceState(null, '', '/')
   await showPrototype()
 
-  // DesktopGuide shows QR guide, smartphone link first, AND 「PCで体験する」 button.
+  // DesktopGuide shows QR guide for the current URL, smartphone link first, AND 「PCで体験する」 button.
   expect(container.textContent).toContain('月を探しにいこう')
-  expect(container.querySelector('a')?.getAttribute('href')).toBe('https://moon-walker.vercel.app/')
+  expect(container.querySelector('svg.desktop-guide-qr')?.getAttribute('data-qr-url')).toBe(window.location.href)
+  expect(container.querySelector('a')?.getAttribute('href')).toBe(window.location.href)
   const pcButton = container.querySelector<HTMLButtonElement>('.desktop-guide-experience-btn')!
   expect(pcButton.textContent).toBe('PCで体験する')
 
@@ -1408,6 +1409,7 @@ it('lets PC users launch Experience Mode in Drag Mode from DesktopGuide with Tok
   await act(async () => returnToObs.click())
   expect(window.location.pathname).toBe('/ar')
   expect(container.textContent).toContain('月を探しにいこう')
+  expect(container.querySelector('svg.desktop-guide-qr')?.getAttribute('data-qr-url')).toBe(window.location.href)
   expect(container.querySelector('.desktop-guide-experience-btn')).not.toBeNull()
   expect(getCollectionWriteMode()).toBe('observation')
 })

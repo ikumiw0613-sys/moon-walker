@@ -1,9 +1,28 @@
+import { useMemo, useSyncExternalStore } from 'react'
 import type { Navigate } from '../../app/navigation/AppNavigation'
+import { buildQrSvgData, formatDisplayUrl } from './qrCode'
 import './DesktopGuide.css'
 
-const APP_URL = 'https://moon-walker.vercel.app/'
+const FALLBACK_URL = 'https://moon-walker.vercel.app/'
+
+function subscribeLocation(onStoreChange: () => void) {
+  window.addEventListener('popstate', onStoreChange)
+  window.addEventListener('hashchange', onStoreChange)
+  return () => {
+    window.removeEventListener('popstate', onStoreChange)
+    window.removeEventListener('hashchange', onStoreChange)
+  }
+}
+
+function getCurrentUrl(): string {
+  return window.location.href
+}
 
 export function DesktopGuide({ navigate }: { navigate?: Navigate }) {
+  const currentUrl = useSyncExternalStore(subscribeLocation, getCurrentUrl, () => FALLBACK_URL)
+  const qr = useMemo(() => buildQrSvgData(currentUrl), [currentUrl])
+  const displayUrl = formatDisplayUrl(currentUrl)
+
   return <main className="desktop-guide">
     <section className="desktop-guide-card" aria-labelledby="desktop-guide-title">
       <p className="desktop-guide-brand">MOON WALKER</p>
@@ -13,16 +32,22 @@ export function DesktopGuide({ navigate }: { navigate?: Navigate }) {
         <br />下のQRコードをスマートフォンで読み取って、<br className="desktop-guide-break" />月を探してみてください。
       </p>
       <div className="desktop-guide-qr-frame">
-        <img
+        <svg
           className="desktop-guide-qr"
-          src="/qrcode_moon-walker.vercel.app.png"
-          alt="moon-walkerを開くQRコード"
+          role="img"
+          aria-label="moon-walkerを開くQRコード"
+          data-qr-url={qr.encodedUrl}
+          viewBox={`0 0 ${qr.size} ${qr.size}`}
           width="224"
           height="224"
-        />
+          shapeRendering="crispEdges"
+        >
+          <rect width={qr.size} height={qr.size} fill="#fff" />
+          <path d={qr.path} fill="#000" />
+        </svg>
       </div>
       <p className="desktop-guide-scan">スマートフォンで読み取ってください</p>
-      <a className="desktop-guide-url" href={APP_URL}>moon-walker.vercel.app</a>
+      <a className="desktop-guide-url" href={currentUrl}>{displayUrl}</a>
       <div className="desktop-guide-experience">
         <p className="desktop-guide-experience-copy">
           PCブラウザでもドラッグ操作で星空や12星座、風景を体験できます。

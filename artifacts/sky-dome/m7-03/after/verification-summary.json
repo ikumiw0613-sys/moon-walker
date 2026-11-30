@@ -1,0 +1,51 @@
+{
+  "phase": "after",
+  "checks": {
+    "obsBelowHorizon": {
+      "pathname": "/ar",
+      "hudStatus": "SENSOR MODE月は地平線の下",
+      "hasBelowHorizonCard": true,
+      "belowHorizonText": "現在、月は地平線の下にあります月が見える日時の星空を体験できます。体験モードで月を探す現在の星空を観賞する"
+    },
+    "expFromSensor": {
+      "usedBelowHorizonBtn": true,
+      "hudStatus": "SENSOR MODE探索中",
+      "hasDirectSwitcher": true,
+      "switcherText": "センサードラッグセンサー：空に向けて見渡すドラッグ：なぞって見渡す",
+      "sensorBtnPressed": "true"
+    },
+    "expDragToggled": {
+      "hudStatus": "DRAG MODE · ドラッグで見渡す探索中",
+      "dragBtnPressed": "true"
+    },
+    "localStorageIdentical": true,
+    "sensorDeniedFallback": {
+      "hudStatus": "DRAG MODE · 東京（サンプル地点） · ドラッグで見渡す探索中",
+      "fallbackNotice": "向きセンサーの利用が許可されなかったため、ドラッグ操作で続けます。もう一度試す閉じる",
+      "hudVisible": true
+    },
+    "mobile320": {
+      "docOverflowX": false,
+      "barOverflowX": false,
+      "telemetryOverlapsDock": false,
+      "barHeight": 52,
+      "barButtons": [
+        {
+          "text": "センサー",
+          "w": 56,
+          "h": 44
+        },
+        {
+          "text": "ドラッグ",
+          "w": 56,
+          "h": 44
+        }
+      ]
+    },
+    "pcExperience": {
+      "hudStatus": "DRAG MODE · 東京（サンプル地点） · ドラッグで見渡す探索中",
+      "hasDirectSwitcher": false
+    }
+  },
+  "browserExceptions": []
+}

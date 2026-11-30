@@ -67,9 +67,11 @@ describe('responsive desktop guide', () => {
     expect(view.textContent).toContain('月を探しにいこう')
     expect(view.textContent).toContain('スマートフォンで読み取ってください')
     expect(view.textContent).not.toContain('AR_PAGE')
-    const qr = view.querySelector<HTMLImageElement>('img')
-    expect(qr?.getAttribute('src')).toBe('/qrcode_moon-walker.vercel.app.png')
-    expect(view.querySelector('a')?.getAttribute('href')).toBe('https://moon-walker.vercel.app/')
+    const qr = view.querySelector<SVGSVGElement>('svg.desktop-guide-qr')
+    expect(qr?.getAttribute('role')).toBe('img')
+    expect(qr?.getAttribute('data-qr-url')).toBe(window.location.href)
+    expect(qr?.querySelector('path')?.getAttribute('d')).toBeTruthy()
+    expect(view.querySelector('a')?.getAttribute('href')).toBe(window.location.href)
   })
 
   it('switches the visible page when resizing across 768px', () => {

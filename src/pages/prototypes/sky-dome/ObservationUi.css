@@ -159,8 +159,12 @@
   text-overflow: ellipsis;
 }
 .experience-sensor-fallback {
+  padding: 9px 11px;
   border-color: #d4a66f99;
-  background: #0a1426f5;
+  border-radius: 8px;
+  background: #081122fc;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 34px #02060ee0;
 }
 
 @media (max-width: 360px) {
