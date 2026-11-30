@@ -14,6 +14,7 @@ import type { LandscapeId } from './landscapeDefinitions'
 import { loadStarCatalog } from './starCatalog'
 import type { CatalogStatus, MagnitudeLimit } from './starCatalog'
 import type { createConstellationLines } from './constellationLines'
+import type { createConstellationArt } from './constellationArt'
 import type { ConstellationSettings } from './constellationSettings'
 import { DEMO_HORIZON_FROM_EQUATORIAL } from './starCoordinates'
 import { createSkyMoon, moonSizeFactor } from './skyMoon'
@@ -114,7 +115,11 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   let constellationLayer: ReturnType<typeof createConstellationLines> | null = null
   let constellationLoading = false
   let constellationFailed = false
+  let constellationArtLayer: ReturnType<typeof createConstellationArt> | null = null
+  let constellationArtLoading = false
+  let constellationArtFailed = false
   let onConstellationError: () => void = () => {}
+  let hudVisible = true
   let skyRotation = DEMO_HORIZON_FROM_EQUATORIAL
   let moonObservation: MoonObservation | null = null
   let moonEnabled = false
@@ -144,7 +149,47 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
   const levelUp = new Vector3()
   const moonInView = new Vector3()
 
+  function syncConstellationArt() {
+    const settings = constellationSettings
+    if (!settings?.artEnabled || catalogLimit === null || !catalog?.ids) {
+      if (constellationArtLayer?.group.visible) {
+        constellationArtLayer.group.visible = false
+        requestRender()
+      }
+      return
+    }
+    if (constellationArtLayer) {
+      constellationArtLayer.update(settings, viewing, hudVisible)
+      requestRender()
+      return
+    }
+    const anyLayerActive = (settings.artOutlineEnabled && settings.artOutlineOpacity > 0)
+      || (settings.artFillEnabled && settings.artFillOpacity > 0)
+      || (settings.artGlowEnabled && settings.artGlowStrength > 0)
+    const wantsArt = anyLayerActive && settings.artSelected.some(id => settings.artUnlocked.includes(id))
+    if (!wantsArt || constellationArtLoading || constellationArtFailed) return
+    const { geometry, ids } = catalog
+    constellationArtLoading = true
+    void import('./constellationArt').then(({ createConstellationArt }) => {
+      if (listeners.signal.aborted) return
+      constellationArtLayer = createConstellationArt(geometry, ids, maxTextureSize, requestRender, failed => {
+        if (failed) onConstellationError()
+      })
+      constellationArtLayer.setMoon(validMoon && moonEnabled && moonObservation && moonObservation.altitude >= 0
+        ? moonObservation.direction : null)
+      points.add(constellationArtLayer.group)
+      constellationArtLoading = false
+      syncConstellationArt()
+    }).catch(() => {
+      if (listeners.signal.aborted) return
+      constellationArtLoading = false
+      constellationArtFailed = true
+      onConstellationError()
+    })
+  }
+
   function syncConstellationLines() {
+    syncConstellationArt()
     const settings = constellationSettings
     if (!settings?.enabled || catalogLimit === null || !catalog?.ids) {
       if (constellationLayer?.mesh.visible) {
@@ -154,16 +199,19 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       return
     }
     if (constellationLayer) {
-      constellationLayer.update(settings, catalog.counts[catalogLimit])
+      constellationLayer.update(settings, catalog.counts[catalogLimit], viewing)
       requestRender()
       return
     }
-    if (!settings.selected.length || !settings.opacity || constellationLoading || constellationFailed) return
+    const wantsStars = settings.starHighlight && (settings.coreBrightness > 1 || settings.haloStrength > 0)
+    if (!settings.selected.length || (!settings.opacity && !wantsStars) || constellationLoading || constellationFailed) return
     const { geometry, ids } = catalog
     constellationLoading = true
     void import('./constellationLines').then(({ createConstellationLines }) => {
       if (listeners.signal.aborted) return
-      constellationLayer = createConstellationLines(geometry, ids)
+      constellationLayer = createConstellationLines(geometry, ids, uniforms)
+      constellationLayer.setMoon(validMoon && moonEnabled && moonObservation && moonObservation.altitude >= 0
+        ? moonObservation.direction : null)
       points.add(constellationLayer.mesh)
       constellationLoading = false
       syncConstellationLines()
@@ -308,6 +356,9 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       if (progress >= 1) approach = null
     }
     const sensorRunning = sensor.advance(at, camera.quaternion)
+    if (constellationArtLayer?.group.visible) {
+      constellationArtLayer.setCameraForward(forward.set(0, 0, -1).applyQuaternion(camera.quaternion))
+    }
     const glowActive = updateCaptureGlow(at)
     // The opaque panorama covers the viewport when visible.
     renderer.autoClearColor = !panorama.mesh.visible
@@ -484,9 +535,15 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
     setConstellationLines(settings: ConstellationSettings, onError: () => void) {
       if (!allowConstellationLines) return
       if (!settings.enabled) constellationFailed = false
+      if (!settings.artEnabled) constellationArtFailed = false
       constellationSettings = settings
       onConstellationError = onError
       syncConstellationLines()
+    },
+    setHudVisible(visible: boolean) {
+      if (hudVisible === visible) return
+      hudVisible = visible
+      syncConstellationArt()
     },
     setSensorSettings(settings: SkySensorSettings) {
       if (sensor.enabled !== settings.enabled) {
@@ -521,6 +578,10 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       }
       ocean?.setMoon(validMoon && moonEnabled ? observation : null)
       clouds?.setMoon(validMoon && moonEnabled ? observation : null)
+      const moonDirForConstellations = validMoon && moonEnabled && observation && observation.altitude >= 0
+        ? observation.direction : null
+      constellationLayer?.setMoon(moonDirForConstellations)
+      constellationArtLayer?.setMoon(moonDirForConstellations)
       explorationMagnification = moonSizeFactor(appearance)
       skyRotation = observation?.skyRotation ?? DEMO_HORIZON_FROM_EQUATORIAL
       if (catalog && points.geometry === catalog.geometry) points.quaternion.copy(skyRotation)
@@ -554,6 +615,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       discoveryContext = context
       automaticDiscovery = enabled
       viewing = nextViewing
+      syncConstellationLines()
       publishDiscovery(resetMoonDiscovery(discovery, viewing ? 'viewing' : enabled ? 'observation' : 'preview'))
       requestRender()
     },
@@ -626,6 +688,7 @@ export function createSkyDome(surface: HTMLDivElement, onRender: (readout: SkyDo
       clouds?.dispose()
       moon.dispose()
       constellationLayer?.dispose()
+      constellationArtLayer?.dispose()
       geometry.dispose()
       catalog?.geometry.dispose()
       material.dispose()

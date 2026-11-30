@@ -1,0 +1,110 @@
+{
+  "leo": {
+    "asset": "constellations/leo.webp",
+    "size": 1024,
+    "padding": 1.3,
+    "scale": 1,
+    "rotationDeg": 0,
+    "offsetU": 0,
+    "offsetV": 0
+  },
+  "ursa-major": {
+    "asset": "constellations/ursa-major.webp",
+    "size": 1024,
+    "padding": 1.3,
+    "scale": 1,
+    "rotationDeg": 0,
+    "offsetU": 0,
+    "offsetV": 0
+  },
+  "virgo": {
+    "asset": "constellations/virgo.webp",
+    "size": 1024,
+    "padding": 1.3,
+    "scale": 1,
+    "rotationDeg": 0,
+    "offsetU": 0,
+    "offsetV": 0
+  },
+  "lyra": {
+    "asset": "constellations/lyra.webp",
+    "size": 1024,
+    "padding": 1.3,
+    "scale": 1,
+    "rotationDeg": 0,
+    "offsetU": 0,
+    "offsetV": 0
+  },
+  "cygnus": {
+    "asset": "constellations/cygnus.webp",
+    "size": 1024,
+    "padding": 1.3,
+    "scale": 1,
+    "rotationDeg": 0,
+    "offsetU": 0,
+    "offsetV": 0
+  },
+  "scorpius": {
+    "asset": "constellations/scorpius.webp",
+    "size": 1024,
+    "padding": 1.3,
+    "scale": 1,
+    "rotationDeg": 0,
+    "offsetU": 0,
+    "offsetV": 0
+  },
+  "cassiopeia": {
+    "asset": "constellations/cassiopeia.webp",
+    "size": 1024,
+    "padding": 1.3,
+    "scale": 1,
+    "rotationDeg": 0,
+    "offsetU": 0,
+    "offsetV": 0
+  },
+  "pegasus": {
+    "asset": "constellations/pegasus.webp",
+    "size": 1024,
+    "padding": 1.3,
+    "scale": 1,
+    "rotationDeg": 0,
+    "offsetU": 0,
+    "offsetV": 0
+  },
+  "andromeda": {
+    "asset": "constellations/andromeda.webp",
+    "size": 1024,
+    "padding": 1.3,
+    "scale": 1,
+    "rotationDeg": 0,
+    "offsetU": 0,
+    "offsetV": 0
+  },
+  "orion": {
+    "asset": "constellations/orion.webp",
+    "size": 1024,
+    "padding": 1.3,
+    "scale": 1,
+    "rotationDeg": 0,
+    "offsetU": 0,
+    "offsetV": 0
+  },
+  "taurus": {
+    "asset": "constellations/taurus.webp",
+    "size": 1024,
+    "padding": 1.3,
+    "scale": 1,
+    "rotationDeg": 0,
+    "offsetU": 0,
+    "offsetV": 0
+  },
+  "gemini": {
+    "asset": "constellations/gemini.webp",
+    "size": 1024,
+    "padding": 1.3,
+    "scale": 1,
+    "rotationDeg": 0,
+    "offsetU": 0,
+    "offsetV": 0
+  }
+}

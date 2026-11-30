@@ -137,3 +137,5 @@ export function createStarMaterial(atmosphere: AtmosphereUniforms) {
   })
   return { material, uniforms }
 }
+
+export type StarUniforms = ReturnType<typeof createStarMaterial>['uniforms']

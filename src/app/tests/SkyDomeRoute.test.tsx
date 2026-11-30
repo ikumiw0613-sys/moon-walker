@@ -215,23 +215,127 @@ it('converts a WebKit magnetic compass reading to true north once for production
   expect(lastSettings.northCorrection).toBeCloseTo(-45, 4)
 })
 
-it('updates prototype constellation groups without recreating the sky dome', async () => {
+it('updates prototype constellation groups and highlight controls without recreating the sky dome', async () => {
   await showPrototype()
   const panel = container.querySelector('#sky-dome-constellations')!
-  const [all, ...groups] = panel.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
+  const enabled = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-enabled')!
+  const highlight = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-star-highlight')!
+  const groups = panel.querySelectorAll<HTMLInputElement>('.sky-dome-constellation-grid input[type="checkbox"]')
+  const coreBrightness = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-core-brightness')!
+  const haloStrength = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-halo-strength')!
+  const haloRadius = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-halo-radius')!
+  const opacity = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-opacity')!
   const originalRendererCount = mocks.create.mock.calls.length
   const buttons = [...panel.querySelectorAll('button')]
-  expect(all.checked).toBe(false)
+  expect(enabled.checked).toBe(false)
+  expect(highlight.checked).toBe(true)
+  expect(opacity.valueAsNumber).toBe(0.55)
+  expect(coreBrightness.valueAsNumber).toBe(1.9)
+  expect(haloStrength.valueAsNumber).toBe(0.52)
+  expect(haloRadius.valueAsNumber).toBe(0.62)
   expect(groups).toHaveLength(12)
   await act(async () => buttons.find(button => button.textContent === 'すべて表示')!.click())
   expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({ enabled: true, selected: expect.arrayContaining(['orion', 'cassiopeia']) }), expect.any(Function))
+    expect.objectContaining({
+      enabled: true, opacity: 0.55, starHighlight: true, coreBrightness: 1.9, haloStrength: 0.52, haloRadius: 0.62,
+      selected: expect.arrayContaining(['orion', 'cassiopeia']),
+    }), expect.any(Function))
+  await act(async () => highlight.click())
+  expect(coreBrightness.disabled).toBe(true)
+  expect(haloStrength.disabled).toBe(true)
+  expect(haloRadius.disabled).toBe(true)
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
+    expect.objectContaining({ starHighlight: false }), expect.any(Function))
+  await act(async () => highlight.click())
+  await act(async () => {
+    const setRange = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    setRange.call(coreBrightness, '2.1')
+    coreBrightness.dispatchEvent(new Event('change', { bubbles: true }))
+    setRange.call(haloStrength, '0.45')
+    haloStrength.dispatchEvent(new Event('change', { bubbles: true }))
+    setRange.call(haloRadius, '0.75')
+    haloRadius.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
+    expect.objectContaining({ coreBrightness: 2.1, haloStrength: 0.45, haloRadius: 0.75 }), expect.any(Function))
+  await act(async () => buttons.find(button => button.textContent === '星座設定をリセット')!.click())
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
+    expect.objectContaining({ enabled: false, opacity: 0.55, starHighlight: true, coreBrightness: 1.9, haloStrength: 0.52, haloRadius: 0.62 }),
+    expect.any(Function))
+  await act(async () => buttons.find(button => button.textContent === 'すべて表示')!.click())
   await act(async () => buttons.find(button => button.textContent === 'すべて非表示')!.click())
   expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(expect.objectContaining({ selected: [] }), expect.any(Function))
-  await act(async () => groups.find(input => input.closest('label')?.textContent === 'オリオン座')!.click())
+  await act(async () => [...groups].find(input => input.closest('label')?.textContent === 'オリオン座')!.click())
   expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(expect.objectContaining({ selected: ['orion'] }), expect.any(Function))
-  await act(async () => all.click())
+  await act(async () => enabled.click())
   expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }), expect.any(Function))
+
+  // Constellation art controls (All 12 constellations — 3-layer outline/fill/glow).
+  const artEnabled = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-enabled')!
+  const artOutlineEnabled = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-outline-enabled')!
+  const artOutlineOpacity = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-outline-opacity')!
+  const artFillEnabled = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-fill-enabled')!
+  const artFillOpacity = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-fill-opacity')!
+  const artGlowEnabled = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-glow-enabled')!
+  const artGlowStrength = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-glow-strength')!
+  const artSearch = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-search-factor')!
+  const artViewing = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-viewing-factor')!
+  const artMoon = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-moon-attenuation')!
+  const artGroups = panel.querySelectorAll<HTMLInputElement>('.sky-dome-constellation-art-grid input[type="checkbox"]')
+  expect(artEnabled.checked).toBe(false)
+  expect(artOutlineEnabled.checked).toBe(true)
+  expect(artFillEnabled.checked).toBe(true)
+  expect(artGlowEnabled.checked).toBe(true)
+  expect(artOutlineOpacity.valueAsNumber).toBe(0.22)
+  expect(artFillOpacity.valueAsNumber).toBe(0.06)
+  expect(artGlowStrength.valueAsNumber).toBe(0.04)
+  expect(artSearch.valueAsNumber).toBe(0.6)
+  expect(artViewing.valueAsNumber).toBe(1)
+  expect(artMoon.checked).toBe(true)
+  expect(artGroups).toHaveLength(12)
+
+  await act(async () => artEnabled.click())
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      enabled: false, artEnabled: true,
+      artSelected: expect.arrayContaining(['orion', 'cassiopeia', 'leo', 'ursa-major', 'cygnus', 'scorpius', 'gemini']),
+    }),
+    expect.any(Function))
+  await act(async () => buttons.find(button => button.textContent === 'イラストをすべて非表示')!.click())
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
+    expect.objectContaining({ artSelected: [] }), expect.any(Function))
+  await act(async () => [...artGroups].find(input => input.closest('label')?.textContent === 'はくちょう座')!.click())
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
+    expect.objectContaining({ artSelected: ['cygnus'] }), expect.any(Function))
+  await act(async () => artMoon.click())
+  await act(async () => artGlowEnabled.click())
+  expect(artGlowStrength.disabled).toBe(true)
+  await act(async () => {
+    const setRange = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    setRange.call(artOutlineOpacity, '0.26')
+    artOutlineOpacity.dispatchEvent(new Event('change', { bubbles: true }))
+    setRange.call(artFillOpacity, '0.08')
+    artFillOpacity.dispatchEvent(new Event('change', { bubbles: true }))
+    setRange.call(artSearch, '0.5')
+    artSearch.dispatchEvent(new Event('change', { bubbles: true }))
+    setRange.call(artViewing, '0.85')
+    artViewing.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      artOutlineOpacity: 0.26, artFillOpacity: 0.08, artGlowEnabled: false,
+      artSearchFactor: 0.5, artViewingFactor: 0.85, artMoonAttenuation: false,
+    }),
+    expect.any(Function))
+  await act(async () => buttons.find(button => button.textContent === 'イラスト設定をリセット')!.click())
+  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      artEnabled: false,
+      artSelected: expect.arrayContaining(['orion', 'cassiopeia', 'leo', 'ursa-major', 'virgo', 'lyra', 'cygnus', 'scorpius', 'pegasus', 'andromeda', 'taurus', 'gemini']),
+      artOutlineEnabled: true, artFillEnabled: true, artGlowEnabled: true,
+      artOutlineOpacity: 0.22, artFillOpacity: 0.06, artGlowStrength: 0.04,
+      artSearchFactor: 0.6, artViewingFactor: 1, artMoonAttenuation: true,
+    }), expect.any(Function))
   expect(mocks.create).toHaveBeenCalledTimes(originalRendererCount)
 })
 

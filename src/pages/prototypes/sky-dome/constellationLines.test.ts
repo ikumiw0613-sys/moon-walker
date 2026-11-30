@@ -5,6 +5,7 @@ import { expect, it } from 'vitest'
 import definitions from './constellationDefinitions.json'
 import segments from './constellationSegments.json'
 import { createConstellationLines, resolveConstellationSegments } from './constellationLines'
+import { CONSTELLATION_MODE_SCALE, DEFAULT_CONSTELLATION_SETTINGS } from './constellationSettings'
 import { decodeStarCatalog } from './starCatalog'
 import { observeMoon } from './moonObservation'
 
@@ -38,13 +39,38 @@ it('uses one index buffer for visible stars and shares their sky position throug
   points.add(layer.mesh)
   const { geometry } = layer.mesh
   const position = points.geometry.getAttribute('position') as BufferAttribute
-  const definition = { enabled: true, selected: definitions.map(({ id }) => id), opacity: 0.45 }
-  layer.update(definition, counts[8])
+  const definition = { ...DEFAULT_CONSTELLATION_SETTINGS, enabled: true, selected: definitions.map(({ id }) => id) }
+  layer.update(definition, counts[8], true)
   expect(geometry.getAttribute('position')).toBe(position)
   expect(geometry.drawRange.count).toBe(284)
   expect(layer.mesh.visible).toBe(true)
   expect(layer.mesh.material.depthTest).toBe(true)
   expect(layer.mesh.material.depthWrite).toBe(false)
+  expect(layer.mesh.material.uniforms.uOpacity.value).toBeCloseTo(0.55)
+  expect(layer.stars.material.uniforms.uCoreBrightness.value).toBeCloseTo(1.9)
+  expect(layer.stars.material.uniforms.uHaloStrength.value).toBeCloseTo(0.52)
+  expect(layer.stars.material.uniforms.uHaloRadius.value).toBeCloseTo(0.62)
+  expect(layer.stars.material.uniforms.uModeScale.value).toBe(CONSTELLATION_MODE_SCALE.viewing.star)
+
+  // Moon proximity attenuation applies to constellation star boost when the Moon is visible.
+  layer.setMoon(new Vector3(0, 0.5, 0.866))
+  expect(layer.stars.material.uniforms.uMoonActive.value).toBe(1)
+  layer.update({ ...definition, artMoonAttenuation: false }, counts[8], true)
+  expect(layer.stars.material.uniforms.uMoonActive.value).toBe(0)
+  layer.update({ ...definition, artMoonAttenuation: true }, counts[8], true)
+  expect(layer.stars.material.uniforms.uMoonActive.value).toBe(1)
+  layer.setMoon(null)
+  expect(layer.stars.material.uniforms.uMoonActive.value).toBe(0)
+
+  // Search mode scales down star highlight to 50% and softens constellation lines.
+  layer.update(definition, counts[8], false)
+  expect(layer.stars.material.uniforms.uModeScale.value).toBe(CONSTELLATION_MODE_SCALE.search.star)
+  expect(layer.mesh.material.uniforms.uOpacity.value).toBeCloseTo(0.55 * CONSTELLATION_MODE_SCALE.search.line)
+
+  // Shared stars across multiple constellations are deduplicated in the star glow index buffer.
+  const uniqueExpected = new Set(Object.values(segments).flatMap(({ stars }) => stars.map(([, id]) => id)))
+  expect(layer.stars.geometry.drawRange.count).toBe(uniqueExpected.size)
+  layer.update(definition, counts[8], true)
   const activeIndex = geometry.index!.array.subarray(0, geometry.drawRange.count)
   for (let i = 0; i < activeIndex.length; i += 2) {
     const a = new Vector3().fromBufferAttribute(position, activeIndex[i])
@@ -65,17 +91,36 @@ it('uses one index buffer for visible stars and shares their sky position throug
   const cassiopeia = { ...definition, selected: ['cassiopeia'] }
   layer.update(cassiopeia, counts[6])
   expect(geometry.drawRange.count).toBe(8)
+  expect(layer.stars.geometry.getAttribute('position')).toBe(position)
+  expect(layer.stars.geometry.drawRange.count).toBe(5)
+  expect(layer.stars.visible).toBe(true)
+  expect(layer.stars.material.depthTest).toBe(true)
+  expect(layer.stars.material.depthWrite).toBe(false)
+  layer.update({ ...cassiopeia, opacity: 0, haloStrength: 0.3 }, counts[6])
+  expect(layer.mesh.visible).toBe(true)
+  expect(layer.stars.visible).toBe(true)
+  layer.update({ ...cassiopeia, starHighlight: false }, counts[6])
+  expect(layer.mesh.visible).toBe(true)
+  expect(layer.stars.visible).toBe(false)
+  layer.update({ ...cassiopeia, coreBrightness: 1, haloStrength: 0 }, counts[6])
+  expect(layer.mesh.visible).toBe(true)
+  expect(layer.stars.visible).toBe(false)
   layer.update(cassiopeia, 1)
   expect(layer.mesh.visible).toBe(false)
+  expect(layer.stars.visible).toBe(false)
   layer.update({ ...definition, selected: [] }, counts[8])
   expect(geometry.drawRange.count).toBe(0)
+  expect(layer.stars.geometry.drawRange.count).toBe(0)
   layer.update({ ...definition, enabled: false }, counts[8])
   expect(layer.mesh.visible).toBe(false)
 
   let disposed = false
+  let starsDisposed = false
   geometry.addEventListener('dispose', () => { disposed = true })
+  layer.stars.geometry.addEventListener('dispose', () => { starsDisposed = true })
   layer.dispose()
   expect(disposed).toBe(true)
+  expect(starsDisposed).toBe(true)
   expect(points.children).toHaveLength(0)
   expect(points.geometry.getAttribute('position')).toBe(position)
 })

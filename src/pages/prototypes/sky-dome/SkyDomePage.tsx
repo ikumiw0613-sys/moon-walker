@@ -376,6 +376,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
             : hudPhase === 'ACQUIRING' ? '捕捉中' : '探索中'
   useEffect(() => {
     view.current?.setHudGuidance(showHud && !viewing && hudPhase === 'SEARCHING')
+    view.current?.setHudVisible?.(showHud)
   }, [showHud, viewing, hudPhase])
 
   function selectSkyPreset(key: string) {
@@ -425,7 +426,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
     const json = JSON.stringify({
       comparison, starAppearance, catalogStyle, panorama, atmosphere,
       landscape: { id: landscapeId, ...landscape },
-      moonAppearance, viewingMagnification,
+      moonAppearance, viewingMagnification, constellations,
     }, null, 2)
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
     const link = document.createElement('a')
@@ -694,7 +695,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
               )}
               <ConstellationControls settings={constellations} onChange={settings => {
                 setConstellations(settings)
-                if (!settings.enabled) setConstellationsFailed(false)
+                if (!settings.enabled && !settings.artEnabled) setConstellationsFailed(false)
               }}
                 catalogAvailable={usesCatalog} failed={constellationsFailed} />
               <div role="status" className="sky-dome-panorama-status">
@@ -813,6 +814,7 @@ export default function SkyDomePage({ navigate, location, production = false }: 
                 setLandscape(DEFAULT_LANDSCAPE)
                 setComparison(INITIAL_COMPARISON)
                 setCatalogStyle(INITIAL_CATALOG_STYLE)
+                setConstellations(DEFAULT_CONSTELLATION_SETTINGS)
                 setMoonAppearance(current => viewing || animating
                   ? { ...DEFAULT_MOON_APPEARANCE, size: current.size, magnification: current.magnification }
                   : DEFAULT_MOON_APPEARANCE)
