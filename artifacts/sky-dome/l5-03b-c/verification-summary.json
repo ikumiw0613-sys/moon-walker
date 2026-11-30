@@ -1,0 +1,135 @@
+{
+  "requestsBeforeCollection": [],
+  "v2MigrationStoredAfterUnlock": {
+    "version": 3,
+    "observations": [
+      {
+        "date": "2026-01-01",
+        "observedAt": "2026-01-01T21:00:00.000+09:00",
+        "fraction": 0.75,
+        "phaseDegrees": 120,
+        "points": 10
+      },
+      {
+        "date": "2026-01-02",
+        "observedAt": "2026-01-02T21:00:00.000+09:00",
+        "fraction": 0.75,
+        "phaseDegrees": 120,
+        "points": 10
+      },
+      {
+        "date": "2026-01-03",
+        "observedAt": "2026-01-03T21:00:00.000+09:00",
+        "fraction": 0.75,
+        "phaseDegrees": 120,
+        "points": 10
+      },
+      {
+        "date": "2026-01-04",
+        "observedAt": "2026-01-04T21:00:00.000+09:00",
+        "fraction": 0.75,
+        "phaseDegrees": 120,
+        "points": 10
+      },
+      {
+        "date": "2026-01-05",
+        "observedAt": "2026-01-05T21:00:00.000+09:00",
+        "fraction": 0.75,
+        "phaseDegrees": 120,
+        "points": 10
+      },
+      {
+        "date": "2026-01-06",
+        "observedAt": "2026-01-06T21:00:00.000+09:00",
+        "fraction": 0.75,
+        "phaseDegrees": 120,
+        "points": 10
+      },
+      {
+        "date": "2026-01-07",
+        "observedAt": "2026-01-07T21:00:00.000+09:00",
+        "fraction": 0.75,
+        "phaseDegrees": 120,
+        "points": 10
+      }
+    ],
+    "landscapes": {
+      "purchases": [
+        {
+          "id": "ocean",
+          "points": 30
+        }
+      ],
+      "selected": "ocean"
+    },
+    "constellations": {
+      "purchases": [
+        {
+          "id": "orion",
+          "points": 20
+        }
+      ],
+      "visible": [
+        "orion"
+      ],
+      "enabled": true,
+      "artEnabled": true
+    }
+  },
+  "cameraBeforeDialog": {
+    "presentation": "VIEWING",
+    "orientation": "180.0° / 49.9° / 0.0°",
+    "moonScale": "6"
+  },
+  "cameraAfterDialog": {
+    "presentation": "VIEWING",
+    "orientation": "180.0° / 49.9° / 0.0°",
+    "moonScale": "6"
+  },
+  "mobile320Check": {
+    "collectionLayout": {
+      "viewportWidth": 320,
+      "dialogWidth": 304,
+      "dialogScrollWidth": 302,
+      "dialogClientWidth": 302,
+      "horizontalOverflow": false,
+      "tabs": [
+        {
+          "text": "春0/3",
+          "h": 44,
+          "w": 67
+        },
+        {
+          "text": "夏0/3",
+          "h": 44,
+          "w": 67
+        },
+        {
+          "text": "秋0/3",
+          "h": 44,
+          "w": 67
+        },
+        {
+          "text": "冬0/3",
+          "h": 44,
+          "w": 67
+        }
+      ],
+      "minCardButtonHeight": 44
+    },
+    "confirmLayout": {
+      "horizontalOverflow": false,
+      "buttons": [
+        {
+          "text": "解放する",
+          "h": 44
+        },
+        {
+          "text": "キャンセル",
+          "h": 44
+        }
+      ]
+    }
+  },
+  "browserExceptions": []
+}

@@ -1,0 +1,210 @@
+{
+  "flowChecks": {
+    "homeToCalibrationToAr": {
+      "pathname": "/ar",
+      "hasObservationPage": true,
+      "hasDebugConstellations": false,
+      "hasDebugOverride": false,
+      "hasDebugDiscovery": false,
+      "hasPreviewViewing": false,
+      "dockButtons": [
+        "ホーム",
+        "観測記録",
+        "風景",
+        "星座",
+        "設定閉じる"
+      ]
+    },
+    "moonCaptureAndStamp": {
+      "presentation": "VIEWING",
+      "recordedText": "今日の観測は記録済み · +10 LP",
+      "storedAfterStamp": {
+        "version": 3,
+        "observations": [
+          {
+            "date": "2026-01-01",
+            "observedAt": "2026-01-01T21:00:00.000+09:00",
+            "fraction": 0.72,
+            "phaseDegrees": 118,
+            "points": 10
+          },
+          {
+            "date": "2026-01-02",
+            "observedAt": "2026-01-02T21:00:00.000+09:00",
+            "fraction": 0.72,
+            "phaseDegrees": 118,
+            "points": 10
+          },
+          {
+            "date": "2026-01-03",
+            "observedAt": "2026-01-03T21:00:00.000+09:00",
+            "fraction": 0.72,
+            "phaseDegrees": 118,
+            "points": 10
+          },
+          {
+            "date": "2026-01-04",
+            "observedAt": "2026-01-04T21:00:00.000+09:00",
+            "fraction": 0.72,
+            "phaseDegrees": 118,
+            "points": 10
+          },
+          {
+            "date": "2026-01-28",
+            "observedAt": "2026-01-28T20:30:05.394+09:00",
+            "fraction": 0.7498948620712542,
+            "phaseDegrees": 120.21420397508638,
+            "points": 10
+          }
+        ],
+        "landscapes": {
+          "purchases": [
+            {
+              "id": "ocean",
+              "points": 30
+            }
+          ],
+          "selected": "ocean"
+        },
+        "constellations": {
+          "purchases": [],
+          "visible": [],
+          "enabled": true,
+          "artEnabled": true
+        }
+      }
+    },
+    "afterUnlockAndSwitches": {
+      "afterUnlockBalance": {
+        "balance": "0 LP",
+        "unlocked": "1 / 12",
+        "status": "「オリオン座」を解放し、夜空に表示しました。"
+      },
+      "switchedToMountain": "mountain",
+      "switchedBackToOcean": "ocean",
+      "backupRoundTrip": {
+        "summaryText": "復元するファイルには観測 5 日、累計 50 LP、 消費 50 LP、保有 0 LP、 解放済み風景 2 件、 解放済み星座 1 件が含まれます。",
+        "statusText": "観測記録と進捗を復元しました。"
+      },
+      "persistedVersion": 3,
+      "persistedObservations": 5,
+      "persistedConstellations": {
+        "purchases": [
+          {
+            "id": "orion",
+            "points": 20
+          }
+        ],
+        "visible": [
+          "orion"
+        ],
+        "enabled": true,
+        "artEnabled": true
+      }
+    }
+  },
+  "lazyRequestsBeforeCollection": [
+    "/assets/ConstellationCollection-CADVWzUe.js",
+    "/assets/ConstellationCollection-kfZMPR3J.css",
+    "/assets/LunarCollection-BZIuRmLx.js",
+    "/assets/LunarCollection-P1tJNFO-.css",
+    "/assets/constellationArt-BEb0Wfvl.js"
+  ],
+  "lazyRequestsAfterCollection": [
+    "/assets/ConstellationCollection-CADVWzUe.js",
+    "/assets/ConstellationCollection-kfZMPR3J.css",
+    "/assets/LunarCollection-BZIuRmLx.js",
+    "/assets/LunarCollection-P1tJNFO-.css",
+    "/sky-dome/constellations/leo.webp",
+    "/sky-dome/constellations/ursa-major.webp",
+    "/sky-dome/constellations/virgo.webp",
+    "/sky-dome/constellations/orion.webp",
+    "/sky-dome/constellations/taurus.webp",
+    "/sky-dome/constellations/gemini.webp"
+  ],
+  "offlineRecoveryCheck": {
+    "offlineState": {
+      "noticeText": "星座の素材を読み込めませんでした。月の観測はそのまま続けられます。星座を再読み込み閉じる",
+      "hudVisible": true
+    },
+    "afterRetryState": {
+      "noticePresent": false,
+      "hudVisible": true
+    }
+  },
+  "sensorDeniedCheck": {
+    "calibratedGateSafe": true
+  },
+  "mobile320ProdCheck": {
+    "mobileDockLayout": {
+      "viewportWidth": 320,
+      "docOverflow": false,
+      "maxRight": 306,
+      "minHeight": 44,
+      "items": [
+        {
+          "text": "ホーム",
+          "w": 41,
+          "h": 44,
+          "right": 55
+        },
+        {
+          "text": "観測記録",
+          "w": 64,
+          "h": 44,
+          "right": 123
+        },
+        {
+          "text": "風景",
+          "w": 39,
+          "h": 44,
+          "right": 165
+        },
+        {
+          "text": "星座",
+          "w": 39,
+          "h": 44,
+          "right": 208
+        },
+        {
+          "text": "設定閉じる",
+          "w": 44,
+          "h": 44,
+          "right": 306
+        }
+      ]
+    },
+    "mobileCollectionLayout": {
+      "dialogWidth": 304,
+      "horizontalOverflow": false,
+      "sectionTabs": [
+        {
+          "text": "観測記録",
+          "h": 44
+        },
+        {
+          "text": "風景",
+          "h": 44
+        },
+        {
+          "text": "星座",
+          "h": 44
+        }
+      ]
+    },
+    "mobileConfirmLayout": {
+      "horizontalOverflow": false,
+      "buttons": [
+        {
+          "text": "解放する",
+          "h": 44
+        },
+        {
+          "text": "キャンセル",
+          "h": 44
+        }
+      ]
+    }
+  },
+  "browserExceptions": []
+}
