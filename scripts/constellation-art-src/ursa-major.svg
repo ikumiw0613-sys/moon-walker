@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="inner-rim-blur" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="tight-glow" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+
+    <!-- Ursa Major HYG v4.1 star anchors (1024x1024) -->
+    <path id="uma-body" d="M 622 366
+             C 632 346, 654 348, 658 368
+             C 686 364, 720 358, 746 362
+             C 760 365, 764 376, 756 388
+             C 748 400, 728 408, 706 414
+             C 702 424, 690 432, 672 438
+             C 654 444, 642 456, 640 474
+             C 656 490, 678 506, 704 520
+             C 730 534, 756 544, 774 552
+             C 784 558, 786 572, 774 580
+             C 760 589, 738 584, 712 572
+             C 686 560, 658 548, 632 536
+             C 610 538, 588 544, 566 550
+             C 568 566, 578 594, 594 624
+             C 608 648, 616 666, 612 678
+             C 608 686, 598 692, 592 698
+             C 582 706, 566 704, 554 694
+             C 536 680, 514 668, 488 656
+             C 476 650, 464 644, 456 636
+             C 444 636, 434 628, 424 618
+             C 408 644, 394 674, 384 698
+             C 376 712, 358 716, 346 706
+             C 336 698, 338 682, 346 666
+             C 356 644, 362 616, 358 590
+             C 340 570, 326 542, 324 514
+             C 322 496, 326 482, 332 472
+             C 298 470, 260 462, 222 460
+             C 186 458, 152 468, 122 478
+             C 108 482, 98 474, 102 462
+             C 108 446, 134 432, 168 422
+             C 202 412, 240 412, 278 422
+             C 312 430, 342 436, 368 432
+             C 412 416, 456 402, 502 400
+             C 544 398, 584 388, 622 366 Z"/>
+
+    <clipPath id="uma-clip">
+      <use href="#uma-body"/>
+    </clipPath>
+  </defs>
+
+  <g id="layer-fill">
+    <use href="#uma-body" fill="#ffffff" opacity="0.44"/>
+    <g clip-path="url(#uma-clip)">
+      <use href="#uma-body" fill="none" stroke="#ffffff" stroke-width="24" stroke-linejoin="round" filter="url(#inner-rim-blur)" opacity="0.56"/>
+    </g>
+  </g>
+
+  <g id="layer-glow" filter="url(#tight-glow)">
+    <use href="#uma-body" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.90"/>
+  </g>
+
+  <g id="layer-outline" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#uma-body" stroke-width="2.0"/>
+    <g stroke-width="1.2" opacity="0.55">
+      <path d="M 632 368 C 638 358, 648 359, 650 370"/>
+      <path d="M 698 378 C 704 375, 710 376, 713 380"/>
+      <path d="M 744 388 C 730 392, 716 394, 704 392"/>
+      <!-- Heavy bear shoulder hump & chest contour (Dubhe-Merak) -->
+      <path d="M 526 410 C 556 436, 578 474, 584 520"/>
+      <path d="M 588 522 C 614 522, 644 528, 672 536"/>
+      <!-- Tucked belly & muscular haunch (Phecda-chi-psi) -->
+      <path d="M 412 528 C 452 544, 508 552, 562 548"/>
+      <path d="M 384 520 C 382 554, 392 586, 420 614"/>
+      <path d="M 458 634 C 492 648, 536 660, 586 670"/>
+      <path d="M 332 452 C 276 442, 214 434, 144 456"/>
+      <path d="M 762 562 L 776 566"/>
+      <path d="M 578 688 L 592 692"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="inner-rim-blur" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="tight-glow" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+
+    <!-- Andromeda HYG v4.1 star anchors (1024x1024):
+         Head: Alpheratz(841,728) | Shoulders: delta And(625,687)
+         Waist: Mirach(427,540) | Upper outstretched arm: mu(509,452)-nu(549,372)
+         Gown hem & feet: Almach(118,293) -->
+    <!-- Graceful classical princess in flowing pleated chiton gown -->
+    <path id="and-body" d="M 852 694
+             C 872 706, 880 728, 872 748
+             C 864 766, 844 776, 824 772
+             C 796 782, 764 788, 732 782
+             C 742 768, 756 754, 772 744
+             C 740 742, 706 738, 674 734
+             C 650 746, 624 748, 598 742
+             C 566 768, 532 798, 502 824
+             C 490 834, 478 828, 480 816
+             C 482 804, 496 788, 514 770
+             C 536 746, 558 722, 578 700
+             C 528 672, 474 636, 424 596
+             C 374 612, 316 614, 266 594
+             C 242 584, 224 568, 222 552
+             C 238 544, 256 534, 272 522
+             C 226 480, 180 426, 140 368
+             C 116 334, 102 304, 106 286
+             C 110 274, 124 272, 138 282
+             C 160 298, 184 322, 206 346
+             C 198 318, 200 296, 214 290
+             C 236 284, 274 306, 316 340
+             C 368 382, 418 426, 456 468
+             C 482 444, 506 416, 524 386
+             C 534 370, 544 358, 552 352
+             C 562 346, 572 354, 566 368
+             C 558 390, 542 422, 524 454
+             C 508 482, 490 508, 476 528
+             C 528 568, 588 614, 648 652
+             C 686 672, 732 686, 780 694
+             C 798 684, 828 682, 852 694 Z"/>
+
+    <clipPath id="and-clip">
+      <use href="#and-body"/>
+    </clipPath>
+  </defs>
+
+  <g id="layer-fill">
+    <use href="#and-body" fill="#ffffff" opacity="0.44"/>
+    <g clip-path="url(#and-clip)">
+      <use href="#and-body" fill="none" stroke="#ffffff" stroke-width="24" stroke-linejoin="round" filter="url(#inner-rim-blur)" opacity="0.56"/>
+    </g>
+  </g>
+
+  <g id="layer-glow" filter="url(#tight-glow)">
+    <use href="#and-body" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.90"/>
+  </g>
+
+  <g id="layer-outline" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#and-body" stroke-width="2.0"/>
+    <g stroke-width="1.2" opacity="0.55">
+      <!-- Wavy hair near Alpheratz(841,728) -->
+      <path d="M 832 710 C 814 722, 792 738, 772 758"/>
+      <!-- Bodice neckline & cinched waist sash at Mirach(427,540) -->
+      <path d="M 656 664 C 638 688, 620 712, 604 736"/>
+      <path d="M 474 528 C 454 550, 434 570, 414 590"/>
+      <!-- Flowing classical pleated gown folds sweeping from Mirach to Almach(118,293) -->
+      <path d="M 434 556 C 348 486, 250 402, 148 312"/>
+      <path d="M 450 538 C 378 468, 298 394, 218 326"/>
+      <path d="M 418 580 C 358 564, 296 544, 242 544"/>
+      <path d="M 596 672 C 546 636, 492 596, 444 558"/>
+      <!-- Delicate celestial chain links at outstretched wrists -->
+      <path d="M 556 368 C 578 386, 594 410, 602 438"/>
+      <path d="M 488 818 C 510 834, 536 844, 566 844"/>
+    </g>
+  </g>
+</svg>

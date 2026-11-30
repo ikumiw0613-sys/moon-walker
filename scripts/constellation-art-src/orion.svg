@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="inner-rim-blur" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="tight-glow" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+
+    <!-- Orion HYG v4.1 star anchors (1024x1024):
+         Meissa(481,431), Betelgeuse(363,490), Bellatrix(539,516),
+         Alnitak(446,714)-Alnilam(474,696)-Mintaka(499,674),
+         Saiph(403,906), Rigel(604,868),
+         Club(371,178 - 316,179 - 266,277 - 266,324 - 292,311 - 321,436),
+         Lion-skin arc(717,424 - 743,453 - 748,499 - 741,532 - 724,608 - 698,626) -->
+    <!-- Unified hunter silhouette (head in 3/4 profile, raised club arm, broad shoulders,
+         flared chiton tunic, athletic striding legs & sandals, extended shield arm) -->
+    <path id="ori-body" d="M 468 378
+             C 488 372, 512 380, 520 398
+             C 526 408, 529 415, 524 420
+             C 527 424, 525 430, 520 434
+             C 522 440, 518 448, 508 450
+             L 504 468
+             C 526 474, 546 484, 560 502
+             C 588 494, 622 492, 654 494
+             C 684 495, 712 492, 734 490
+             C 747 489, 754 496, 752 507
+             C 750 518, 738 524, 720 524
+             C 694 525, 666 530, 636 533
+             C 608 536, 582 542, 558 548
+             C 550 584, 534 628, 514 668
+             C 528 694, 544 720, 554 742
+             C 548 750, 538 755, 528 756
+             C 550 784, 574 816, 594 846
+             C 605 862, 620 869, 634 876
+             C 638 885, 628 893, 610 890
+             C 593 887, 582 874, 572 856
+             C 556 832, 540 808, 522 786
+             C 514 776, 502 764, 490 754
+             C 476 756, 462 756, 448 754
+             C 442 784, 434 818, 427 854
+             C 422 878, 419 904, 408 918
+             C 396 927, 376 924, 374 913
+             C 377 902, 386 890, 391 870
+             C 396 844, 401 810, 408 776
+             C 411 762, 413 752, 415 746
+             C 405 742, 400 734, 404 722
+             C 410 706, 416 694, 420 682
+             C 406 646, 388 604, 372 562
+             C 364 540, 356 518, 351 498
+             C 332 480, 314 458, 304 430
+             C 293 400, 285 366, 276 334
+             C 273 320, 282 310, 294 312
+             C 305 314, 311 324, 315 339
+             C 322 368, 330 398, 340 421
+             C 350 443, 368 458, 390 467
+             C 414 466, 436 466, 456 468
+             L 454 452
+             C 440 444, 436 426, 440 408
+             C 444 391, 454 382, 468 378 Z"/>
+
+    <!-- Tapered hunter's club held in raised left hand -->
+    <path id="ori-club" d="M 271 324
+             C 258 311, 256 286, 268 258
+             C 282 226, 300 192, 322 173
+             C 340 158, 368 160, 378 175
+             C 385 188, 373 208, 354 234
+             C 335 260, 314 289, 297 316
+             C 289 327, 279 330, 271 324 Z"/>
+
+    <!-- Draped lion-skin pelt held along π1-π6 Ori arc -->
+    <path id="ori-pelt" d="M 702 406
+             C 718 400, 738 410, 750 432
+             C 758 446, 761 464, 760 482
+             C 766 498, 766 518, 758 538
+             C 754 562, 747 588, 734 612
+             C 722 632, 704 646, 684 648
+             C 674 648, 671 638, 678 628
+             C 690 612, 698 594, 704 576
+             C 694 584, 684 584, 682 574
+             C 696 556, 708 532, 712 504
+             C 716 478, 712 452, 702 432
+             C 694 420, 694 410, 702 406 Z"/>
+
+    <!-- Billowing cape behind left shoulder (stays strictly outside main body outline) -->
+    <path id="ori-cape" d="M 353 506
+             C 326 544, 312 600, 316 658
+             C 320 704, 336 742, 366 768
+             C 382 758, 396 744, 406 728
+             C 402 720, 405 708, 412 694
+             C 398 656, 382 606, 368 552
+             C 362 532, 357 518, 353 506 Z"/>
+
+    <!-- Slender sword scabbard hanging from the belt -->
+    <path id="ori-sword" d="M 484 754 L 497 802 L 490 822 L 476 802 L 466 755 Z"/>
+
+    <g id="ori-all">
+      <use href="#ori-cape"/>
+      <use href="#ori-sword"/>
+      <use href="#ori-club"/>
+      <use href="#ori-body"/>
+      <use href="#ori-pelt"/>
+    </g>
+
+    <clipPath id="ori-clip">
+      <use href="#ori-all"/>
+    </clipPath>
+  </defs>
+
+  <!-- Layer 1: Delicate inner fill with clipped inner-rim glow -->
+  <g id="layer-fill">
+    <use href="#ori-all" fill="#ffffff" opacity="0.44"/>
+    <g clip-path="url(#ori-clip)">
+      <use href="#ori-all" fill="none" stroke="#ffffff" stroke-width="24" stroke-linejoin="round" filter="url(#inner-rim-blur)" opacity="0.56"/>
+    </g>
+  </g>
+
+  <!-- Layer 2: Tight contour halo strictly hugging the primary outline -->
+  <g id="layer-glow" filter="url(#tight-glow)">
+    <use href="#ori-all" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.90"/>
+  </g>
+
+  <!-- Layer 3: Crisp planetarium contour line art & minimal internal anatomical lines -->
+  <g id="layer-outline" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#ori-all" stroke-width="2.0"/>
+
+    <g stroke-width="1.2" opacity="0.54">
+      <!-- Warrior curly hair / brow line -->
+      <path d="M 454 404 C 464 388, 488 384, 506 394"/>
+      <path d="M 448 424 C 458 416, 470 416, 478 424"/>
+      <!-- Pectoral / tunic shoulder drape -->
+      <path d="M 378 494 C 424 512, 478 520, 536 516"/>
+      <!-- Orion's Belt (Alnitak - Alnilam - Mintaka) -->
+      <path d="M 422 714 C 452 702, 484 686, 513 668"/>
+      <path d="M 426 726 C 456 714, 488 698, 518 680"/>
+      <!-- Chiton tunic skirt pleats -->
+      <path d="M 448 708 C 446 726, 444 742, 442 752"/>
+      <path d="M 476 698 C 480 718, 484 736, 488 750"/>
+      <path d="M 502 686 C 512 708, 522 730, 530 748"/>
+      <!-- Cape soft vertical fold -->
+      <path d="M 358 544 C 338 594, 336 658, 356 734"/>
+      <!-- Club natural taper line -->
+      <path d="M 354 182 C 330 220, 306 258, 286 296"/>
+      <!-- Lion-skin pelt fur wave -->
+      <path d="M 716 420 C 742 466, 744 532, 718 598"/>
+      <path d="M 730 462 C 744 486, 744 518, 732 548"/>
+      <!-- Knee & sandal strap accents -->
+      <path d="M 408 820 C 420 824, 430 822, 439 816"/>
+      <path d="M 548 802 C 560 798, 569 791, 576 782"/>
+    </g>
+  </g>
+</svg>

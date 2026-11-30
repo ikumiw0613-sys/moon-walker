@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="inner-rim-blur" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="tight-glow" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+
+    <!-- Taurus HYG v4.1 star anchors (1024x1024):
+         Horns: Elnath(200,255)-(433,409)-(508,499) & Zeta Tau(118,431)-Aldebaran(466,561)
+         Head(Hyades): (508,499)-(525,528)-(539,537)-(558,582)-(507,577)-(466,561)
+         Shoulder/Pleiades side: (722,376) | Forelegs: (669,655)-(892,731) -->
+    <path id="tau-body" d="M 190 242
+             C 242 260, 314 300, 386 356
+             C 432 392, 472 426, 504 462
+             C 518 446, 538 438, 552 446
+             C 562 452, 558 468, 546 482
+             C 574 462, 608 432, 646 404
+             C 684 376, 722 364, 748 378
+             C 776 394, 796 436, 792 486
+             C 788 536, 766 584, 738 622
+             C 784 652, 838 682, 886 710
+             C 904 720, 906 738, 892 746
+             C 876 754, 850 746, 818 730
+             C 772 708, 718 682, 668 662
+             C 686 694, 706 730, 718 762
+             C 724 778, 712 790, 696 786
+             C 678 782, 662 760, 646 730
+             C 628 696, 610 660, 594 630
+             C 572 624, 552 612, 536 598
+             C 508 612, 478 608, 456 596
+             C 436 584, 428 564, 434 544
+             C 370 530, 298 508, 232 482
+             C 180 462, 138 446, 112 434
+             C 104 428, 108 418, 122 420
+             C 170 426, 240 442, 314 464
+             C 368 480, 418 494, 454 502
+             C 452 486, 458 472, 470 462
+             C 430 428, 384 392, 334 352
+             C 278 308, 224 274, 186 254
+             C 180 248, 182 240, 190 242 Z"/>
+
+    <clipPath id="tau-clip">
+      <use href="#tau-body"/>
+    </clipPath>
+  </defs>
+
+  <g id="layer-fill">
+    <use href="#tau-body" fill="#ffffff" opacity="0.44"/>
+    <g clip-path="url(#tau-clip)">
+      <use href="#tau-body" fill="none" stroke="#ffffff" stroke-width="24" stroke-linejoin="round" filter="url(#inner-rim-blur)" opacity="0.56"/>
+    </g>
+  </g>
+
+  <g id="layer-glow" filter="url(#tight-glow)">
+    <use href="#tau-body" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.90"/>
+  </g>
+
+  <g id="layer-outline" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#tau-body" stroke-width="2.0"/>
+    <g stroke-width="1.2" opacity="0.56">
+      <path d="M 526 474 C 534 460, 546 452, 554 454"/>
+      <!-- Fierce bull eye at Aldebaran(466,561) & broad snout across Hyades -->
+      <path d="M 460 554 C 466 549, 474 550, 478 556"/>
+      <path d="M 484 504 C 510 518, 536 534, 554 558"/>
+      <path d="M 448 574 C 478 588, 514 594, 548 588"/>
+      <path d="M 474 452 C 398 386, 310 318, 212 260"/>
+      <path d="M 442 518 C 350 494, 248 466, 146 434"/>
+      <!-- Muscular bull neck wrinkles & charging shoulder -->
+      <path d="M 576 474 C 624 442, 678 416, 738 408"/>
+      <path d="M 594 500 C 632 480, 676 468, 722 468"/>
+      <path d="M 604 522 C 646 538, 684 568, 712 608"/>
+      <path d="M 596 588 C 624 612, 650 636, 672 658"/>
+      <path d="M 868 716 L 878 738"/>
+      <path d="M 692 762 L 712 768"/>
+    </g>
+  </g>
+</svg>

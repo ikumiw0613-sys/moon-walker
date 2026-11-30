@@ -1,0 +1,39 @@
+moon-walker Constellation Art (All 12 Constellations)
+=====================================================
+
+Covered Constellations
+----------------------
+Spring : Leo (leo), Ursa Major (ursa-major), Virgo (virgo)
+Summer : Lyra (lyra), Cygnus (cygnus), Scorpius (scorpius)
+Autumn : Cassiopeia (cassiopeia), Pegasus (pegasus), Andromeda (andromeda)
+Winter : Orion (orion), Taurus (taurus), Gemini (gemini)
+
+Source & Authorship
+-------------------
+Original planetarium-style monochrome line-art silhouettes created specifically
+for moon-walker. Each constellation SVG is authored in a 1024x1024 gnomonic
+tangent-plane coordinate frame anchored directly to HYG v4.1 star positions and
+Stellarium Modern constellation line structures.
+
+License & Redistribution
+------------------------
+Original project artwork created for moon-walker.
+- Free to modify, transform, and redistribute within moon-walker (commercial
+  and non-commercial use permitted).
+- No third-party copyrighted artwork or traced reference imagery is included.
+
+Source Files & Reproducible Build
+---------------------------------
+- scripts/constellation-art-src/<id>.svg (12 constellations)
+- scripts/prepare-constellation-art.mjs
+
+Each SVG defines three vector layers (#layer-outline, #layer-fill, #layer-glow).
+The conversion script rasterizes each layer independently at 1024x1024 and packs
+them into a single lossless RGBA WebP channel mask:
+  - R channel: crisp contour outline and minimal internal anatomical lines
+  - G channel: delicate clipped inner fill with subtle rim shading
+  - B channel: tight outer contour glow (minimal blur, no cloud spread)
+  - A channel: 255 (preserves exact linear channel masks without premultiplication)
+
+Regenerate all 12 WebP textures with:
+  node scripts/prepare-constellation-art.mjs

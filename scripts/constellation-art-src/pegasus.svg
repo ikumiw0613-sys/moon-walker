@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="inner-rim-blur" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="tight-glow" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+
+    <!-- Pegasus HYG v4.1 star anchors (1024x1024):
+         Great Square: Alpheratz(177,340), Algenib(118,593), Scheat(434,387), Markab(423,612)
+         Forelegs: Matar(514,351)-(640,293) and (486,450)-(500,468)-(656,432)-(746,419)
+         Neck & Head: Homam(498,666)/(521,690) - Biham(661,773) - Enif(775,701) -->
+    <path id="peg-body" d="M 162 326
+             C 214 314, 286 318, 358 340
+             C 380 348, 396 358, 412 366
+             C 452 348, 492 330, 530 318
+             C 568 306, 606 292, 636 280
+             C 650 274, 660 286, 652 300
+             C 642 316, 622 326, 594 336
+             C 558 350, 522 368, 492 388
+             C 476 400, 474 418, 488 430
+             C 526 424, 578 416, 636 410
+             C 678 406, 718 402, 746 404
+             C 760 406, 764 420, 752 430
+             C 734 442, 702 446, 658 452
+             C 604 460, 548 474, 502 486
+             C 482 492, 470 508, 470 532
+             C 472 562, 484 590, 504 614
+             C 538 648, 588 680, 640 704
+             C 666 696, 694 686, 718 678
+             C 748 668, 776 678, 786 694
+             C 792 704, 786 718, 772 726
+             C 744 742, 712 762, 684 778
+             C 668 796, 648 806, 638 796
+             C 634 786, 640 774, 648 764
+             C 626 768, 610 756, 610 740
+             C 568 726, 522 708, 480 686
+             C 442 666, 410 644, 386 620
+             C 302 626, 206 624, 126 606
+             C 104 600, 102 584, 118 570
+             C 144 548, 174 526, 200 506
+             C 162 508, 134 498, 136 482
+             C 146 462, 174 440, 202 420
+             C 164 416, 138 400, 140 380
+             C 142 356, 150 332, 162 326 Z"/>
+
+    <clipPath id="peg-clip">
+      <use href="#peg-body"/>
+    </clipPath>
+  </defs>
+
+  <g id="layer-fill">
+    <use href="#peg-body" fill="#ffffff" opacity="0.44"/>
+    <g clip-path="url(#peg-clip)">
+      <use href="#peg-body" fill="none" stroke="#ffffff" stroke-width="24" stroke-linejoin="round" filter="url(#inner-rim-blur)" opacity="0.56"/>
+    </g>
+  </g>
+
+  <g id="layer-glow" filter="url(#tight-glow)">
+    <use href="#peg-body" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.90"/>
+  </g>
+
+  <g id="layer-outline" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#peg-body" stroke-width="2.0"/>
+    <g stroke-width="1.2" opacity="0.56">
+      <!-- Layered sweeping Pegasus wing feathers -->
+      <path d="M 386 426 C 322 464, 240 518, 136 588"/>
+      <path d="M 398 466 C 338 506, 268 548, 186 592"/>
+      <path d="M 366 388 C 304 402, 236 424, 166 472"/>
+      <path d="M 340 356 C 282 358, 224 366, 166 382"/>
+      <!-- Flowing equine mane along arched neck -->
+      <path d="M 456 638 C 502 676, 558 708, 616 728"/>
+      <path d="M 498 634 C 544 666, 594 694, 646 710"/>
+      <!-- Equine cheek, nostril & eye near Enif(775,701) -->
+      <path d="M 718 704 C 724 699, 731 699, 734 704"/>
+      <path d="M 762 700 C 768 698, 774 700, 776 705"/>
+      <path d="M 656 764 C 668 746, 686 736, 704 732"/>
+      <!-- Knee & hoof accents -->
+      <path d="M 514 351 L 528 364"/>
+      <path d="M 500 468 L 516 452"/>
+      <path d="M 626 290 L 638 304"/>
+      <path d="M 730 412 L 736 430"/>
+    </g>
+  </g>
+</svg>

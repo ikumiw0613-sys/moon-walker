@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="inner-rim-blur" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="tight-glow" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+
+    <!-- Scorpius HYG v4.1 star anchors (1024x1024) -->
+    <path id="sco-body" d="M 812 88
+             C 838 86, 858 106, 854 132
+             C 850 144, 838 148, 826 142
+             C 832 126, 826 114, 812 114
+             C 796 114, 788 128, 796 140
+             C 806 150, 822 152, 834 156
+             C 824 166, 804 170, 782 166
+             C 760 166, 742 180, 728 200
+             C 758 190, 798 186, 836 192
+             C 854 196, 858 210, 846 220
+             C 824 234, 786 240, 746 240
+             C 770 256, 802 272, 832 284
+             C 854 290, 864 310, 854 330
+             C 844 346, 822 348, 804 336
+             C 818 332, 826 320, 822 308
+             C 816 296, 802 294, 790 304
+             C 782 314, 782 326, 788 334
+             C 772 332, 756 320, 742 304
+             C 724 286, 704 276, 686 276
+             C 680 302, 666 334, 646 364
+             C 618 408, 582 464, 554 522
+             C 538 556, 530 592, 526 628
+             C 522 670, 520 714, 506 746
+             C 492 776, 456 790, 408 790
+             C 360 790, 310 794, 268 784
+             C 228 774, 198 742, 192 706
+             C 188 678, 206 650, 232 630
+             C 254 612, 274 598, 294 584
+             C 298 594, 292 612, 280 628
+             C 268 646, 250 662, 240 676
+             C 228 692, 230 712, 246 728
+             C 266 748, 304 752, 348 750
+             C 394 748, 444 740, 468 718
+             C 484 702, 486 664, 488 620
+             C 490 578, 494 536, 502 496
+             C 514 440, 540 382, 574 334
+             C 596 302, 622 276, 652 254
+             C 678 234, 704 202, 728 168
+             C 750 136, 778 92, 812 88 Z"/>
+
+    <path id="sco-legs-l" d="M 622 384 L 686 410 L 722 456 L 708 462 L 674 422 L 614 402 Z
+             M 594 434 L 656 468 L 684 522 L 670 526 L 642 478 L 584 452 Z
+             M 566 488 L 622 530 L 640 584 L 626 586 L 608 540 L 556 506 Z"/>
+    <path id="sco-legs-r" d="M 596 296 L 542 254 L 484 260 L 486 274 L 538 270 L 586 312 Z
+             M 562 348 L 502 318 L 444 336 L 450 350 L 500 334 L 552 366 Z
+             M 532 406 L 470 390 L 418 422 L 426 434 L 472 406 L 524 424 Z"/>
+
+    <g id="sco-all">
+      <use href="#sco-legs-l"/>
+      <use href="#sco-legs-r"/>
+      <use href="#sco-body"/>
+    </g>
+
+    <clipPath id="sco-clip">
+      <use href="#sco-all"/>
+    </clipPath>
+  </defs>
+
+  <g id="layer-fill">
+    <use href="#sco-all" fill="#ffffff" opacity="0.44"/>
+    <g clip-path="url(#sco-clip)">
+      <use href="#sco-all" fill="none" stroke="#ffffff" stroke-width="24" stroke-linejoin="round" filter="url(#inner-rim-blur)" opacity="0.56"/>
+    </g>
+  </g>
+
+  <g id="layer-glow" filter="url(#tight-glow)">
+    <use href="#sco-all" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.90"/>
+  </g>
+
+  <g id="layer-outline" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#sco-all" stroke-width="2.0"/>
+    <g stroke-width="1.2" opacity="0.55">
+      <path d="M 652 254 C 674 268, 686 286, 686 306"/>
+      <path d="M 600 318 C 622 332, 636 348, 642 366"/>
+      <path d="M 556 382 C 578 394, 594 410, 602 426"/>
+      <path d="M 526 448 C 548 456, 566 468, 574 484"/>
+      <path d="M 502 520 C 520 526, 536 534, 548 544"/>
+      <path d="M 490 594 C 504 598, 518 602, 528 608"/>
+      <path d="M 488 666 C 500 668, 512 672, 522 678"/>
+      <path d="M 454 726 C 464 744, 466 762, 462 778"/>
+      <path d="M 380 750 C 384 764, 384 778, 380 790"/>
+      <path d="M 304 750 C 302 764, 298 776, 292 786"/>
+      <path d="M 234 708 C 218 712, 206 712, 194 706"/>
+    </g>
+  </g>
+</svg>

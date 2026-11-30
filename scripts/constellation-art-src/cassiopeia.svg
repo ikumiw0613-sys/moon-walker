@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="inner-rim-blur" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="tight-glow" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+
+    <!-- Cassiopeia HYG v4.1 W-asterism anchors (1024x1024):
+         Segin(139,269), Ruchbah(311,510), Gamma Cas(532,490), Schedar(672,741), Caph(906,549) -->
+    <!-- Classical curved royal throne frame: scroll finial at Caph(906,549), seat at Schedar(672,741) -->
+    <path id="cas-throne" d="M 902 524
+             C 922 524, 932 542, 922 560
+             C 914 574, 898 584, 882 598
+             L 764 714
+             C 730 746, 694 764, 646 768
+             L 484 776
+             C 468 776, 462 768, 466 756
+             C 470 746, 482 742, 498 742
+             L 644 736
+             C 682 732, 712 716, 740 688
+             L 864 562
+             C 876 549, 882 536, 884 528
+             C 888 524, 894 524, 902 524 Z"/>
+
+    <path id="cas-leg-back" d="M 730 748 L 764 850 C 767 860, 754 866, 746 856 L 704 762 Z"/>
+    <path id="cas-leg-front" d="M 526 774 L 498 854 C 494 864, 480 860, 482 848 L 502 775 Z"/>
+
+    <!-- Seated Queen Cassiopeia:
+         graceful female profile facing left, slender crown, swept-up chignon & trailing hair ribbon,
+         raised left arm through Ruchbah(311,510) to mirror/laurel at Segin(139,269),
+         bodice at Gamma Cas(532,490), draped seated gown & bent knees flowing over Schedar(672,741) -->
+    <path id="cas-queen" d="M 538 320
+             L 548 292
+             L 562 314
+             L 580 288
+             L 592 316
+             L 610 300
+             L 606 330
+             C 624 342, 636 364, 636 388
+             C 648 398, 650 418, 638 430
+             C 632 436, 622 438, 612 436
+             C 626 462, 642 496, 658 538
+             C 678 592, 696 654, 698 706
+             C 699 728, 686 742, 660 746
+             C 614 752, 548 748, 488 738
+             C 438 730, 396 720, 372 728
+             C 350 756, 332 794, 322 830
+             C 316 846, 300 854, 286 848
+             C 278 844, 280 832, 290 820
+             C 304 786, 320 742, 336 704
+             C 346 680, 356 664, 370 648
+             C 374 630, 398 602, 434 570
+             C 444 544, 456 516, 466 490
+             C 416 496, 362 504, 314 510
+             C 298 511, 286 504, 274 488
+             C 232 428, 188 360, 148 298
+             C 138 282, 128 270, 126 260
+             C 134 252, 148 256, 160 272
+             C 206 328, 256 394, 302 456
+             C 314 471, 326 476, 344 474
+             C 394 468, 444 458, 488 442
+             L 498 424
+             C 492 418, 488 412, 492 406
+             C 486 402, 484 396, 490 390
+             C 484 384, 484 374, 492 364
+             C 496 346, 514 328, 538 320 Z"/>
+
+    <!-- Delicate celestial hand-mirror held at Segin(139,269) -->
+    <path id="cas-mirror" d="M 114 232
+             C 130 214, 158 214, 172 232
+             C 184 248, 178 272, 160 282
+             C 142 290, 120 282, 110 264
+             C 104 252, 106 240, 114 232 Z"/>
+
+    <!-- Graceful sheer silk ribbon drifting gently under the raised arm -->
+    <path id="cas-ribbon" d="M 176 318
+             C 178 366, 198 418, 232 464
+             C 248 484, 266 502, 286 510
+             C 278 484, 276 458, 280 434
+             C 244 394, 208 356, 176 318 Z"/>
+
+    <g id="cas-all">
+      <use href="#cas-leg-back"/>
+      <use href="#cas-leg-front"/>
+      <use href="#cas-throne"/>
+      <use href="#cas-ribbon"/>
+      <use href="#cas-mirror"/>
+      <use href="#cas-queen"/>
+    </g>
+
+    <clipPath id="cas-clip">
+      <use href="#cas-all"/>
+    </clipPath>
+  </defs>
+
+  <!-- Layer 1: Delicate inner fill with clipped inner-rim glow -->
+  <g id="layer-fill">
+    <use href="#cas-all" fill="#ffffff" opacity="0.44"/>
+    <g clip-path="url(#cas-clip)">
+      <use href="#cas-all" fill="none" stroke="#ffffff" stroke-width="24" stroke-linejoin="round" filter="url(#inner-rim-blur)" opacity="0.56"/>
+    </g>
+  </g>
+
+  <!-- Layer 2: Tight contour halo strictly hugging the primary outline -->
+  <g id="layer-glow" filter="url(#tight-glow)">
+    <use href="#cas-all" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.90"/>
+  </g>
+
+  <!-- Layer 3: Crisp planetarium contour line art & delicate drapery lines -->
+  <g id="layer-outline" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#cas-all" stroke-width="2.0"/>
+
+    <g stroke-width="1.2" opacity="0.54">
+      <!-- Diadem base & swept hair wave -->
+      <path d="M 538 322 C 562 326, 586 328, 606 330"/>
+      <path d="M 564 342 C 588 354, 606 376, 610 404"/>
+      <path d="M 594 380 C 612 392, 622 410, 620 426"/>
+      <!-- Bodice neckline & royal waist sash near Gamma Cas(532,490) -->
+      <path d="M 488 456 C 524 476, 566 476, 604 456"/>
+      <path d="M 454 536 C 504 554, 568 552, 624 532"/>
+      <!-- Flowing gown pleats over lap and knee toward Schedar(672,741) -->
+      <path d="M 544 552 C 586 610, 628 672, 666 736"/>
+      <path d="M 498 554 C 526 618, 564 680, 606 740"/>
+      <path d="M 434 574 C 414 614, 396 654, 376 694"/>
+      <path d="M 380 656 C 436 680, 512 706, 594 722"/>
+      <!-- Mirror inner rim & ribbon fold -->
+      <path d="M 122 239 C 134 226, 154 226, 164 239 C 173 250, 168 267, 154 274 C 141 280, 125 274, 118 261"/>
+      <path d="M 204 366 C 216 408, 238 448, 266 482"/>
+      <!-- Throne backrest inner rail -->
+      <path d="M 896 544 L 758 684 C 724 716, 690 738, 644 746 L 496 756"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="inner-rim-blur" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="tight-glow" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+
+    <!-- Cygnus HYG v4.1 star anchors (1024x1024) -->
+    <path id="cyg-body" d="M 720 194
+             C 734 202, 728 232, 712 272
+             C 694 316, 676 364, 658 416
+             C 644 456, 616 498, 582 532
+             C 618 574, 662 624, 704 674
+             C 718 690, 732 706, 744 718
+             C 756 724, 764 734, 762 746
+             C 770 756, 780 768, 778 776
+             C 770 780, 754 770, 740 760
+             C 726 756, 716 746, 712 732
+             C 700 718, 690 704, 680 692
+             C 640 648, 594 606, 548 566
+             C 514 606, 466 644, 412 672
+             C 356 702, 294 722, 232 728
+             C 180 734, 134 728, 108 714
+             C 100 708, 104 696, 120 692
+             C 156 682, 206 672, 256 654
+             C 240 650, 232 642, 242 634
+             C 278 618, 326 600, 366 576
+             C 356 570, 354 560, 366 552
+             C 394 532, 424 508, 450 484
+             C 424 460, 398 430, 384 400
+             C 378 386, 388 376, 404 380
+             C 426 386, 452 396, 476 410
+             C 464 384, 454 360, 462 350
+             C 472 344, 494 362, 514 390
+             C 534 416, 548 434, 558 432
+             C 578 400, 600 356, 622 312
+             C 612 316, 606 310, 612 298
+             C 634 260, 660 226, 684 202
+             C 698 188, 712 188, 720 194 Z"/>
+
+    <clipPath id="cyg-clip">
+      <use href="#cyg-body"/>
+    </clipPath>
+  </defs>
+
+  <g id="layer-fill">
+    <use href="#cyg-body" fill="#ffffff" opacity="0.44"/>
+    <g clip-path="url(#cyg-clip)">
+      <use href="#cyg-body" fill="none" stroke="#ffffff" stroke-width="24" stroke-linejoin="round" filter="url(#inner-rim-blur)" opacity="0.56"/>
+    </g>
+  </g>
+
+  <g id="layer-glow" filter="url(#tight-glow)">
+    <use href="#cyg-body" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.90"/>
+  </g>
+
+  <g id="layer-outline" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#cyg-body" stroke-width="2.0"/>
+    <g stroke-width="1.2" opacity="0.55">
+      <path d="M 556 462 C 602 396, 646 314, 694 222"/>
+      <path d="M 572 486 C 614 434, 650 370, 678 300"/>
+      <path d="M 582 512 C 618 474, 644 430, 660 384"/>
+      <path d="M 476 528 C 398 592, 304 654, 174 700"/>
+      <path d="M 498 548 C 430 606, 352 658, 258 694"/>
+      <path d="M 520 564 C 464 612, 404 652, 338 680"/>
+      <path d="M 484 460 L 414 396"/>
+      <path d="M 496 448 L 448 386"/>
+      <path d="M 744 742 L 774 772"/>
+    </g>
+  </g>
+</svg>

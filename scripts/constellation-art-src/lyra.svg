@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="inner-rim-blur" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="tight-glow" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+
+    <!-- Lyra HYG v4.1 star anchors (1024x1024):
+         Vega(810,147), eps/zeta(622,298), delta(381,385), Sheliak(490,825), Sulafat(258,906) -->
+    <path id="lyr-frame" fill-rule="evenodd" d="M 806 124
+             C 828 122, 842 142, 834 166
+             C 824 194, 796 202, 770 198
+             C 748 224, 720 250, 694 274
+             C 716 312, 714 364, 694 426
+             C 666 518, 616 632, 578 726
+             C 562 766, 542 806, 514 836
+             C 482 870, 426 900, 366 916
+             C 306 932, 254 926, 232 900
+             C 210 874, 214 824, 228 764
+             C 252 664, 286 522, 314 422
+             C 326 376, 336 334, 334 298
+             C 332 270, 348 250, 372 252
+             C 394 254, 408 272, 402 294
+             C 396 314, 380 326, 372 344
+             L 614 258
+             C 664 226, 718 182, 764 144
+             C 778 132, 792 125, 806 124 Z
+             M 618 332
+             L 404 408
+             C 374 420, 358 456, 344 514
+             L 296 720
+             C 356 710, 434 684, 510 644
+             L 590 448
+             C 612 394, 624 356, 618 332 Z"/>
+
+    <path id="lyr-bar" d="M 330 384 L 664 266 C 674 263, 682 270, 678 280 C 675 288, 668 292, 658 296 L 344 408 C 334 412, 324 406, 326 396 C 327 390, 328 386, 330 384 Z"/>
+
+    <g id="lyr-all">
+      <use href="#lyr-frame"/>
+      <use href="#lyr-bar"/>
+    </g>
+
+    <clipPath id="lyr-clip">
+      <use href="#lyr-all"/>
+    </clipPath>
+  </defs>
+
+  <g id="layer-fill">
+    <use href="#lyr-all" fill="#ffffff" opacity="0.44"/>
+    <g clip-path="url(#lyr-clip)">
+      <use href="#lyr-all" fill="none" stroke="#ffffff" stroke-width="24" stroke-linejoin="round" filter="url(#inner-rim-blur)" opacity="0.56"/>
+    </g>
+  </g>
+
+  <g id="layer-glow" filter="url(#tight-glow)">
+    <use href="#lyr-all" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.90"/>
+  </g>
+
+  <g id="layer-outline" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#lyr-all" stroke-width="2.0"/>
+    <g stroke-width="1.2" opacity="0.58">
+      <path d="M 276 798 C 352 786, 438 758, 512 714"/>
+      <path d="M 258 864 C 338 854, 424 824, 496 780"/>
+      <path d="M 416 382 L 314 786"/>
+      <path d="M 462 366 L 358 776"/>
+      <path d="M 508 350 L 402 762"/>
+      <path d="M 554 334 L 446 746"/>
+      <path d="M 600 318 L 490 726"/>
+      <!-- Spiral horn scrolls near Vega(810,147) and left horn -->
+      <path d="M 808 148 C 818 158, 810 174, 796 174 C 784 174, 780 162, 788 154"/>
+      <path d="M 370 278 C 380 278, 384 290, 376 296 C 368 302, 358 296, 360 286"/>
+    </g>
+  </g>
+</svg>

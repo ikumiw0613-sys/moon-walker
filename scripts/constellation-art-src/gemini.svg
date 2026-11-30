@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="inner-rim-blur" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="tight-glow" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+
+    <!-- Gemini HYG v4.1 star anchors (1024x1024):
+         Castor(288,265) & Pollux(208,377) standing arm-in-arm in classical Greek tunics -->
+    <path id="gem-castor" d="M 278 228
+             C 302 222, 326 234, 334 256
+             C 338 268, 338 282, 332 292
+             C 368 296, 404 302, 434 308
+             C 474 274, 514 236, 548 202
+             C 558 192, 572 198, 568 212
+             C 562 226, 542 250, 516 280
+             C 492 306, 470 330, 458 346
+             C 518 378, 586 420, 646 462
+             C 650 472, 648 480, 644 484
+             C 696 502, 748 518, 796 522
+             C 834 526, 874 516, 904 504
+             C 916 500, 924 510, 916 522
+             C 902 542, 868 558, 826 562
+             C 780 566, 728 552, 682 536
+             C 704 562, 726 590, 744 614
+             C 754 628, 748 642, 732 640
+             C 714 638, 694 618, 670 590
+             C 644 558, 616 526, 592 508
+             C 580 512, 566 512, 552 504
+             C 500 464, 444 416, 396 372
+             C 368 394, 342 410, 324 416
+             C 314 418, 310 406, 318 396
+             C 336 376, 358 356, 382 336
+             C 356 328, 328 320, 304 310
+             C 280 308, 260 294, 256 272
+             C 252 250, 262 232, 278 228 Z"/>
+
+    <path id="gem-pollux" d="M 196 342
+             C 218 336, 240 348, 246 370
+             C 250 384, 248 396, 244 406
+             C 264 404, 286 406, 308 412
+             C 352 456, 400 508, 434 556
+             C 436 566, 434 574, 428 578
+             C 488 604, 554 642, 608 678
+             C 638 700, 666 720, 686 736
+             C 696 746, 692 760, 676 758
+             C 656 756, 624 736, 588 710
+             C 536 672, 476 634, 424 614
+             C 420 644, 418 680, 426 708
+             C 478 746, 544 790, 602 826
+             C 622 838, 636 850, 632 862
+             C 626 874, 604 868, 580 854
+             C 518 818, 444 776, 384 742
+             C 368 732, 360 714, 360 692
+             C 360 656, 358 622, 354 592
+             C 340 588, 326 578, 316 564
+             C 288 524, 262 484, 246 456
+             C 232 470, 220 484, 210 496
+             C 200 504, 188 496, 192 484
+             C 200 464, 214 440, 230 418
+             C 208 420, 186 410, 178 388
+             C 170 368, 178 348, 196 342 Z"/>
+
+    <g id="gem-all">
+      <use href="#gem-pollux"/>
+      <use href="#gem-castor"/>
+    </g>
+
+    <clipPath id="gem-clip">
+      <use href="#gem-all"/>
+    </clipPath>
+  </defs>
+
+  <g id="layer-fill">
+    <use href="#gem-all" fill="#ffffff" opacity="0.44"/>
+    <g clip-path="url(#gem-clip)">
+      <use href="#gem-all" fill="none" stroke="#ffffff" stroke-width="24" stroke-linejoin="round" filter="url(#inner-rim-blur)" opacity="0.56"/>
+    </g>
+  </g>
+
+  <g id="layer-glow" filter="url(#tight-glow)">
+    <use href="#gem-all" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.90"/>
+  </g>
+
+  <g id="layer-outline" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#gem-all" stroke-width="2.0"/>
+    <g stroke-width="1.2" opacity="0.55">
+      <!-- Castor tunic shoulder, belt & flared chiton skirt -->
+      <path d="M 278 246 C 294 240, 312 246, 322 260"/>
+      <path d="M 412 356 C 424 342, 438 330, 454 322"/>
+      <path d="M 520 456 C 538 436, 560 418, 584 406"/>
+      <path d="M 556 502 C 584 484, 614 468, 642 464"/>
+      <path d="M 454 364 C 498 398, 548 434, 594 468"/>
+      <!-- Pollux tunic shoulder, belt & flared chiton skirt -->
+      <path d="M 196 360 C 212 354, 228 360, 236 374"/>
+      <path d="M 262 444 C 276 434, 292 426, 308 422"/>
+      <path d="M 326 544 C 348 528, 372 516, 398 508"/>
+      <path d="M 346 588 C 374 576, 404 568, 430 568"/>
+      <path d="M 294 460 C 324 502, 356 544, 386 582"/>
+      <path d="M 384 344 C 362 368, 338 390, 314 406"/>
+    </g>
+  </g>
+</svg>

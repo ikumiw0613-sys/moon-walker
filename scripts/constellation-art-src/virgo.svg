@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="inner-rim-blur" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="tight-glow" x="-8%" y="-8%" width="116%" height="116%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+
+    <!-- Virgo HYG v4.1 star anchors (1024x1024):
+         Raised right hand: Zavijava(906,394) - shoulder(765,508)
+         Bodice/waist: Porrima(682,519), Heze(491,506)
+         Wing rising up-right: (631,449) - Vindemiatrix(608,339)
+         Wheat sheaf hand: Spica(525,658)
+         Flowing gown & feet: (395,476) - (226,469) and (354,648) - (342,585) - (239,583) -->
+    <!-- Graceful feathered wing arching from shoulder(682,519) through (631,449) to Vindemiatrix(608,339) -->
+    <path id="vir-wing" d="M 650 472
+             C 630 434, 610 384, 594 334
+             C 590 320, 602 316, 614 328
+             C 634 350, 646 378, 650 404
+             C 618 380, 580 356, 536 346
+             C 526 344, 524 354, 536 364
+             C 562 384, 588 412, 604 438
+             C 566 420, 522 406, 476 408
+             C 466 409, 466 420, 480 426
+             C 518 442, 558 462, 596 482 Z"/>
+
+    <!-- Winged Maiden figure: profile head, flowing hair, outstretched arm to Zavijava(906,394),
+         graceful bodice at Porrima(682,519), lower arm holding wheat sheaf at Spica(525,658),
+         sweeping classical pleated gown to feet at (226,469) & (239,583) -->
+    <path id="vir-body" d="M 764 416
+             C 786 418, 800 434, 798 456
+             C 796 472, 784 484, 770 490
+             C 806 468, 852 432, 896 394
+             C 908 384, 920 388, 916 400
+             C 910 414, 888 432, 862 454
+             C 828 482, 794 508, 766 526
+             C 734 544, 702 558, 672 568
+             C 634 598, 584 634, 538 662
+             C 526 670, 514 666, 514 654
+             C 514 644, 524 636, 536 628
+             C 514 640, 478 654, 434 660
+             C 394 666, 358 662, 336 648
+             C 324 636, 326 616, 334 602
+             C 298 602, 260 600, 230 594
+             C 214 590, 212 576, 226 570
+             C 256 562, 294 560, 334 560
+             C 316 544, 306 522, 312 500
+             C 280 492, 246 486, 218 480
+             C 206 476, 206 462, 222 458
+             C 264 452, 328 456, 396 464
+             C 444 470, 488 480, 530 486
+             C 574 478, 624 472, 668 474
+             C 694 475, 718 478, 736 482
+             L 734 466
+             C 726 450, 728 430, 742 420
+             C 748 416, 756 415, 764 416 Z"/>
+
+    <!-- Wheat sheaf & celestial grain ear anchored at Spica(525,658) -->
+    <path id="vir-wheat" d="M 556 642
+             C 536 654, 514 670, 492 688
+             C 482 696, 476 692, 482 680
+             C 496 658, 520 638, 548 628 Z"/>
+
+    <g id="vir-all">
+      <use href="#vir-wing"/>
+      <use href="#vir-wheat"/>
+      <use href="#vir-body"/>
+    </g>
+
+    <clipPath id="vir-clip">
+      <use href="#vir-all"/>
+    </clipPath>
+  </defs>
+
+  <g id="layer-fill">
+    <use href="#vir-all" fill="#ffffff" opacity="0.44"/>
+    <g clip-path="url(#vir-clip)">
+      <use href="#vir-all" fill="none" stroke="#ffffff" stroke-width="24" stroke-linejoin="round" filter="url(#inner-rim-blur)" opacity="0.56"/>
+    </g>
+  </g>
+
+  <g id="layer-glow" filter="url(#tight-glow)">
+    <use href="#vir-all" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.90"/>
+  </g>
+
+  <g id="layer-outline" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#vir-all" stroke-width="2.0"/>
+    <g stroke-width="1.2" opacity="0.55">
+      <!-- Flowing hair & crown wreath -->
+      <path d="M 744 432 C 758 424, 778 426, 790 438"/>
+      <path d="M 738 456 C 722 464, 706 468, 692 468"/>
+      <!-- Wing primary feather ribs -->
+      <path d="M 636 456 C 618 412, 608 372, 602 338"/>
+      <path d="M 612 466 C 584 422, 558 386, 536 356"/>
+      <path d="M 594 474 C 556 446, 518 428, 482 418"/>
+      <!-- Classical waist sash (Porrima-Heze) & flowing gown folds -->
+      <path d="M 664 480 C 662 508, 666 538, 678 564"/>
+      <path d="M 656 516 C 582 528, 492 536, 376 544"/>
+      <path d="M 620 554 C 542 580, 456 604, 344 612"/>
+      <path d="M 534 494 C 460 494, 376 492, 290 482"/>
+      <!-- Wheat ear delicate stalks at Spica -->
+      <path d="M 538 648 L 474 700"/>
+      <path d="M 526 658 L 494 704"/>
+      <path d="M 526 658 L 478 672"/>
+    </g>
+  </g>
+</svg>
