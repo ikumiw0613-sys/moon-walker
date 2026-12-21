@@ -130,10 +130,6 @@ export function ViewingControlsPanel({
   showHud,
   observationStatus,
   sensorRequested,
-  isPreview,
-  viewingMagnification,
-  viewingTarget,
-  onMagnify,
   today,
   record,
   recorded,
@@ -145,10 +141,6 @@ export function ViewingControlsPanel({
   showHud: boolean
   observationStatus: string
   sensorRequested: boolean
-  isPreview: boolean
-  viewingMagnification: number
-  viewingTarget: number
-  onMagnify: (value: number) => void
   today: string
   record: LunarRecord | null
   recorded: boolean
@@ -160,11 +152,6 @@ export function ViewingControlsPanel({
       {production && !showHud && <p className="observation-viewing-status" role="status">
         {observationStatus}{!sensorRequested && ' · ドラッグ'}
       </p>}
-      <label htmlFor="sky-dome-viewing-scale">{isPreview ? '観賞プレビューの月倍率' : '観賞用の月倍率'}</label>
-      <output htmlFor="sky-dome-viewing-scale">実寸の{viewingMagnification.toFixed(1)}倍</output>
-      <input id="sky-dome-viewing-scale" type="range" min={1} max={viewingTarget} step={0.1}
-        value={viewingMagnification} aria-valuetext={`実寸の${viewingMagnification.toFixed(1)}倍`}
-        onInput={event => onMagnify(event.currentTarget.valueAsNumber)} />
       {experience ? (
         <p className="experience-viewing-notice" role="status">
           通常の観測モードでは、月を観測してLunar Pointsを獲得できます。

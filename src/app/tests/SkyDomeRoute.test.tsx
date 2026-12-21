@@ -306,17 +306,13 @@ it('enlarges the moon for persistent viewing, toggles the HUD, and restores the 
   await act(async () => container.querySelector<HTMLButtonElement>('[aria-controls="lunar-hud"]')!.click())
   expect(hud.hidden).toBe(false)
   expect(hud.dataset.viewing).toBe('true')
-  const scale = container.querySelector<HTMLInputElement>('#sky-dome-viewing-scale')!
-  expect(scale.max).toBe('6')
-  expect(scale.value).toBe('6')
+  expect(container.querySelector('#sky-dome-viewing-scale')).toBeNull()
   await act(async () => {
-    scale.value = '2.4'
-    scale.dispatchEvent(new Event('input', { bubbles: true }))
     publish({ ...INITIAL_MOON_DISCOVERY, finds: 1, reason: 'viewing' })
     window.dispatchEvent(new Event('pagehide'))
   })
   expect(page.dataset.presentation).toBe('VIEWING')
-  expect(mocks.setMoonMagnification).toHaveBeenLastCalledWith(2.4)
+  expect(mocks.setMoonMagnification).toHaveBeenLastCalledWith(6)
   await act(async () => container.querySelector<HTMLButtonElement>('#sky-dome-return-search')!.click())
   expect(page.dataset.presentation).toBe('IDLE')
   expect(mocks.setDiscoveryContext).toHaveBeenLastCalledWith(expect.any(String), true, false)

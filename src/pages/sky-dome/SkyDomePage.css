@@ -115,9 +115,9 @@
 .sky-dome-viewing-controls {
   flex: 0 0 100%;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr;
   align-items: center;
-  gap: 0 8px;
+  gap: 4px;
   padding: 5px 10px 1px;
   border: 1px solid #b4cfe35c;
   border-radius: 4px;

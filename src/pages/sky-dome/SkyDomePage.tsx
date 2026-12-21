@@ -556,10 +556,6 @@ export default function SkyDomePage({
               showHud={showHud}
               observationStatus={observationStatus}
               sensorRequested={sensor.requested}
-              isPreview={presentation.source === 'preview'}
-              viewingMagnification={viewingMagnification}
-              viewingTarget={viewingTarget}
-              onMagnify={value => dispatchPresentation({ type: 'magnify', value })}
               today={today}
               record={record}
               recorded={collection.collection?.observations.some(item => item.date === today) ?? false}

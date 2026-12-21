@@ -287,14 +287,13 @@
 }
 
 .observation-page .sky-dome-viewing-controls {
-  padding: 7px 11px 6px;
-  border-color: #6fa7d478;
-  border-radius: 7px;
-  background: #081122e6;
-  backdrop-filter: blur(8px);
+  padding: 8px 12px;
+  border: 1px solid #c2dcf226;
+  border-radius: 12px;
+  background: #060c1878;
+  backdrop-filter: blur(10px);
 }
-.observation-page .sky-dome-viewing-controls input[type="range"] { min-height: 36px; }
-.observation-page .sky-dome-viewing-controls .lunar-registration { border-top: 1px solid #b4cfe330; padding: 6px 0 2px; }
+.observation-page .sky-dome-viewing-controls .lunar-registration { padding: 4px 0 2px; }
 .observation-viewing-status {
   grid-column: 1 / -1;
   margin: 0 0 4px;
