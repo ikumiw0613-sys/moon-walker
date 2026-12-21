@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { Points, Raycaster, Vector3 } from 'three'
+import { Mesh, Points, Raycaster, Vector3 } from 'three'
 import { createAtmosphereUniforms } from './skyAtmosphere'
 import { createOceanLandscape, createRidge, createSkyLandscape, DEFAULT_LANDSCAPE } from './skyLandscape'
 
@@ -52,18 +52,26 @@ it('places the ocean surface below the horizon at every azimuth and disposes its
     const theta = degrees * Math.PI / 180
     for (const altitude of [-0.01, -0.5, -5, 0.01, 0.5]) {
       const direction = new Vector3(Math.sin(theta), altitude, -Math.cos(theta)).normalize()
-      const hits = new Raycaster(origin, direction).intersectObject(ocean.mesh)
+      const hits = new Raycaster(origin, direction).intersectObject(ocean.mesh, false)
       expect(hits.length > 0).toBe(altitude < 0)
     }
   }
-  expect(new Raycaster(origin, new Vector3(0, -1, 0)).intersectObject(ocean.mesh)).not.toHaveLength(0)
+  const rocks = ocean.mesh.children[0] as Mesh
+  expect(rocks).toBeInstanceOf(Mesh)
+  // Coastal rocks rise naturally above the horizon at their outcrop azimuths.
+  const rockRay = new Vector3(Math.sin(224 * Math.PI / 180), 0.03, -Math.cos(224 * Math.PI / 180)).normalize()
+  expect(new Raycaster(origin, rockRay).intersectObject(rocks, false).length).toBeGreaterThan(0)
+  expect(new Raycaster(origin, new Vector3(0, -1, 0)).intersectObject(ocean.mesh, false)).not.toHaveLength(0)
   ocean.update({ ...DEFAULT_LANDSCAPE, terrain: false })
   expect(ocean.mesh.visible).toBe(false)
   const disposed: string[] = []
   ocean.mesh.geometry.addEventListener('dispose', () => disposed.push('geometry'))
   ocean.mesh.material.addEventListener('dispose', () => disposed.push('material'))
+  rocks.geometry.addEventListener('dispose', () => disposed.push('rocksGeometry'))
+  ;(rocks.material as { addEventListener: (type: string, fn: () => void) => void })
+    .addEventListener('dispose', () => disposed.push('rocksMaterial'))
   ocean.dispose()
-  expect(disposed).toEqual(['geometry', 'material'])
+  expect(disposed).toEqual(['geometry', 'material', 'rocksGeometry', 'rocksMaterial'])
 })
 
 it('uses the lunar bearing and altitude for moonlight and scales it with illumination', () => {

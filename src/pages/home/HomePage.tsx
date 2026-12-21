@@ -46,7 +46,7 @@ export function HomePage({ navigate, state, requestLocation }: { navigate: Navig
         <AppLink to="/moon-info" navigate={navigate} className="mw-primary mw-waiting-link">月の情報を見る</AppLink>
         {!moon?.isAboveHorizon && <>
           <AppLink to="/experience" navigate={navigate} className="mw-secondary mw-waiting-experience-link">体験モードで星空を見る</AppLink>
-          <p className="mw-waiting-experience-note">好きな日時で星空・12星座・風景を試せます（観測記録・LP対象外）</p>
+          <p className="mw-waiting-experience-note">好きな日時でリアルな星空と風景を試せます（観測記録・LP対象外）</p>
         </>}
         {!moon?.isAboveHorizon && state.status === 'success' && <>
           <button

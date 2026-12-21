@@ -45,7 +45,7 @@ export function decodeStarCatalog(buffer: ArrayBuffer, includeIds = false) {
     positions.set([x * DOME_RADIUS, y * DOME_RADIUS, z * DOME_RADIUS], i * 3)
     const flux = 10 ** (-0.4 * magnitude)
     brightness[i] = flux
-    size[i] = 0.23 + 0.69 * Math.min(1, flux) ** 0.34
+    size[i] = 0.20 + 0.72 * Math.min(1.5, flux) ** 0.36
     const colorIndex = Math.round(input.getFloat32(offset + 16, true) * 100) / 100
     let color = colors.get(colorIndex)
     if (!color) {

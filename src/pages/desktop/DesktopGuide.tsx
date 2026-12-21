@@ -50,7 +50,7 @@ export function DesktopGuide({ navigate }: { navigate?: Navigate }) {
       <a className="desktop-guide-url" href={currentUrl}>{displayUrl}</a>
       <div className="desktop-guide-experience">
         <p className="desktop-guide-experience-copy">
-          PCブラウザでもドラッグ操作で星空や12星座、風景を体験できます。
+          PCブラウザでもドラッグ操作でリアルな星空や風景を体験できます。
         </p>
         <button
           type="button"

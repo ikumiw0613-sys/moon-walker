@@ -14,7 +14,6 @@ import {
   COLLECTION_KEY, earnedPoints, EMPTY_COLLECTION, getCollectionWriteMode, localDate, localObservationTime,
   OBSERVATION_POINTS, readCollection, restoreCollection,
 } from '../../pages/prototypes/sky-dome/lunarCollectionStore'
-import { CONSTELLATION_IDS } from '../../pages/prototypes/sky-dome/constellationCatalog'
 import { getMagneticDeclination } from '../../shared/geo/magneticDeclination'
 
 const mocks = vi.hoisted(() => ({
@@ -23,7 +22,6 @@ const mocks = vi.hoisted(() => ({
   setMoon: vi.fn(), setHudGuidance: vi.fn(), setDiscoveryContext: vi.fn(), aimMoon: vi.fn(), retryMoon: vi.fn(),
   setMoonMagnification: vi.fn(),
   setSensorSettings: vi.fn(), setSensorSample: vi.fn(),
-  setConstellationLines: vi.fn(), retryConstellations: vi.fn(),
 }))
 vi.mock('../../pages/prototypes/sky-dome/createSkyDome', () => ({
   createSkyDome: mocks.create, INITIAL_FOV: 60, INITIAL_PITCH: 12, MIN_FOV: 35, MIN_MOON_FOV: 8, MAX_FOV: 90,
@@ -49,8 +47,6 @@ beforeEach(() => {
     setDiscoveryContext: mocks.setDiscoveryContext,
     setMoonMagnification: mocks.setMoonMagnification,
     setSensorSettings: mocks.setSensorSettings, setSensorSample: mocks.setSensorSample,
-    setConstellationLines: mocks.setConstellationLines,
-    retryConstellations: mocks.retryConstellations,
   })
   mocks.geolocation.mockClear().mockReturnValue({ state: { status: 'idle' }, requestLocation: vi.fn() })
   mocks.dispose.mockClear()
@@ -58,8 +54,6 @@ beforeEach(() => {
   mocks.setDiscoveryContext.mockClear()
   mocks.setMoonMagnification.mockClear()
   mocks.setAppearance.mockClear()
-  mocks.setConstellationLines.mockClear()
-  mocks.retryConstellations.mockClear()
   mocks.setSensorSettings.mockClear()
   mocks.reset.mockClear()
   container = document.createElement('div')
@@ -140,27 +134,17 @@ it('hands a completed production calibration to the shared sky and waits for a n
   expect(container.querySelector('.lunar-hud-status [role="status"]')?.textContent).toBe('探索中')
   expect(container.querySelector('.lunar-hud-source')).toBeNull()
   expect(container.querySelector('.sky-dome-readout')).toBeNull()
-  expect(container.querySelector('#sky-dome-constellations')).toBeNull()
-  expect(container.querySelector('#sky-dome-constellation-debug-override')).toBeNull()
-  expect(container.querySelector('button[aria-label="星座コレクション"]')).not.toBeNull()
+  expect(container.querySelector('button[aria-label="星座コレクション"]')).toBeNull()
   expect(mocks.create).toHaveBeenLastCalledWith(
     expect.anything(), expect.any(Function), expect.any(Function), expect.any(Function),
-    expect.any(Function), expect.any(Function), true,
-  )
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      enabled: false, selected: [], artEnabled: false, artSelected: [], artUnlocked: [],
-    }),
-    expect.any(Function),
+    expect.any(Function), expect.any(Function),
   )
 
   const settings = container.querySelector<HTMLDetailsElement>('.observation-panel')!
   expect(settings.open).toBe(false)
   expect(settings.textContent).toContain('カメラ映像は使用していません')
   expect(settings.textContent).toContain('HYG v4.1')
-  expect(settings.textContent).toContain('Stellarium team（Modern）')
   expect(settings.textContent).toContain('CC BY-SA 4.0')
-  expect(settings.textContent).toContain('moon-walkerオリジナル線画シルエット')
   await act(async () => settings.querySelector('summary')!.click())
   expect(settings.open).toBe(true)
   const [operation, sky] = settings.querySelectorAll('select')
@@ -206,105 +190,6 @@ it('hands a completed production calibration to the shared sky and waits for a n
   expect(container.textContent).toContain('スマホの向きを合わせ直す')
 })
 
-it('integrates constellation unlocking, display toggles, non-blocking asset failure retry, and persistence on production /ar without exposing debug controls', async () => {
-  vi.useFakeTimers()
-  vi.setSystemTime(new Date('2026-11-29T14:40:00Z'))
-  vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
-  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) { this.open = true })
-  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) { this.open = false })
-  vi.stubGlobal('isSecureContext', true)
-  vi.stubGlobal('DeviceOrientationEvent', class extends Event {})
-  localStorage.removeItem(COLLECTION_KEY)
-  const seeded = Array.from({ length: 4 }, (_, index) => {
-    const d = new Date(2026, 0, index + 1, 12)
-    return {
-      date: localDate(d),
-      observedAt: localObservationTime(d),
-      fraction: 0.5,
-      phaseDegrees: 90,
-      points: OBSERVATION_POINTS as typeof OBSERVATION_POINTS,
-    }
-  })
-  await restoreCollection({ ...EMPTY_COLLECTION, observations: seeded }, null)
-
-  const location = { latitude: 35.68, longitude: 139.76, accuracy: 5, timestamp: Date.now() }
-  mocks.geolocation.mockReturnValue({ state: { status: 'success', location }, requestLocation: vi.fn() })
-  window.history.replaceState(null, '', '/calibration')
-  await showPrototype()
-
-  const sendOrientation = () => window.dispatchEvent(Object.assign(new Event('deviceorientationabsolute'), {
-    alpha: 270, beta: 90, gamma: 0, absolute: true,
-  }))
-  await act(async () => sendOrientation())
-  await act(async () => container.querySelector<HTMLButtonElement>('.mw-calibration-mode-choices button')!.click())
-  await act(async () => vi.dynamicImportSettled())
-  expect(window.location.pathname).toBe('/ar')
-  await act(async () => sendOrientation())
-
-  const originalRendererCount = mocks.create.mock.calls.length
-  // Production must never expose prototype debug panels or preview buttons.
-  expect(container.querySelector('#sky-dome-constellations')).toBeNull()
-  expect(container.querySelector('#sky-dome-constellation-debug-override')).toBeNull()
-  expect(container.querySelector('#sky-dome-discovery-debug')).toBeNull()
-  expect(container.querySelector('#sky-dome-preview-viewing')).toBeNull()
-
-  // Initially all constellations are locked -> zero rendered on production sky.
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      enabled: false, selected: [], artEnabled: false, artSelected: [], artUnlocked: [],
-    }),
-    expect.any(Function),
-  )
-
-  // Open Constellation Collection from production dock and unlock Orion (20 LP).
-  await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="星座コレクション"]')!.click())
-  await act(async () => vi.dynamicImportSettled())
-  await act(async () => vi.dynamicImportSettled())
-  expect(container.querySelector('#lunar-collection-title')?.textContent).toBe('CONSTELLATION COLLECTION')
-  await act(async () => container.querySelector<HTMLButtonElement>('#constellation-tab-冬')!.click())
-  await act(async () => container.querySelector<HTMLButtonElement>('[data-constellation="orion"] .constellation-unlock-btn')!.click())
-  await act(async () => container.querySelector<HTMLButtonElement>('.constellation-confirm-submit')!.click())
-
-  // Production sky immediately enables ONLY unlocked & visible Orion without recreating WebGL.
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      enabled: true, selected: ['orion'], artEnabled: true, artSelected: ['orion'], artUnlocked: ['orion'],
-    }),
-    expect.any(Function),
-  )
-  expect(mocks.create).toHaveBeenCalledTimes(originalRendererCount)
-
-  // Switch seamlessly between Constellation, Landscape, and Records tabs inside the same dialog.
-  const sectionTabs = [...container.querySelectorAll<HTMLButtonElement>('.lunar-section-tabs button')]
-  await act(async () => sectionTabs.find(button => button.textContent === '風景')!.click())
-  expect(container.querySelector('#lunar-collection-title')?.textContent).toBe('LANDSCAPE COLLECTION')
-  await act(async () => sectionTabs.find(button => button.textContent === '観測記録')!.click())
-  expect(container.querySelector('#lunar-collection-title')?.textContent).toBe('LUNAR COLLECTION')
-  await act(async () => sectionTabs.find(button => button.textContent === '星座')!.click())
-  await act(async () => vi.dynamicImportSettled())
-  expect(container.querySelector('#lunar-collection-title')?.textContent).toBe('CONSTELLATION COLLECTION')
-
-  // Close collection dialog cleanly.
-  const closeBtn = [...container.querySelectorAll<HTMLButtonElement>('.lunar-collection-header button')].find(b => b.textContent === '閉じる')!
-  await act(async () => closeBtn.click())
-  expect(container.querySelector('.lunar-collection')).toBeNull()
-
-  // Simulate offline constellation asset failure: non-blocking notice appears, HUD/search stays intact, retry works.
-  const onConstellationError = mocks.setConstellationLines.mock.lastCall![1] as () => void
-  await act(async () => onConstellationError())
-  const notice = container.querySelector('[aria-label="星座の表示"]')!
-  expect(notice).not.toBeNull()
-  expect(notice.textContent).toContain('月の観測はそのまま続けられます')
-  expect(container.querySelector('#lunar-hud')?.hasAttribute('hidden')).toBe(false)
-  await act(async () => notice.querySelector<HTMLButtonElement>('button')!.click())
-  expect(mocks.retryConstellations).toHaveBeenCalledOnce()
-  expect(container.querySelector('[aria-label="星座の表示"]')).toBeNull()
-  expect(mocks.reset).not.toHaveBeenCalled()
-  expect(mocks.create).toHaveBeenCalledTimes(originalRendererCount)
-  localStorage.removeItem(COLLECTION_KEY)
-})
-
 it('converts a WebKit magnetic compass reading to true north once for production', async () => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-11-29T14:40:00Z'))
@@ -338,260 +223,6 @@ it('converts a WebKit magnetic compass reading to true north once for production
   const lastSettings = mocks.setSensorSettings.mock.lastCall?.[0]
   expect(lastSettings).toMatchObject({ enabled: true, absoluteCalibration: false })
   expect(lastSettings.northCorrection).toBeCloseTo(-45, 4)
-})
-
-it('updates prototype constellation debug controls without affecting storage or recreating the sky dome', async () => {
-  localStorage.removeItem(COLLECTION_KEY)
-  await showPrototype()
-  const panel = container.querySelector('#sky-dome-constellations')!
-  const debugOverride = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-debug-override')!
-  const enabled = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-enabled')!
-  const highlight = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-star-highlight')!
-  const groups = panel.querySelectorAll<HTMLInputElement>('.sky-dome-constellation-grid input[type="checkbox"]')
-  const coreBrightness = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-core-brightness')!
-  const haloStrength = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-halo-strength')!
-  const haloRadius = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-halo-radius')!
-  const opacity = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-opacity')!
-  const originalRendererCount = mocks.create.mock.calls.length
-  const buttons = [...panel.querySelectorAll('button')]
-  // By default, normal mode renders zero locked constellations and gates debug display toggles.
-  expect(debugOverride.checked).toBe(false)
-  expect(enabled.disabled).toBe(true)
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      enabled: false, selected: [], artEnabled: false, artSelected: [], artUnlocked: [],
-    }), expect.any(Function))
-  expect(enabled.checked).toBe(false)
-  expect(highlight.checked).toBe(true)
-  expect(opacity.valueAsNumber).toBe(0.55)
-  expect(coreBrightness.valueAsNumber).toBe(1.9)
-  expect(haloStrength.valueAsNumber).toBe(0.52)
-  expect(haloRadius.valueAsNumber).toBe(0.62)
-  expect(groups).toHaveLength(12)
-
-  // Explicitly enable debug override to inspect all 12 constellations in memory only.
-  await act(async () => debugOverride.click())
-  expect(enabled.disabled).toBe(false)
-  await act(async () => buttons.find(button => button.textContent === 'すべて表示')!.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      enabled: true, opacity: 0.55, starHighlight: true, coreBrightness: 1.9, haloStrength: 0.52, haloRadius: 0.62,
-      selected: expect.arrayContaining(['orion', 'cassiopeia']),
-    }), expect.any(Function))
-  // Debug display must never unlock constellations for free or write to localStorage.
-  expect(localStorage.getItem(COLLECTION_KEY)).toBeNull()
-  expect(readCollection().collection!.constellations.purchases).toEqual([])
-  await act(async () => highlight.click())
-  expect(coreBrightness.disabled).toBe(true)
-  expect(haloStrength.disabled).toBe(true)
-  expect(haloRadius.disabled).toBe(true)
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({ starHighlight: false }), expect.any(Function))
-  await act(async () => highlight.click())
-  await act(async () => {
-    const setRange = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-    setRange.call(coreBrightness, '2.1')
-    coreBrightness.dispatchEvent(new Event('change', { bubbles: true }))
-    setRange.call(haloStrength, '0.45')
-    haloStrength.dispatchEvent(new Event('change', { bubbles: true }))
-    setRange.call(haloRadius, '0.75')
-    haloRadius.dispatchEvent(new Event('change', { bubbles: true }))
-  })
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({ coreBrightness: 2.1, haloStrength: 0.45, haloRadius: 0.75 }), expect.any(Function))
-  await act(async () => buttons.find(button => button.textContent === '星座設定をリセット')!.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({ enabled: false, opacity: 0.55, starHighlight: true, coreBrightness: 1.9, haloStrength: 0.52, haloRadius: 0.62 }),
-    expect.any(Function))
-  await act(async () => buttons.find(button => button.textContent === 'すべて表示')!.click())
-  await act(async () => buttons.find(button => button.textContent === 'すべて非表示')!.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(expect.objectContaining({ selected: [] }), expect.any(Function))
-  await act(async () => [...groups].find(input => input.closest('label')?.textContent === 'オリオン座')!.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(expect.objectContaining({ selected: ['orion'] }), expect.any(Function))
-  await act(async () => enabled.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }), expect.any(Function))
-
-  // Constellation art controls (All 12 constellations — 3-layer outline/fill/glow).
-  const artEnabled = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-enabled')!
-  const artOutlineEnabled = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-outline-enabled')!
-  const artOutlineOpacity = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-outline-opacity')!
-  const artFillEnabled = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-fill-enabled')!
-  const artFillOpacity = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-fill-opacity')!
-  const artGlowEnabled = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-glow-enabled')!
-  const artGlowStrength = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-glow-strength')!
-  const artSearch = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-search-factor')!
-  const artViewing = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-viewing-factor')!
-  const artMoon = panel.querySelector<HTMLInputElement>('#sky-dome-constellation-art-moon-attenuation')!
-  const artGroups = panel.querySelectorAll<HTMLInputElement>('.sky-dome-constellation-art-grid input[type="checkbox"]')
-  expect(artEnabled.checked).toBe(false)
-  expect(artOutlineEnabled.checked).toBe(true)
-  expect(artFillEnabled.checked).toBe(true)
-  expect(artGlowEnabled.checked).toBe(true)
-  expect(artOutlineOpacity.valueAsNumber).toBe(0.22)
-  expect(artFillOpacity.valueAsNumber).toBe(0.06)
-  expect(artGlowStrength.valueAsNumber).toBe(0.04)
-  expect(artSearch.valueAsNumber).toBe(0.6)
-  expect(artViewing.valueAsNumber).toBe(1)
-  expect(artMoon.checked).toBe(true)
-  expect(artGroups).toHaveLength(12)
-
-  await act(async () => artEnabled.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      enabled: false, artEnabled: true,
-      artSelected: expect.arrayContaining(['orion', 'cassiopeia', 'leo', 'ursa-major', 'cygnus', 'scorpius', 'gemini']),
-    }),
-    expect.any(Function))
-  await act(async () => buttons.find(button => button.textContent === 'イラストをすべて非表示')!.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({ artSelected: [] }), expect.any(Function))
-  await act(async () => [...artGroups].find(input => input.closest('label')?.textContent === 'はくちょう座')!.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({ artSelected: ['cygnus'] }), expect.any(Function))
-  await act(async () => artMoon.click())
-  await act(async () => artGlowEnabled.click())
-  expect(artGlowStrength.disabled).toBe(true)
-  await act(async () => {
-    const setRange = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-    setRange.call(artOutlineOpacity, '0.26')
-    artOutlineOpacity.dispatchEvent(new Event('change', { bubbles: true }))
-    setRange.call(artFillOpacity, '0.08')
-    artFillOpacity.dispatchEvent(new Event('change', { bubbles: true }))
-    setRange.call(artSearch, '0.5')
-    artSearch.dispatchEvent(new Event('change', { bubbles: true }))
-    setRange.call(artViewing, '0.85')
-    artViewing.dispatchEvent(new Event('change', { bubbles: true }))
-  })
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      artOutlineOpacity: 0.26, artFillOpacity: 0.08, artGlowEnabled: false,
-      artSearchFactor: 0.5, artViewingFactor: 0.85, artMoonAttenuation: false,
-    }),
-    expect.any(Function))
-  await act(async () => buttons.find(button => button.textContent === 'イラスト設定をリセット')!.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      artEnabled: false,
-      artSelected: expect.arrayContaining(['orion', 'cassiopeia', 'leo', 'ursa-major', 'virgo', 'lyra', 'cygnus', 'scorpius', 'pegasus', 'andromeda', 'taurus', 'gemini']),
-      artOutlineEnabled: true, artFillEnabled: true, artGlowEnabled: true,
-      artOutlineOpacity: 0.22, artFillOpacity: 0.06, artGlowStrength: 0.04,
-      artSearchFactor: 0.6, artViewingFactor: 1, artMoonAttenuation: true,
-    }), expect.any(Function))
-
-  // Disabling debug override immediately restores normal mode (zero unlocked constellations) with storage untouched.
-  await act(async () => debugOverride.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({ enabled: false, selected: [], artEnabled: false, artSelected: [], artUnlocked: [] }),
-    expect.any(Function))
-  expect(localStorage.getItem(COLLECTION_KEY)).toBeNull()
-  expect(mocks.create).toHaveBeenCalledTimes(originalRendererCount)
-})
-
-it('unlocks constellations from the prototype collection dialog, renders only unlocked/visible ones, and preserves viewing state', async () => {
-  localStorage.removeItem(COLLECTION_KEY)
-  const seeded = Array.from({ length: 4 }, (_, index) => {
-    const d = new Date(2024, 0, index + 1, 12)
-    return {
-      date: localDate(d),
-      observedAt: localObservationTime(d),
-      fraction: 0.5,
-      phaseDegrees: 90,
-      points: OBSERVATION_POINTS as typeof OBSERVATION_POINTS,
-    }
-  })
-  await restoreCollection({ ...EMPTY_COLLECTION, observations: seeded }, null)
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
-  // jsdom HTMLDialogElement polyfill for showModal/close
-  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) { this.open = true })
-  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) { this.open = false })
-  await showPrototype()
-
-  const originalRendererCount = mocks.create.mock.calls.length
-  const page = container.querySelector<HTMLElement>('.sky-dome-page')!
-
-  // Enter VIEWING mode and adjust moon magnification to verify observation state is preserved.
-  await act(async () => container.querySelector<HTMLButtonElement>('#sky-dome-preview-viewing')!.click())
-  expect(page.dataset.presentation).toBe('VIEWING')
-  const scale = container.querySelector<HTMLInputElement>('#sky-dome-viewing-scale')!
-  await act(async () => {
-    scale.value = '3.2'
-    scale.dispatchEvent(new Event('input', { bubbles: true }))
-  })
-  expect(mocks.setMoonMagnification).toHaveBeenLastCalledWith(3.2)
-
-  // Open Constellation Collection from the observation dock.
-  await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="星座コレクション"]')!.click())
-  await act(async () => vi.dynamicImportSettled())
-  await act(async () => vi.dynamicImportSettled())
-  expect(container.querySelector('#lunar-collection-title')?.textContent).toBe('CONSTELLATION COLLECTION')
-
-  // Unlock Orion (Winter, 20 LP).
-  await act(async () => container.querySelector<HTMLButtonElement>('#constellation-tab-冬')!.click())
-  await act(async () => container.querySelector<HTMLButtonElement>('[data-constellation="orion"] .constellation-unlock-btn')!.click())
-  await act(async () => container.querySelector<HTMLButtonElement>('.constellation-confirm-submit')!.click())
-
-  // Sky immediately renders ONLY Orion (lines, star highlight, art); locked constellations stay excluded.
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      enabled: true,
-      selected: ['orion'],
-      artEnabled: true,
-      artSelected: ['orion'],
-      artUnlocked: ['orion'],
-    }),
-    expect.any(Function),
-  )
-
-  // Turn illustration-only OFF while keeping lines & star highlight ON.
-  await act(async () => container.querySelector<HTMLInputElement>('#constellation-art-enabled')!.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      enabled: true,
-      selected: ['orion'],
-      artEnabled: false,
-      artSelected: ['orion'],
-      artUnlocked: ['orion'],
-    }),
-    expect.any(Function),
-  )
-
-  // Turn individual Orion visibility OFF -> disappears from sky.
-  await act(async () => container.querySelector<HTMLButtonElement>('[data-constellation="orion"] .constellation-toggle-btn')!.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      enabled: false,
-      selected: [],
-      artEnabled: false,
-      artSelected: [],
-      artUnlocked: ['orion'],
-    }),
-    expect.any(Function),
-  )
-
-  // Turn Orion back ON and turn illustration back ON.
-  await act(async () => container.querySelector<HTMLButtonElement>('[data-constellation="orion"] .constellation-toggle-btn')!.click())
-  await act(async () => container.querySelector<HTMLInputElement>('#constellation-art-enabled')!.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({ enabled: true, selected: ['orion'], artEnabled: true }),
-    expect.any(Function),
-  )
-
-  // Turn global constellation display OFF.
-  await act(async () => container.querySelector<HTMLInputElement>('#constellation-global-enabled')!.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({ enabled: false, artEnabled: false }),
-    expect.any(Function),
-  )
-
-  // Close dialog -> returns cleanly to the exact prior viewing state and moon magnification without recreating WebGL.
-  const closeBtn = [...container.querySelectorAll<HTMLButtonElement>('.lunar-collection-header button')].find(b => b.textContent === '閉じる')!
-  await act(async () => closeBtn.click())
-  expect(container.querySelector('.lunar-collection')).toBeNull()
-  expect(page.dataset.presentation).toBe('VIEWING')
-  expect(container.querySelector<HTMLInputElement>('#sky-dome-viewing-scale')?.value).toBe('3.2')
-  expect(mocks.reset).not.toHaveBeenCalled()
-  expect(mocks.create).toHaveBeenCalledTimes(originalRendererCount)
-  localStorage.removeItem(COLLECTION_KEY)
 })
 
 it('keeps auto capture active when hiding the HUD and keeps preview out of the event count', async () => {
@@ -1049,8 +680,8 @@ it('offers a WebGL 2 error and a way back when no renderer is available', async 
 it('applies all star controls and resets their defaults independently of the view', async () => {
   await showPrototype()
   const enhanced = {
-    brightness: 2.5, maxSize: 6, minimumSize: 1.80, glow: 1.3, distribution: 0.30,
-    colorStrength: 0.69, haloStrength: 0.30, haloWidth: 0.85, colorEnabled: true,
+    brightness: 2.6, maxSize: 7.0, minimumSize: 1.15, glow: 1.35, distribution: 0.42,
+    colorStrength: 0.72, haloStrength: 0.55, haloWidth: 1.05, colorEnabled: true,
   }
   expect(mocks.setAppearance).toHaveBeenLastCalledWith(enhanced)
   const settings = { brightness: 1.8, maxSize: 5.5, glow: 1.2, distribution: 0.7, colorStrength: 0.8, haloStrength: 0.95, haloWidth: 1.25 }
@@ -1064,12 +695,12 @@ it('applies all star controls and resets their defaults independently of the vie
   const color = container.querySelector<HTMLInputElement>('#sky-dome-colorEnabled')!
   expect(color.checked).toBe(true)
   await act(async () => color.click())
-  expect(mocks.setAppearance).toHaveBeenLastCalledWith({ ...settings, minimumSize: 1.8, colorEnabled: false })
+  expect(mocks.setAppearance).toHaveBeenLastCalledWith({ ...settings, minimumSize: 1.15, colorEnabled: false })
 
   const reset = [...container.querySelectorAll('button')].find(button => button.textContent === '描画設定をリセット')!
   await act(async () => reset.click())
   expect(mocks.setAppearance).toHaveBeenLastCalledWith(enhanced)
-  expect(container.querySelector<HTMLInputElement>('#sky-dome-maxSize')?.valueAsNumber).toBe(6)
+  expect(container.querySelector<HTMLInputElement>('#sky-dome-maxSize')?.valueAsNumber).toBe(7)
   expect(color.checked).toBe(true)
   expect(mocks.reset).not.toHaveBeenCalled()
 })
@@ -1118,7 +749,7 @@ it('keeps real-star presets and their custom adjustments separate from the legac
   const limit = container.querySelector<HTMLSelectElement>('#sky-dome-magnitude')!
   const minimum = container.querySelector<HTMLInputElement>('#sky-dome-minimumSize')!
   const mode = container.querySelector<HTMLSelectElement>('#sky-dome-comparison')!
-  expect([preset.value, limit.value, minimum.valueAsNumber]).toEqual(['enhanced', '8', 1.8])
+  expect([preset.value, limit.value, minimum.valueAsNumber]).toEqual(['enhanced', '8', 1.15])
   expect(container.textContent).toContain('肉眼で見える星空より微光星を強調')
 
   async function select(input: HTMLSelectElement, value: string) {
@@ -1238,19 +869,9 @@ it('runs full smartphone calibration -> experience mode flow with date/time cont
   expect(container.querySelector('.lunar-hud-sample-site')).toBeNull() // Reused real location!
   expect(container.querySelector('main')?.getAttribute('data-sky-mode')).toBe('experience')
 
-  // All 12 constellations ON by default, initial landscape is mountain, no prototype debug tools.
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      enabled: true,
-      selected: CONSTELLATION_IDS,
-      artEnabled: true,
-      artSelected: CONSTELLATION_IDS,
-      artUnlocked: CONSTELLATION_IDS,
-    }),
-    expect.any(Function),
-  )
+  // Initial landscape is mountain, no prototype debug tools or constellation UI.
   expect(mocks.setLandscape).toHaveBeenLastCalledWith(DEFAULT_LANDSCAPE, 'mountain')
-  expect(container.querySelector('#sky-dome-constellations')).toBeNull()
+  expect(container.querySelector('button[aria-label="星座コレクション"]')).toBeNull()
   expect(container.querySelector('#sky-dome-discovery-debug')).toBeNull()
   expect(container.querySelector('#sky-dome-preview-viewing')).toBeNull()
 
@@ -1307,33 +928,18 @@ it('runs full smartphone calibration -> experience mode flow with date/time cont
   expect(container.querySelector('main')?.getAttribute('data-presentation')).toBe('IDLE')
   expect(mocks.create).toHaveBeenCalledTimes(createCount)
 
-  // Open Constellation trial dialog -> no 観測記録 tab, no unlock button, toggle Orion off in memory.
-  await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="星座コレクション"]')!.click())
+  // Open Landscape trial dialog and select Ocean strictly in memory (no LP cost / confirmation).
+  await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="風景コレクション"]')!.click())
   await act(async () => vi.dynamicImportSettled())
-  await act(async () => vi.dynamicImportSettled())
-  const dialogTabs = [...container.querySelectorAll<HTMLButtonElement>('.lunar-section-tabs button')].map(b => b.textContent)
-  expect(dialogTabs).toEqual(['風景', '星座'])
-  expect(container.querySelector('.constellation-unlock-btn')).toBeNull()
-  await act(async () => container.querySelector<HTMLButtonElement>('#constellation-tab-冬')!.click())
-  await act(async () => container.querySelector<HTMLButtonElement>('[data-constellation="orion"] .constellation-toggle-btn')!.click())
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      enabled: true,
-      selected: expect.not.arrayContaining(['orion']),
-    }),
-    expect.any(Function),
-  )
-
-  // Switch to Landscape tab and select Ocean strictly in memory (no LP cost / confirmation).
-  await act(async () => container.querySelector<HTMLButtonElement>('.lunar-section-tabs button')!.click())
   expect(container.querySelector('#lunar-collection-title')?.textContent).toBe('LANDSCAPE COLLECTION')
+  expect(container.querySelector('.lunar-section-tabs')).toBeNull()
   expect(container.querySelector('.lunar-confirm')).toBeNull()
   const oceanSelect = container.querySelector<HTMLButtonElement>('[data-landscape="ocean"] button')!
   await act(async () => oceanSelect.click())
   expect(mocks.setLandscape).toHaveBeenLastCalledWith(DEFAULT_LANDSCAPE, 'ocean')
   await act(async () => container.querySelector<HTMLButtonElement>('.lunar-collection-header button')!.click())
 
-  // Return to Normal Observation Mode -> discards all experience state, restores mountain & 0 unlocked constellations,
+  // Return to Normal Observation Mode -> discards all experience state, restores mountain,
   // and leaves localStorage byte-for-byte identical!
   const returnToObs = [...container.querySelectorAll<HTMLButtonElement>('.observation-actions button')]
     .find(b => b.textContent === '通常観測')!
@@ -1343,12 +949,6 @@ it('runs full smartphone calibration -> experience mode flow with date/time cont
   expect(getCollectionWriteMode()).toBe('observation')
   expect(localStorage.getItem(COLLECTION_KEY)).toBe(beforeRaw)
   expect(mocks.setLandscape).toHaveBeenLastCalledWith(DEFAULT_LANDSCAPE, 'mountain')
-  expect(mocks.setConstellationLines).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      enabled: false, selected: [], artEnabled: false, artSelected: [], artUnlocked: [],
-    }),
-    expect.any(Function),
-  )
   localStorage.removeItem(COLLECTION_KEY)
 })
 
@@ -1395,13 +995,6 @@ it('lets PC users launch Experience Mode in Drag Mode from DesktopGuide with Tok
   expect(container.textContent).toContain('DRAG MODE')
   expect(container.textContent).toContain('東京（サンプル地点）')
   expect(container.textContent).toContain('ドラッグで見渡す')
-
-  // Simulate non-blocking constellation asset failure in Experience Mode.
-  const onConstellationError = mocks.setConstellationLines.mock.lastCall![1] as () => void
-  await act(async () => onConstellationError())
-  expect(container.querySelector('[aria-label="星座の表示"]')?.textContent).toContain('月の観測はそのまま続けられます')
-  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="星座の表示"] button')!.click())
-  expect(mocks.retryConstellations).toHaveBeenCalledOnce()
 
   // Returning to Observation Mode on PC navigates to /ar which displays DesktopGuide QR screen.
   const returnToObs = [...container.querySelectorAll<HTMLButtonElement>('.observation-actions button')]

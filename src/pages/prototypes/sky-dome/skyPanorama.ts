@@ -23,8 +23,8 @@ export const DEFAULT_PANORAMA_SETTINGS: PanoramaSettings = {
   mode: 'combined',
   visible: true,
   resolution: 1024,
-  brightness: 0.7,
-  contrast: 1,
+  brightness: 0.42,
+  contrast: 1.08,
 }
 
 export function createSkyPanorama(

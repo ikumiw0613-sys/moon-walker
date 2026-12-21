@@ -36,7 +36,6 @@ function FallbackDialog({ title, close, children }: {
 }
 
 function sectionTitle(section: CollectionSection) {
-  if (section === 'constellations') return 'CONSTELLATION COLLECTION'
   if (section === 'landscapes') return 'LANDSCAPE COLLECTION'
   return 'LUNAR COLLECTION'
 }

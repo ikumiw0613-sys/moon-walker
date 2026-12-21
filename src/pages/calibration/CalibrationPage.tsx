@@ -76,7 +76,7 @@ export function CalibrationPage({ navigate, completionPath = '/ar', production =
             </button>
             <button type="button" className="mw-secondary mw-mode-choice" onClick={() => proceedTo('/experience')}>
               <span className="mw-mode-choice-title">体験モード</span>
-              <span className="mw-mode-choice-desc">好きな日時の星空を楽しむ · 星座や風景を自由に試せる</span>
+              <span className="mw-mode-choice-desc">好きな日時の星空を楽しむ · 風景も自由に試せる</span>
             </button>
           </div>
         )}

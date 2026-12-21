@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   setPanorama: vi.fn(), retryPanorama: vi.fn(), setAtmosphere: vi.fn(), setLandscape: vi.fn(), setCatalog: vi.fn(),
   setMoon: vi.fn(), setHudGuidance: vi.fn(), setDiscoveryContext: vi.fn(), aimMoon: vi.fn(), retryMoon: vi.fn(),
   setMoonMagnification: vi.fn(), setSensorSettings: vi.fn(), setSensorSample: vi.fn(),
-  setConstellationLines: vi.fn(), retryConstellations: vi.fn(),
 }))
 
 vi.mock('../../pages/prototypes/sky-dome/createSkyDome', () => ({
@@ -33,7 +32,6 @@ beforeEach(() => {
     setMoon: mocks.setMoon, setHudGuidance: mocks.setHudGuidance, aimMoon: mocks.aimMoon, retryMoon: mocks.retryMoon,
     setDiscoveryContext: mocks.setDiscoveryContext, setMoonMagnification: mocks.setMoonMagnification,
     setSensorSettings: mocks.setSensorSettings, setSensorSample: mocks.setSensorSample,
-    setConstellationLines: mocks.setConstellationLines, retryConstellations: mocks.retryConstellations,
   })
   mocks.setSensorSettings.mockClear()
   mocks.geolocation.mockReset().mockReturnValue({ state: { status: 'error', message: '拒否' }, requestLocation: vi.fn() })

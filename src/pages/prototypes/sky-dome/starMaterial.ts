@@ -28,14 +28,14 @@ export const DEFAULT_STAR_APPEARANCE: StarAppearance = {
 }
 
 export const ENHANCED_STAR_APPEARANCE: StarAppearance = {
-  brightness: 2.5,
-  maxSize: 6,
-  minimumSize: 1.8,
-  glow: 1.3,
-  distribution: 0.30,
-  colorStrength: 0.69,
-  haloStrength: 0.30,
-  haloWidth: 0.85,
+  brightness: 2.6,
+  maxSize: 7.0,
+  minimumSize: 1.15,
+  glow: 1.35,
+  distribution: 0.42,
+  colorStrength: 0.72,
+  haloStrength: 0.55,
+  haloWidth: 1.05,
   colorEnabled: true,
 }
 
@@ -78,7 +78,7 @@ const vertexShader = /* glsl */ `
 
   void main() {
     vBrightness = min(1.0, pow(aBrightness, uDistribution) * uBrightness);
-    float brightStar = smoothstep(0.045, 0.45, aBrightness);
+    float brightStar = smoothstep(0.04, 0.40, aBrightness);
     vStarColor = mix(vec3(1.0), aStarColor, brightStar * uColorStrength * uColorEnabled);
     vHalo = 0.28 * uHaloStrength * brightStar;
     vTransmission = 1.0;
@@ -111,7 +111,8 @@ const fragmentShader = /* glsl */ `
     float haloRadial = max(0.0, 1.0 - radiusSquared);
     float halo = vHalo * haloRadial * haloRadial;
     float alpha = min(1.0, vBrightness * (core + innerGlow + halo));
-    gl_FragColor = vec4(vStarColor, alpha * vTransmission);
+    vec3 starColor = mix(vStarColor, vec3(1.0), core * 0.42);
+    gl_FragColor = vec4(starColor, alpha * vTransmission);
     #include <colorspace_fragment>
   }
 `

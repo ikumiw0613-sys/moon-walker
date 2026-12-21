@@ -7,12 +7,6 @@ import { LazyLunarCollectionDialog } from './CollectionDialogLoader'
 import { LunarCollectionDialog } from './LunarCollection'
 import { EMPTY_COLLECTION } from './lunarCollectionStore'
 
-vi.mock('./constellationPreviewCanvas', () => ({
-  loadConstellationArtMask: vi.fn().mockResolvedValue(null),
-  loadConstellationPreviewGeometries: vi.fn().mockResolvedValue({}),
-  renderConstellationPreview: vi.fn(),
-}))
-
 let container: HTMLDivElement
 let root: Root
 
@@ -50,7 +44,7 @@ it('shows loading state, recovers from dialog lazy-chunk load failure via retry,
         snapshot={{ raw: null, collection: EMPTY_COLLECTION, error: '' }}
         refresh={refresh}
         close={close}
-        initialSection="constellations"
+        initialSection="landscapes"
         loader={loader}
       />,
     )
@@ -73,44 +67,5 @@ it('shows loading state, recovers from dialog lazy-chunk load failure via retry,
   await act(async () => retryBtn.click())
   await act(async () => vi.dynamicImportSettled())
   expect(loader).toHaveBeenCalledTimes(2)
-  expect(container.querySelector('#lunar-collection-title')?.textContent).toBe('CONSTELLATION COLLECTION')
-})
-
-it('recovers from inner ConstellationCollection lazy-chunk failure without breaking Records or Landscapes tabs', async () => {
-  vi.spyOn(console, 'error').mockImplementation(() => {})
-  let attempt = 0
-  const constellationLoader = vi.fn(async () => {
-    attempt += 1
-    if (attempt === 1) throw new Error('ChunkLoadError: constellation chunk offline')
-    const mod = await import('./ConstellationCollection')
-    return { default: mod.ConstellationCollection }
-  })
-
-  await act(async () => {
-    root.render(
-      <LunarCollectionDialog
-        today="2026-01-18"
-        snapshot={{ raw: null, collection: EMPTY_COLLECTION, error: '' }}
-        refresh={vi.fn()}
-        close={vi.fn()}
-        initialSection="constellations"
-        constellationLoader={constellationLoader}
-      />,
-    )
-  })
-
-  expect(constellationLoader).toHaveBeenCalledTimes(1)
-  expect(container.querySelector('[role="alert"]')?.textContent).toContain('星座コレクションを読み込めませんでした')
-
-  // Switching to Records tab remains fully functional even when constellation chunk failed.
-  const backBtn = [...container.querySelectorAll('button')].find(button => button.textContent === '観測記録に戻る')!
-  await act(async () => backBtn.click())
-  expect(container.querySelector('#lunar-collection-title')?.textContent).toBe('LUNAR COLLECTION')
-
-  // Return to Constellation tab -> second attempt succeeds cleanly.
-  const constellationTab = [...container.querySelectorAll<HTMLButtonElement>('.lunar-section-tabs button')].find(button => button.textContent === '星座')!
-  await act(async () => constellationTab.click())
-  await act(async () => vi.dynamicImportSettled())
-  expect(constellationLoader).toHaveBeenCalledTimes(2)
-  expect(container.querySelector('[data-testid="constellation-unlocked-count"]')?.textContent).toContain('0')
+  expect(container.querySelector('#lunar-collection-title')?.textContent).toBe('LANDSCAPE COLLECTION')
 })

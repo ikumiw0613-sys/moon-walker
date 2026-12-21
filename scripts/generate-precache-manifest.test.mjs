@@ -53,8 +53,6 @@ it('excludes maps, arbitrary data, the generated list itself and worker registra
   await writeFile(join(directory, 'sky-dome/equatorial-milky-way-2048.webp'), 'on-demand equatorial panorama')
   await writeFile(join(directory, 'sky-dome/milky-way-4096.webp'), 'on-demand panorama')
   await writeFile(join(directory, 'sky-dome/moon-albedo-2048.webp'), 'on-demand lunar albedo')
-  await mkdir(join(directory, 'sky-dome/constellations'))
-  await writeFile(join(directory, 'sky-dome/constellations/orion.webp'), 'on-demand constellation art')
   expect((await createPrecacheManifest(directory)).files.map(file => file.url)).toEqual(['/index.html', '/manifest.webmanifest'])
 })
 
@@ -213,7 +211,6 @@ it('does not claim offline success if both the saved file and network are unavai
 it.each([
   ['/api/location', 'cors', {}], ['/api/moon', 'navigate', {}], ['/unknown', 'navigate', {}],
   ['/assets/other-build.js', 'cors', {}], ['/sw.js', 'cors', {}], ['/precache-manifest.json', 'cors', {}],
-  ['/sky-dome/constellations/orion.webp', 'cors', {}],
   ['/ar', 'cors', {}], ['https://other.test/moon-image.png', 'cors', {}],
   ['/moon-image.png', 'cors', { method: 'POST' }],
   ['/moon-image.png', 'cors', { headers: new Headers({ Range: 'bytes=0-10' }) }],

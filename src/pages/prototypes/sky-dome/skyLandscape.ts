@@ -1,4 +1,4 @@
-import { BackSide, BufferAttribute, BufferGeometry, Color, Group, MathUtils, Mesh, Points, ShaderMaterial, SphereGeometry, Vector4 } from 'three'
+import { BackSide, BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, MathUtils, Mesh, Points, ShaderMaterial, SphereGeometry, Vector3, Vector4 } from 'three'
 import type { MoonObservation } from './moonObservation'
 import type { AtmosphereUniforms } from './skyAtmosphere'
 import { createSeededRandom } from './starPositions'
@@ -179,6 +179,110 @@ export function createSkyLandscape(atmosphere: AtmosphereUniforms) {
   }
 }
 
+type RockSpec = {
+  azimuthDeg: number
+  distance: number
+  scaleX: number
+  scaleY: number
+  scaleZ: number
+  sink: number
+  seed: number
+}
+
+// Coastal rock clusters and sea stacks anchored near the waterline around the bay
+// while keeping wide open-water sightlines for the Moon's water reflection.
+const OCEAN_ROCKS: readonly RockSpec[] = [
+  // East-Southeast rocky outcrop & sea stack
+  { azimuthDeg: 118, distance: 22.8, scaleX: 2.8, scaleY: 1.45, scaleZ: 1.9, sink: 0.25, seed: 0x31a4c911 },
+  { azimuthDeg: 125, distance: 22.4, scaleX: 1.9, scaleY: 0.88, scaleZ: 1.4, sink: 0.22, seed: 0x52b8e103 },
+  { azimuthDeg: 111, distance: 23.1, scaleX: 1.4, scaleY: 0.68, scaleZ: 1.1, sink: 0.20, seed: 0x71c2f419 },
+  // Southwest twin sea stacks & low rocky reef
+  { azimuthDeg: 224, distance: 22.6, scaleX: 2.3, scaleY: 1.75, scaleZ: 1.6, sink: 0.26, seed: 0x44d91a2b },
+  { azimuthDeg: 231, distance: 22.9, scaleX: 1.6, scaleY: 1.05, scaleZ: 1.3, sink: 0.24, seed: 0x67e12c4d },
+  { azimuthDeg: 217, distance: 22.3, scaleX: 2.1, scaleY: 0.56, scaleZ: 1.4, sink: 0.20, seed: 0x89f34e6f },
+  // West-Northwest distant rocky headland & low islets
+  { azimuthDeg: 286, distance: 23.2, scaleX: 4.4, scaleY: 1.18, scaleZ: 2.2, sink: 0.28, seed: 0x19ab73c5 },
+  { azimuthDeg: 296, distance: 23.0, scaleX: 2.6, scaleY: 0.78, scaleZ: 1.7, sink: 0.24, seed: 0x28bc84d7 },
+  { azimuthDeg: 276, distance: 22.7, scaleX: 1.5, scaleY: 0.52, scaleZ: 1.1, sink: 0.20, seed: 0x37cd95e9 },
+  // North-Northeast subtle offshore sea stacks
+  { azimuthDeg: 28, distance: 22.9, scaleX: 2.4, scaleY: 1.12, scaleZ: 1.7, sink: 0.24, seed: 0x91de12a7 },
+  { azimuthDeg: 35, distance: 22.5, scaleX: 1.5, scaleY: 0.60, scaleZ: 1.2, sink: 0.22, seed: 0xa2ef23b9 },
+  // South-Southeast low tide reef
+  { azimuthDeg: 162, distance: 22.4, scaleX: 1.8, scaleY: 0.48, scaleZ: 1.3, sink: 0.18, seed: 0xb3f034cb },
+]
+
+function buildOceanRocksGeometry(): BufferGeometry {
+  const base = new IcosahedronGeometry(1, 4)
+  const srcPos = base.getAttribute('position')
+  const srcIndex = base.getIndex()
+  const vertsPerRock = srcPos.count
+  const indicesPerRock = srcIndex ? srcIndex.count : vertsPerRock
+  const positions = new Float32Array(vertsPerRock * OCEAN_ROCKS.length * 3)
+  const indices = new Uint32Array(indicesPerRock * OCEAN_ROCKS.length)
+  const v = new Vector3()
+
+  let vertOffset = 0
+  let indexOffset = 0
+  for (let rockIdx = 0; rockIdx < OCEAN_ROCKS.length; rockIdx += 1) {
+    const rock = OCEAN_ROCKS[rockIdx]
+    const rand = createSeededRandom(rock.seed)
+    const p1 = rand() * TAU
+    const p2 = rand() * TAU
+    const p3 = rand() * TAU
+    const p4 = rand() * TAU
+    const yaw = rand() * TAU
+    const cosYaw = Math.cos(yaw)
+    const sinYaw = Math.sin(yaw)
+    const az = MathUtils.degToRad(rock.azimuthDeg)
+    const cx = Math.sin(az) * rock.distance
+    const cz = -Math.cos(az) * rock.distance
+    const baseY = -rock.sink * rock.scaleY
+
+    const baseVertex = rockIdx * vertsPerRock
+    for (let i = 0; i < vertsPerRock; i += 1) {
+      v.fromBufferAttribute(srcPos, i).normalize()
+      // Multi-octave organic coastal crags with broad, grounded waterline skirt.
+      const r1 = Math.sin(v.x * 2.9 + p1) * Math.cos(v.z * 2.6 + p2)
+      const r2 = Math.sin(v.x * 6.3 - v.y * 4.8 + p3) * 0.42
+      const r3 = Math.cos(v.z * 9.5 + v.y * 7.1 + p4) * 0.18
+      const crag = 1 + 0.24 * r1 + 0.12 * r2 + 0.06 * r3
+      const skirt = v.y < 0.05 ? 1.32 - 0.32 * Math.max(0, v.y / 0.05) : 1 - 0.18 * v.y
+      const lx = v.x * crag * skirt * rock.scaleX
+      // Flatten the submerged underside right below y=0 so the rock sits flush in the sea.
+      const rawY = v.y < 0 ? v.y * 0.25 : v.y
+      const ly = Math.max(-0.18, baseY + rawY * crag * rock.scaleY)
+      const lz = v.z * crag * skirt * rock.scaleZ
+
+      const rx = lx * cosYaw - lz * sinYaw
+      const rz = lx * sinYaw + lz * cosYaw
+
+      positions[vertOffset] = cx + rx
+      positions[vertOffset + 1] = ly
+      positions[vertOffset + 2] = cz + rz
+      vertOffset += 3
+    }
+
+    if (srcIndex) {
+      for (let i = 0; i < indicesPerRock; i += 1) {
+        indices[indexOffset + i] = baseVertex + srcIndex.getX(i)
+      }
+    } else {
+      for (let i = 0; i < indicesPerRock; i += 1) {
+        indices[indexOffset + i] = baseVertex + i
+      }
+    }
+    indexOffset += indicesPerRock
+  }
+
+  base.dispose()
+
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new BufferAttribute(positions, 3))
+  geometry.setIndex(new BufferAttribute(indices, 1))
+  geometry.computeVertexNormals()
+  return geometry
+}
+
 export function createOceanLandscape(atmosphere: AtmosphereUniforms) {
   // The camera rotates at the origin. An inward-facing lower hemisphere covers
   // every downward ray while keeping the waterline at zero altitude.
@@ -249,6 +353,73 @@ export function createOceanLandscape(atmosphere: AtmosphereUniforms) {
   })
   const mesh = new Mesh(geometry, material)
   mesh.renderOrder = -4
+
+  const rocksGeometry = buildOceanRocksGeometry()
+  const rocksMaterial = new ShaderMaterial({
+    toneMapped: false,
+    uniforms: {
+      uBaseColor: { value: new Color(0x050b14) },
+      uHighlightColor: { value: new Color(0x0e1a2b) },
+      uMoonlight: { value: moonlight },
+      uBrightness: { value: 1 },
+      uHaze: { value: 0.6 },
+      uHorizonLight: atmosphere.uHorizonLight,
+      uWarmLight: atmosphere.uWarmLight,
+      uAtmosphereEnabled: atmosphere.uAtmosphereEnabled,
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vPosition;
+      varying vec3 vNormal;
+      void main() {
+        vPosition = position;
+        vNormal = normalize(normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vPosition;
+      varying vec3 vNormal;
+      uniform vec3 uBaseColor, uHighlightColor, uHorizonLight, uWarmLight;
+      uniform vec4 uMoonlight;
+      uniform float uBrightness, uHaze;
+      uniform bool uAtmosphereEnabled;
+      void main() {
+        // Clip cleanly at the sea surface so rocks rise naturally out of the horizon.
+        if (vPosition.y < -0.02) discard;
+
+        vec3 n = normalize(vNormal);
+        vec3 viewDir = normalize(-vPosition);
+        // Subtle procedural basalt strata and surface grain so silhouettes feel organic, not polygonal.
+        float grain = sin(vPosition.x * 3.8 + vPosition.z * 2.9) * cos(vPosition.y * 7.5 + vPosition.x * 1.7);
+        float upward = clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
+        float heightFade = smoothstep(0.0, 1.2, vPosition.y);
+        vec3 rock = mix(uBaseColor, uHighlightColor, upward * 0.55 * heightFade) * (0.92 + 0.08 * grain) * uBrightness;
+
+        // Subtle moonlight rim and moon-facing ridge sheen when the Moon is above the horizon.
+        if (uMoonlight.w > 0.0) {
+          float cosAlt = sqrt(max(0.0, 1.0 - uMoonlight.z * uMoonlight.z));
+          vec3 moonDir = normalize(vec3(uMoonlight.x * cosAlt, uMoonlight.z, uMoonlight.y * cosAlt));
+          float facing = max(0.0, dot(n, moonDir));
+          float rim = pow(1.0 - max(0.0, dot(n, viewDir)), 3.0) * smoothstep(-0.1, 0.7, dot(n, moonDir));
+          rock += vec3(0.45, 0.60, 0.78) * (uMoonlight.w * (facing * 0.42 + rim * 1.15) * (0.35 + 0.65 * heightFade));
+        }
+
+        // Delicate pale surf line right where the rock meets the sea.
+        float surf = exp(-max(0.0, vPosition.y) * 16.0) * (0.55 + 0.45 * sin(vPosition.x * 5.0 - vPosition.z * 4.2));
+        rock += vec3(0.32, 0.48, 0.62) * (surf * 0.075 * uBrightness);
+
+        vec3 horizon = uAtmosphereEnabled ? uHorizonLight + uWarmLight : uBaseColor;
+        rock = mix(rock, horizon, (0.12 + uHaze * 0.14) * (1.0 - heightFade * 0.4));
+
+        gl_FragColor = vec4(rock, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+  const rocks = new Mesh(rocksGeometry, rocksMaterial)
+  rocks.renderOrder = -3
+  mesh.add(rocks)
+
   return {
     mesh,
     setMoon(observation: Pick<MoonObservation, 'azimuth' | 'altitude' | 'fraction'> | null) {
@@ -266,10 +437,14 @@ export function createOceanLandscape(atmosphere: AtmosphereUniforms) {
       mesh.visible = settings.terrain
       material.uniforms.uBrightness.value = settings.brightness
       material.uniforms.uHaze.value = settings.haze
+      rocksMaterial.uniforms.uBrightness.value = settings.brightness
+      rocksMaterial.uniforms.uHaze.value = settings.haze
     },
     dispose() {
       geometry.dispose()
       material.dispose()
+      rocksGeometry.dispose()
+      rocksMaterial.dispose()
     },
   }
 }
