@@ -16,7 +16,7 @@ export function interpolateMoonMagnification(from: number, to: number, progress:
 
 export type PresentationPhase = 'IDLE' | 'DISCOVERY_ANIMATION' | 'VIEWING'
 
-type MoonPresentation = {
+export type MoonPresentation = {
   phase: PresentationPhase
   source: 'capture' | 'preview' | null
   enabled: boolean
@@ -25,7 +25,7 @@ type MoonPresentation = {
   magnification: number | null
 }
 
-type PresentationAction =
+export type PresentationAction =
   | { type: 'capture' | 'release' | 'cancel' | 'interrupt' | 'toggle-hud' }
   | { type: 'magnify'; value: number }
   | { type: 'preview'; phase: 'DISCOVERY_ANIMATION' | 'VIEWING' }
