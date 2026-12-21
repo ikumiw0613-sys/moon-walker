@@ -126,7 +126,6 @@ export function ExperienceFallbackNotice({
 
 export function ViewingControlsPanel({
   production,
-  experience,
   showHud,
   observationStatus,
   sensorRequested,
@@ -137,7 +136,6 @@ export function ViewingControlsPanel({
   registerObservation,
 }: {
   production: boolean
-  experience: boolean
   showHud: boolean
   observationStatus: string
   sensorRequested: boolean
@@ -152,16 +150,10 @@ export function ViewingControlsPanel({
       {production && !showHud && <p className="observation-viewing-status" role="status">
         {observationStatus}{!sensorRequested && ' · ドラッグ'}
       </p>}
-      {experience ? (
-        <p className="experience-viewing-notice" role="status">
-          通常の観測モードでは、月を観測してLunar Pointsを獲得できます。
-        </p>
-      ) : (
-        <ObservationStampControl key={record?.observedAt ?? today} record={record} register={registerObservation}
-          recorded={recorded}
-          storageError={storageError}
-          unavailableMessage={production ? '記録するには向きセンサーで月を探し直してください。' : undefined} />
-      )}
+      <ObservationStampControl key={record?.observedAt ?? today} record={record} register={registerObservation}
+        recorded={recorded}
+        storageError={storageError}
+        unavailableMessage={production ? '記録するには向きセンサーで月を探し直してください。' : undefined} />
     </section>
   )
 }

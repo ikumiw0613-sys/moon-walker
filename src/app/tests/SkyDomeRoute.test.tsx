@@ -905,7 +905,7 @@ it('runs full smartphone calibration -> experience mode flow with date/time cont
   expect(container.querySelector('[data-testid="experience-current-datetime"]')?.textContent).toBe(initialDateText)
   expect(mocks.create).toHaveBeenCalledTimes(createCount)
 
-  // Capture Moon -> Viewing Mode -> shows LP notice instead of observation registration button.
+  // Capture Moon -> Viewing Mode -> omits the observation viewing card in Experience Mode.
   const publishDiscovery = mocks.create.mock.lastCall![5]
   await act(async () => {
     publishDiscovery({ ...INITIAL_MOON_DISCOVERY, phase: 'ACQUIRING', reason: null })
@@ -913,7 +913,7 @@ it('runs full smartphone calibration -> experience mode flow with date/time cont
   })
   await act(async () => vi.advanceTimersByTime(DISCOVERY_TOTAL_MS))
   expect(container.querySelector('main')?.getAttribute('data-presentation')).toBe('VIEWING')
-  expect(container.querySelector('.experience-viewing-notice')?.textContent).toBe('通常の観測モードでは、月を観測してLunar Pointsを獲得できます。')
+  expect(container.querySelector('.sky-dome-viewing-controls')).toBeNull()
   expect(container.querySelector('.lunar-registration')).toBeNull()
 
   // Changing date/time while in Viewing Mode safely cancels capture so user can re-find the Moon.

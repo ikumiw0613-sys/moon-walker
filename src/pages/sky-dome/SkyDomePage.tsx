@@ -549,10 +549,9 @@ export default function SkyDomePage({
               onClose={() => setTimePanelOpen(false)}
             />
           )}
-          {viewing && (
+          {viewing && !experience && (
             <ViewingControlsPanel
               production={production}
-              experience={experience}
               showHud={showHud}
               observationStatus={observationStatus}
               sensorRequested={sensor.requested}

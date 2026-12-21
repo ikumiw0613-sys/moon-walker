@@ -135,14 +135,6 @@
   line-height: 1.45;
 }
 
-.experience-viewing-notice {
-  grid-column: 1 / -1;
-  margin: 4px 0 6px;
-  color: #c8e5fb;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
 .experience-mode-banner {
   flex: 0 0 100%;
   display: flex;
