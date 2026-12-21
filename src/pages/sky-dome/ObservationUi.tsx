@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { AppLink } from '../../../app/navigation/AppNavigation'
-import type { Navigate } from '../../../app/navigation/AppNavigation'
+import { AppLink } from '../../app/navigation/AppNavigation'
+import type { Navigate } from '../../app/navigation/AppNavigation'
 import type { SkyMode } from './skyMode'
 import type { useSkySensor } from './useSkySensor'
 import './ObservationUi.css'

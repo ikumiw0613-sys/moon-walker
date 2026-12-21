@@ -1,5 +1,5 @@
-import { AppLink } from '../../../app/navigation/AppNavigation'
-import type { Navigate } from '../../../app/navigation/AppNavigation'
+import { AppLink } from '../../app/navigation/AppNavigation'
+import type { Navigate } from '../../app/navigation/AppNavigation'
 import type { MoonTextureStatus } from './skyMoon'
 import type { useSkySensor } from './useSkySensor'
 import type { ViewControlMode } from './skyMode'

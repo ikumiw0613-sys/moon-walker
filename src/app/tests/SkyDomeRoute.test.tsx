@@ -3,17 +3,17 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
-import { DEFAULT_PANORAMA_SETTINGS } from '../../pages/prototypes/sky-dome/skyPanorama'
-import { ATMOSPHERE_PRESETS, DEFAULT_ATMOSPHERE_SETTINGS } from '../../pages/prototypes/sky-dome/skyAtmosphere'
-import { DEFAULT_LANDSCAPE } from '../../pages/prototypes/sky-dome/skyLandscape'
-import { DEFAULT_MOON_APPEARANCE } from '../../pages/prototypes/sky-dome/moonObservation'
-import { DEFAULT_MOON_LIGHTING, ENHANCED_MOON_LIGHTING, MOON_LIGHTING_PRESETS } from '../../pages/prototypes/sky-dome/moonLighting'
-import { INITIAL_MOON_DISCOVERY, updateMoonDiscovery } from '../../pages/prototypes/sky-dome/moonDiscovery'
-import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS } from '../../pages/prototypes/sky-dome/moonPresentation'
+import { DEFAULT_PANORAMA_SETTINGS } from '../../pages/sky-dome/skyPanorama'
+import { ATMOSPHERE_PRESETS, DEFAULT_ATMOSPHERE_SETTINGS } from '../../pages/sky-dome/skyAtmosphere'
+import { DEFAULT_LANDSCAPE } from '../../pages/sky-dome/skyLandscape'
+import { DEFAULT_MOON_APPEARANCE } from '../../pages/sky-dome/moonObservation'
+import { DEFAULT_MOON_LIGHTING, ENHANCED_MOON_LIGHTING, MOON_LIGHTING_PRESETS } from '../../pages/sky-dome/moonLighting'
+import { INITIAL_MOON_DISCOVERY, updateMoonDiscovery } from '../../pages/sky-dome/moonDiscovery'
+import { DISCOVERY_APPROACH_START_MS, DISCOVERY_FADE_MS, DISCOVERY_TOTAL_MS } from '../../pages/sky-dome/moonPresentation'
 import {
   COLLECTION_KEY, earnedPoints, EMPTY_COLLECTION, getCollectionWriteMode, localDate, localObservationTime,
   OBSERVATION_POINTS, readCollection, restoreCollection,
-} from '../../pages/prototypes/sky-dome/lunarCollectionStore'
+} from '../../pages/sky-dome/lunarCollectionStore'
 import { getMagneticDeclination } from '../../shared/geo/magneticDeclination'
 
 const mocks = vi.hoisted(() => ({
@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
   setMoonMagnification: vi.fn(),
   setSensorSettings: vi.fn(), setSensorSample: vi.fn(),
 }))
-vi.mock('../../pages/prototypes/sky-dome/createSkyDome', () => ({
+vi.mock('../../pages/sky-dome/createSkyDome', () => ({
   createSkyDome: mocks.create, INITIAL_FOV: 60, INITIAL_PITCH: 12, MIN_FOV: 35, MIN_MOON_FOV: 8, MAX_FOV: 90,
 }))
 vi.mock('../../features/geolocation/useGeolocation', () => ({

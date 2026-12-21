@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
-import { COLLECTION_KEY } from '../../pages/prototypes/sky-dome/lunarCollectionStore'
+import { COLLECTION_KEY } from '../../pages/sky-dome/lunarCollectionStore'
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(), dispose: vi.fn(), setFov: vi.fn(), reset: vi.fn(), geolocation: vi.fn(), setAppearance: vi.fn(),
@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   setMoonMagnification: vi.fn(), setSensorSettings: vi.fn(), setSensorSample: vi.fn(),
 }))
 
-vi.mock('../../pages/prototypes/sky-dome/createSkyDome', () => ({
+vi.mock('../../pages/sky-dome/createSkyDome', () => ({
   createSkyDome: mocks.create, INITIAL_FOV: 60, INITIAL_PITCH: 12, MIN_FOV: 35, MIN_MOON_FOV: 8, MAX_FOV: 90,
 }))
 vi.mock('../../features/geolocation/useGeolocation', () => ({

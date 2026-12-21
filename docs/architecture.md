@@ -4,28 +4,34 @@
 
 ```text
 src/
-├─ main.tsx                    # Reactの起動
+├─ main.tsx                    # Reactの起動・本番時のService Worker登録
 ├─ app/
-│  ├─ App.tsx                  # 画面の選択・Providerの配置
+│  ├─ App.tsx                  # 画面の選択・Providerの配置・PC表示切替
+│  ├─ useDesktopViewport.ts    # デスクトップ幅判定
 │  ├─ navigation/              # 遷移処理・リンク・ナビゲーション
-│  └─ tests/                   # 画面遷移・北補正の保持・Debug/ARの整合性
+│  └─ tests/                   # 画面遷移・北補正の保持・Debug/AR・3D天球統合テスト
 ├─ pages/
-│  ├─ home/                    # 現在地の月の状態を確認する画面
-│  ├─ ar/                      # AR画面・表示状態のHook・専用部品
-│  ├─ calibration/             # 北基準を合わせる画面
-│  ├─ moon-info/               # 月の情報画面
+│  ├─ home/                    # 現在地の月の状態と天気を確認する画面
+│  ├─ calibration/             # 北基準の調整・観測／体験モード選択画面
+│  ├─ observe/                 # 観測前の位置情報・キャリブレーションゲート
+│  ├─ sky-dome/                # 本番3D星空・月観測（/ar・/observe）・体験モード（/experience）・開発用プロトタイプ（/prototypes/sky-dome）
+│  ├─ desktop/                 # PC向け案内画面（現在URLの動的SVG QRコード・PC体験導線）
+│  ├─ ar/                      # 従来の2D AR画面（/ar/legacy）・表示状態のHook・専用部品
+│  ├─ moon-info/               # 月の情報・次の特別な月イベント画面
 │  └─ debug/                   # 診断画面の組み立て
 ├─ features/
 │  ├─ geolocation/             # 位置情報API・状態・取得操作UI
-│  ├─ device-orientation/      # 向きセンサー・端末回転・北基準の変換
+│  ├─ device-orientation/      # 向きセンサー・端末回転・北基準の変換・遷移ブリッジ
 │  ├─ north-calibration/       # 校正の判定・Context・保存状態
 │  ├─ moon/                    # 天文計算・月齢と月相・特別な月イベント
 │  ├─ moon-guide/              # 月の端末座標・案内・画面投影
-│  ├─ sky/                     # 星空の描画・背景・視差
+│  ├─ sky/                     # 2D星空の描画・背景・視差
+│  ├─ weather/                 # Open-Meteo天気・雲量取得と表示カード
 │  └─ debug/                   # 診断表示・手動姿勢・仮想視点・太陽検証
+├─ pwa/                        # Service Workerテンプレート・登録・更新通知UI
 └─ shared/
    ├─ math/                    # 角度・座標・ベクトル・行列の計算と型
-   ├─ geo/                     # 地理的な方位・距離の計算
+   ├─ geo/                     # 地理的な方位・距離・磁気偏角の計算
    ├─ time/                    # 通常画面の観測時刻
    └─ styles/                  # グローバル・複数画面共通のCSS
 ```
@@ -71,9 +77,18 @@ AR画面の準備状態・地平線判定・案内・投影・背景の視差は
 
 `pages/ar/useARView.ts` は、共有された同じ `now` から月の位置と月相を計算する。位置情報が未取得でも月相は日時だけで計算できるため、`moonPhase` を返す。`ARPage` はこの同じ結果を月本体と画面端のマーカーへ渡し、それぞれの `MoonDisc` で影を描画する。影の描画側は独自に現在時刻を取得しない。Debugの固定日時・現在時刻モードは検証用として独立しており、現在時刻モードは端末時刻を使用する。
 
-## 3D天球プロトタイプの全天球写真（L1-04a）
+## 3D天球の本番構成（`src/pages/sky-dome/`）
 
-`/prototypes/sky-dome` は天球の中心に固定した視点から、恒星点群・全天球写真・合成の3モードで空を表示する。初期状態は1024×512の合成表示。恒星点群は従来の3,000個の仮データで、観測地点・日時・姿勢との対応は持たない。
+本番の3D天体観測（`/ar`・`/observe`）、体験モード（`/experience`）、および開発用プロトタイプ（`/prototypes/sky-dome`）は共通の3D天球基盤 `src/pages/sky-dome/` を使用する。
+
+- **画面とUIの分割**: `SkyDomePage.tsx` が状態とWebGLライフサイクルを統括し、定数・補助関数（`skyDomeConfig.ts`）、クレジット・説明（`SkyDomeDescription.tsx`）、ドック上の案内・観賞／視点切替オーバーレイ（`SkyDomeDockOverlays.tsx`）、開発用デバッグパネル（`SkyDomePrototypeSettings.tsx`）、本番設定UI（`ObservationUi.tsx` / `ObservationUi.css`）、ミニマルHUD（`LunarHud.tsx`）に分離している。
+- **モード管理とデータ保護**: `skyMode.ts` の `SkyMode`（`'observation' | 'experience'`）と `ViewControlMode`（`'sensor' | 'drag'`）でモードを一元管理する。体験モードでは `experienceRecommendations.ts` で月が見やすい日時を自動選定し、`lunarCollectionStore.ts` の書き込みモードガードにより `localStorage`（観測記録・LP・風景解放）への変更を一切遮断する。
+- **保存データとコレクション**: `lunarCollectionStore.ts` が観測記録スタンプ（1日1回 10 LP）・風景解放（海辺 30 LP）・JSONバックアップを管理する。旧スキーマ（v1 / v2 / 星座機能時代のv3）からの安全な読み込み互換を維持している。`LunarCollection.tsx` は `CollectionDialogLoader.tsx` 経由で遅延読み込みする。
+- **PC案内とPWA**: PC幅（`useDesktopViewport.ts`）では `/experience` 以外のルートで `pages/desktop/DesktopGuide.tsx` を表示し、`uqr` による現在URLの動的SVG QRコード（`pages/desktop/qrCode.ts`）と `PWAUpdateNotice` を併せて提供する。Service Worker（`src/pwa/service-worker.template.js`）は `scripts/generate-precache-manifest.mjs` がビルド時にハッシュ付きマニフェストを埋め込んで生成する。
+
+## 3D天球の全天球写真（L1-04a）
+
+`createSkyDome.ts` は天球の中心に固定した視点から、恒星点群・全天球写真・合成の3モードで空を表示する。初期状態は1024×512の赤道座標合成表示（実恒星カタログ＋天の川背景）。開発ルート `/prototypes/sky-dome` では比較モードA〜Dの切り替えもできる。
 
 ### 出典と利用条件
 
@@ -85,7 +100,7 @@ AR画面の準備状態・地平線判定・案内・投影・背景の視差は
 
 1. ESOの公開TIFFを取得する。入力はRGB 6000×3000、埋め込みICCは sRGB IEC61966-2.1。入力のSHA-256は `10f209ab83e1fd89e7fa1ed70277ffc6ed19c43549f04ec637c6806d98aff035`。
 2. Pillowで8-bit RGBを読み、各チャンネルをsRGBの標準伝達関数で線形値へ変換する。OpenCVの `cv2.resize(..., interpolation=cv2.INTER_AREA)` で1024×512、2048×1024、4096×2048に縮小する。2:1の全画角、画像の上下・左右、写真の内容を維持する。
-3. 線形RGBをsRGBへ戻し、0〜255に丸める。PillowのWebPエンコーダーで品質91（1024版）、品質90（2048版・4096版）、いずれも `method=6` で `public/sky-dome/milky-way-{1024,2048,4096}.webp` として保存する。変換時のバージョンはPillow 11.3.0、libwebp 1.5.0、OpenCV 4.14.0。明るさの初期値0.70倍、コントラスト1.00倍は描画時に線形色空間で適用する。
+3. 線形RGBをsRGBへ戻し、0〜255に丸める。PillowのWebPエンコーダーで品質91（1024版）、品質90（2048版・4096版）、いずれも `method=6` で `public/sky-dome/milky-way-{1024,2048,4096}.webp` として保存する。変換時のバージョンはPillow 11.3.0、libwebp 1.5.0、OpenCV 4.14.0。現在の描画初期値は明るさ0.42倍・コントラスト1.08倍として、明るい恒星が天の川に埋もれないバランスで線形色空間に適用する。
 
 ### 描画と座標
 
@@ -131,27 +146,21 @@ WindowsのChrome 158（SwiftShader、WebGL 2）で本番ビルドを切り替え
 
 街明かりは固定シードで大小6つの集落に分布させ、遠景の稜線より下でその斜面のすぐ手前に置く。暖色の小さな円形点群を1回で描画し、近景と中景の深度で遮る。遠い層ほど明るく薄い霞を加え、既存の大気色と暖色光を共有する。地形表示時は天の川の線形輝度を0.9倍にして星空と風景をなじませる。地形の高さは座標のY方向の倍率、明るさ・霞・街明かりの密度と明るさはuniformで更新する。仮想地形の扱いはこのシーン内で完結し、実際の月の可視性はここでは判定しない。
 
+海辺風景（`createOceanLandscape`）は、下向き半球の波面シェーダー（月の高度・方位・輝面率に応じた海面反射付き）に加え、水平線まわりの複数方位に配置したプロシージャル岩礁・海食岩メッシュ（月光リムライト・水際白波シェーダー付き、1ドローコール統合）で構成する。
+
 ## 実恒星カタログ（L3-01）
 
 HYG v4.1（David Nash / Astronexus、固定リビジョン `c7f7f883fe67`）から太陽、無効な赤経・赤緯、等級等の必須値を欠く行を除き、8等級までを抽出する。公開する派生データはCC BY-SA 4.0。出典と変更内容は画面と配信用アセットに記載する。 [HYGの版とライセンス](https://github.com/astronexus/HYG-Database/blob/c7f7f883fe67/hyg/README.md) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 `python scripts/prepare-hyg-catalog.py hygdata_v41.csv` で再生成できる。入力CSVのSHA-256は `d9f69fd86bbf90a4e4d52b4c5c53eacfa6dfc0bfdef85bfd94f095e0bebe4ebd`。バイナリは8バイトのヘッダーと等級順の20バイト固定長レコードで、HYG ID（uint32）、赤経（時）、赤緯（度）、等級、B−V（float32、欠損はNaN）をリトルエンディアンで保持する。恒星名392件は別JSONにまとめる。描画時は829,748バイトのバイナリだけを取得する。欠損B−Vの112件は白色で扱う。6等級まで5,070件、7等級まで15,598件、8等級まで41,487件。GPUには恒星ごとに位置3、線形色3、光量とサイズ各1のfloat32を保持し、41,487件で1,327,584バイトとなる。 [固定版CSV](https://raw.githubusercontent.com/astronexus/HYG-Database/c7f7f883fe67/hyg/CURRENT/hygdata_v41.csv)
 
-### プロトタイプの星座線
-
-StellariumのModern星座図形から、`constellationDefinitions.json` に定義した12星座の線を抽出する。Stellariumの星座線は同一体系の図形データで、IAUの略称で参照する。将来の解放価格は定義ファイルに置く。派生データはCC BY-SA 4.0で配布する。 [固定版の星座データ](https://raw.githubusercontent.com/Stellarium/stellarium/daace2add6a1bf886e8ee1934f51e9c69f818d18/skycultures/modern/index.json) · [クレジットとライセンス](../public/sky-dome/constellation-lines-ATTRIBUTION.txt)
-
-`python scripts/prepare-constellation-lines.py modern-index.json hygdata_v41.csv` で対応表と線分を再生成する。Stellarium入力のSHA-256は `1f2f5ffd6c9e25a7d0dcfdbf1f756e2db03dd3b8ed4ec016a2839b09f6b0fe1e`。配信用HYG1にはHIP番号がないため、元CSVの `hip` を `id` に対応付け、配信バイナリで恒星の存在と赤経・赤緯・等級の一致を検証する。出力は星座IDごとの `[HIP, HYG ID]` の表と、HYG IDの線分ペアで構成する。欠損や重複したHIP対応があれば生成を停止する。
-
-星座線は比較モードB・Dの実恒星に付随する。恒星の位置属性と天球回転を共有し、両端の恒星が限界等級内の線分を一つのインデックスバッファにまとめる。線分は3D空間の弦で接続するため、赤経0時をまたいでも星間の短い側に投影される。地平線より下はフラグメントを破棄し、月面と地形は通常の深度テストで線を遮る。線は開始時に非表示で、有効化時に読み込まれ、表示中は1描画呼び出しを追加する。
-
-赤経の時を `π/12` 倍し、赤緯の度を `π/180` 倍する。赤道座標の単位ベクトルを `(-sin(RA) cos(Dec), sin(Dec), -cos(RA) cos(Dec))` として、+Yを北天極、−Zを赤経0時とする。一括回転で緯度45°N・地方恒星時8時間30分の検証用地平座標（+Y天頂、+Z北、−Z南）へ移す。写真と点群はその同じ回転を使う。観測時刻、位置、歳差等はこのプロトタイプの入力に含めない。一つのPointsのGeometryを切り替え、限界等級の変更はdrawRangeだけを更新する。明るさは `10^(-0.4m)`、色はB−Vから近似色温度を求め、L1-03の線形RGBと恒星シェーダーを使う。 [色温度モデル](https://arxiv.org/abs/1201.1809)
+赤経の時を `π/12` 倍し、赤緯の度を `π/180` 倍する。赤道座標の単位ベクトルを `(-sin(RA) cos(Dec), sin(Dec), -cos(RA) cos(Dec))` として、+Yを北天極、−Zを赤経0時とする。観測地点と日時から求めた地平座標変換（未取得時は検証用の固定回転 `DEMO_HORIZON_FROM_EQUATORIAL`）を写真と点群に共有適用する。一つのPointsのGeometryを切り替え、限界等級の変更はdrawRangeだけを更新する。明るさは `10^(-0.4m)`、色はB−Vから近似色温度を求め、線形RGBと恒星シェーダーを使う。 [色温度モデル](https://arxiv.org/abs/1201.1809)
 
 NASA SVSのDeep Star Maps 2020には明るいHipparcos・Tycho星を除いた赤道座標版があり、赤経0時が中央で左へ増える。NASA SVSの利用方針は例外を除き再利用を認める。Gaia DR2にはESA/Gaia/DPACのクレジットが必要で、欠損領域にはUSNOのUCAC3補完がある。公式EXRとJPEGの配信がHTTP 403だったため、採用素材はL1-04aと同じCC BY 4.0のESO公開TIFF。 `python scripts/prepare-equatorial-background.py eso0932a.tif` はコンパクトな恒星をメディアンフィルターで抑え、Gaia文書の銀河座標変換を使って赤道座標の全天球へ再投影する。赤経の向きはNASAの版と同じで、写真自体の投影誤差は残る。ESO/S. Brunierのクレジットと変更内容を表示する。 [NASA背景](https://svs.gsfc.nasa.gov/4851/) · [NASA SVS利用条件](https://svs.gsfc.nasa.gov/help/) · [Gaia DR2クレジット](https://gea.esac.esa.int/archive/documentation/GDR2/Miscellaneous/sec_credit_and_citation_instructions/) · [座標変換](https://gea.esac.esa.int/archive/documentation/GDR3/Data_processing/chap_cu3ast/sec_cu3ast_intro/ssec_cu3ast_intro_tansforms.html) · [ESO原画像](https://www.eso.org/public/images/eso0932a/)
 
-### 微光星の表示（L3-01b）
+### 微光星と明るい恒星のバランス（L3-01b）
 
-実恒星の初期設定は Enhanced Sky（描画輝度指数0.32、最小径1.85 CSS px、8等級まで）。Natural Skyは従来の指数0.39、描画最小径の追加なし、6等級まで。星の光量に単調なべき乗を適用し、最小径はDPR換算してシェーダーで下限をとる。色・ハロー・大気減光には従来の処理を使う。描画パラメータはuniformで更新し、限界等級は同じGeometryのdrawRangeで切り替える。仮恒星モードの比較設定は独立させている。
+実恒星の初期設定は Enhanced Sky（描画輝度指数0.42、最小径1.15 CSS px、最大サイズ7.0 px、ハロー強度0.55、8等級まで）。Natural Skyは指数0.39、描画最小径の追加なし、6等級まで。0〜2等星（オリオン座や夏の大三角などの主要恒星）が天の川や微光星に埋もれず肉眼感覚で際立つよう、等級ダイナミックレンジとハロー・中心輝度を調整している。描画パラメータはuniformで更新し、限界等級は同じGeometryのdrawRangeで切り替える。仮恒星モードの比較設定は独立させている。
 
 ## 検証
 

@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
-import { getMoonDeviceState } from '../../../features/moon-guide/moonDeviceNavigation'
-import type { RawOrientationEvent } from '../../../features/device-orientation/useDeviceOrientation'
+import { getMoonDeviceState } from '../../features/moon-guide/moonDeviceNavigation'
+import type { RawOrientationEvent } from '../../features/device-orientation/useDeviceOrientation'
 import { createSkySensor, readSkyOrientation, sensorQuaternion } from './skySensor'
 
 function sample(alpha: number, beta = 90, gamma = 0): RawOrientationEvent {

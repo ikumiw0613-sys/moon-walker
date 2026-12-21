@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { GeolocationAccess, LocationState } from '../../../features/geolocation/types'
-import { isObservationLocation } from '../../../features/geolocation/geolocation'
+import type { GeolocationAccess, LocationState } from '../../features/geolocation/types'
+import { isObservationLocation } from '../../features/geolocation/geolocation'
 import { DEFAULT_MOON_SITE, observeMoon, parseManualObservation } from './moonObservation'
 import type { ObservationConditions } from './moonObservation'
 

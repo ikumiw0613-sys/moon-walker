@@ -19,7 +19,7 @@ it('maps RA hours to the equatorial axes and points the fixed meridian south', (
 })
 
 it('validates the shipped HYG limits and known patterns', () => {
-  const assets = new URL('../../../../public/sky-dome/hyg/', import.meta.url)
+  const assets = new URL('../../../public/sky-dome/hyg/', import.meta.url)
   const binary = Uint8Array.from(readFileSync(new URL('hyg-v41-mag8.bin', assets))).buffer
   const names = JSON.parse(readFileSync(new URL('hyg-v41-names.json', assets), 'utf8')) as Record<string, string>
   const ids = new Map(Object.entries(names).map(([id, name]) => [name, Number(id)]))

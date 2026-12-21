@@ -1,7 +1,7 @@
 import { Body, Equator, Horizon, Observer } from 'astronomy-engine'
 import { MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
-import { getMoonPosition } from '../../../features/moon/astronomy'
+import { getMoonPosition } from '../../features/moon/astronomy'
 import { DEFAULT_MOON_SITE, observeMoon, parseManualObservation, projectedLimbAngle, setDebugMoonLight } from './moonObservation'
 import type { MoonSite } from './moonObservation'
 import { equatorialDirection } from './starCoordinates'

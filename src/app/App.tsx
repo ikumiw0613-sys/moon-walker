@@ -14,9 +14,9 @@ import { DesktopGuide } from '../pages/desktop/DesktopGuide'
 import { ObservationCalibrationGate, ObservationLoadBoundary, ObservationLocationGate } from '../pages/observe/ObservationSetup'
 import type { Navigate } from './navigation/AppNavigation'
 import type { GeolocationAccess } from '../features/geolocation/types'
-import type { ViewControlMode } from '../pages/prototypes/sky-dome/skyMode'
+import type { ViewControlMode } from '../pages/sky-dome/skyMode'
 
-const SkyDomePage = lazy(() => import('../pages/prototypes/sky-dome/SkyDomePage'))
+const SkyDomePage = lazy(() => import('../pages/sky-dome/SkyDomePage'))
 
 function MoonWalker({ route, navigate, location }: { route: string; navigate: Navigate; location: GeolocationAccess }) {
   const isDesktop = useDesktopViewport()

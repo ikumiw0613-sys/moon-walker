@@ -1,6 +1,6 @@
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from 'react'
-import { AppLink } from '../../../app/navigation/AppNavigation'
-import type { Navigate } from '../../../app/navigation/AppNavigation'
+import { AppLink } from '../../app/navigation/AppNavigation'
+import type { Navigate } from '../../app/navigation/AppNavigation'
 import { INITIAL_FOV, INITIAL_PITCH, MAX_FOV, MIN_FOV, MIN_MOON_FOV } from './createSkyDome'
 import { DEFAULT_LANDSCAPE } from './skyLandscape'
 import type { LandscapeSettings } from './skyLandscape'

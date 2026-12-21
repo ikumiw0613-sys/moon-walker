@@ -1,8 +1,8 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
-import { isAbsoluteOrientation } from '../../../features/device-orientation/absoluteOrientation'
-import { deviceOrientationToMatrix } from '../../../features/device-orientation/deviceRotation'
-import { getNorthReferencedDeviceRotation } from '../../../features/device-orientation/northReferencedDevice'
-import type { RawOrientationEvent } from '../../../features/device-orientation/useDeviceOrientation'
+import { isAbsoluteOrientation } from '../../features/device-orientation/absoluteOrientation'
+import { deviceOrientationToMatrix } from '../../features/device-orientation/deviceRotation'
+import { getNorthReferencedDeviceRotation } from '../../features/device-orientation/northReferencedDevice'
+import type { RawOrientationEvent } from '../../features/device-orientation/useDeviceOrientation'
 
 export const DEFAULT_SENSOR_SMOOTHING = 55
 export const SENSOR_TRANSITION_MS = 350
